@@ -157,6 +157,46 @@ export const trainingSchema = z.object({
   evidenceNote: optionalText(2000),
 });
 
+
+const coordinate = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (!value) return null;
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+        return z.NEVER;
+      }
+      return Math.round(parsed * 1e6) / 1e6;
+    });
+
+// Device location is optional. Latitude and longitude are saved together or not at all.
+export const geoFields = {
+  latitude: coordinate(-90, 90),
+  longitude: coordinate(-180, 180),
+  locationAccuracyM: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => {
+      if (!value) return null;
+      const parsed = Math.round(Number(value));
+      return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100000 ? parsed : null;
+    }),
+};
+
+export function geoPair<T extends { latitude: number | null; longitude: number | null; locationAccuracyM: number | null }>(value: T) {
+  if ((value.latitude === null) !== (value.longitude === null)) return { latitude: null, longitude: null, locationAccuracyM: null };
+  return {
+    latitude: value.latitude,
+    longitude: value.longitude,
+    locationAccuracyM: value.latitude === null ? null : value.locationAccuracyM,
+  };
+}
+
 export const inspectionSchema = z.object({
   projectId: z.string().trim().min(1, "too_small"),
   category: z.enum([
@@ -178,6 +218,7 @@ export const inspectionSchema = z.object({
   location: optionalText(160),
   summary: text(2, 4000),
   status: z.enum(["OPEN", "CLOSED"]),
+  ...geoFields,
 });
 
 export const findingSchema = z.object({
@@ -205,6 +246,7 @@ export const incidentSchema = z.object({
   peopleInvolved: optionalText(500),
   investigationNotes: optionalText(4000),
   status: z.enum(["OPEN", "UNDER_REVIEW", "CLOSED"]),
+  ...geoFields,
 });
 
 export const documentSchema = z.object({
@@ -511,6 +553,21 @@ export const inviteSchema = z.object({
   password: passwordSchema,
   role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER"]),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
+});
+
+export const passwordResetSchema = z
+  .object({
+    token: z.string().trim().min(20, "reset_invalid").max(200, "reset_invalid"),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "password_mismatch",
+    path: ["confirmPassword"],
+  });
 
 export const passwordChangeSchema = z
   .object({

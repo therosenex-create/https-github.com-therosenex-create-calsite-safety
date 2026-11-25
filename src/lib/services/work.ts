@@ -14,6 +14,7 @@ import {
   documentSchema,
   employeeSchema,
   findingSchema,
+  geoPair,
   incidentSchema,
   inspectionSchema,
   meetingSchema,
@@ -613,6 +614,7 @@ export async function createInspection(actor: Actor, input: unknown) {
       summary: data.summary,
       status: data.status,
       checklist: [],
+      ...geoPair(data),
     },
   });
   await audit(prisma, actor, "create_inspection", "Inspection", inspection.id, { category: inspection.category });
@@ -638,6 +640,7 @@ export async function updateInspection(actor: Actor, id: string, input: unknown)
       location: data.location,
       summary: data.summary,
       status: data.status,
+      ...geoPair(data),
     },
   });
   await audit(prisma, actor, "update_inspection", "Inspection", id, { status: inspection.status });
@@ -813,6 +816,7 @@ export async function createIncident(actor: Actor, input: unknown) {
       peopleInvolved: data.peopleInvolved,
       investigationNotes,
       status: data.status,
+      ...geoPair(data),
     },
   });
   await audit(prisma, actor, "create_incident", "IncidentReport", incident.id, { type: incident.type, severity: incident.severity });
@@ -849,6 +853,7 @@ export async function updateIncident(actor: Actor, id: string, input: unknown) {
       peopleInvolved: data.peopleInvolved,
       investigationNotes,
       status: data.status,
+      ...geoPair(data),
     },
   });
   await audit(prisma, actor, "update_incident", "IncidentReport", id, { status: incident.status });

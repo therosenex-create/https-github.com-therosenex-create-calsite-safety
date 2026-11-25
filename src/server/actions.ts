@@ -9,6 +9,8 @@ import { isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
+import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
+import { siteUrl } from "@/lib/site-url";
 import {
   adminSetPassword,
   changePassword,
@@ -151,6 +153,39 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     throw error;
   }
   return {};
+}
+
+export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const locale = await getLocale();
+  try {
+    await requestPasswordReset(values(formData, ["email"]), await siteUrl());
+  } catch (error) {
+    return fail(error);
+  }
+  return { notice: t(locale, "auth.forgotSent") };
+}
+
+export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await resetPasswordWithToken(values(formData, ["token", "password", "confirmPassword"]));
+  } catch (error) {
+    return fail(error);
+  }
+  redirect("/sign-in?reset=1");
+}
+
+export async function adminResetLinkAction(userId: string, _prev: ActionState): Promise<ActionState> {
+  void _prev;
+  const locale = await getLocale();
+  try {
+    const actor = await getActor();
+    const base = await siteUrl({ allowRequestHost: true });
+    if (!base) return fail(new Error("no_site_url"));
+    const { link } = await createAdminResetLink(actor, userId, base);
+    return { notice: `${t(locale, "auth.adminResetNotice")} ${link}` };
+  } catch (error) {
+    return fail(error);
+  }
 }
 
 const projectKeys = [
@@ -325,7 +360,8 @@ export async function archiveTrainingAction(id: string) {
   redirect("/app/training");
 }
 
-const inspectionKeys = ["projectId", "category", "inspectedAt", "inspectorName", "location", "summary", "status"];
+const geoKeys = ["latitude", "longitude", "locationAccuracyM"];
+const inspectionKeys = ["projectId", "category", "inspectedAt", "inspectorName", "location", "summary", "status", ...geoKeys];
 
 export async function createInspectionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
@@ -412,7 +448,7 @@ export async function correctiveActionUpdate(inspectionId: string, findingId: st
   return {};
 }
 
-const incidentKeys = ["projectId", "type", "severity", "occurredAt", "location", "description", "immediateActions", "peopleInvolved", "investigationNotes", "status"];
+const incidentKeys = ["projectId", "type", "severity", "occurredAt", "location", "description", "immediateActions", "peopleInvolved", "investigationNotes", "status", ...geoKeys];
 
 export async function createIncidentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";

@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { getInspection } from "@/lib/services/work";
 import { formatPacific } from "@/lib/time";
+import { geoText } from "@/lib/geo-labels";
 
 export default async function InspectionPrint({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,6 +15,7 @@ export default async function InspectionPrint({ params }: { params: Promise<{ id
     if (isAppError(error) && error.code === "not_found") notFound();
     throw error;
   });
+  const gps = geoText(locale, inspection);
   return (
     <article className="mx-auto max-w-3xl bg-white p-6">
       <PrintButton label={t(locale, "actions.print")} />
@@ -21,6 +23,7 @@ export default async function InspectionPrint({ params }: { params: Promise<{ id
       <h1 className="mt-2 font-serif text-3xl">{t(locale, `enum.category.${inspection.category}`)}</h1>
       <p className="mt-2 text-sm">{formatPacific(locale, inspection.inspectedAt)} · {inspection.inspectorName}</p>
       <p className="text-sm">{inspection.project.name}</p>
+      {inspection.location || gps ? <p className="text-sm">{[inspection.location, gps].filter(Boolean).join(" · ")}</p> : null}
       <p className="mt-4 whitespace-pre-wrap text-sm">{inspection.summary}</p>
       <h2 className="mt-6 font-serif text-xl">{t(locale, "nav.inspections")}</h2>
       <ul className="mt-2 space-y-3 text-sm">

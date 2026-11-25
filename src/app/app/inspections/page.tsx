@@ -1,3 +1,5 @@
+import { GeoCapture } from "@/components/geo-capture";
+import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, PageHeader, Pager, SelectField, TextArea, TextField } from "@/components/fields";
@@ -42,6 +44,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
               <TextField label={t(locale, "fields.inspectedAt")} name="inspectedAt" type="datetime-local" required hint={t(locale, "common.pacific")} />
               <TextField label={t(locale, "fields.inspectorName")} name="inspectorName" required />
               <TextField label={t(locale, "fields.location")} name="location" />
+              <GeoCapture labels={geoLabels(locale)} />
               <TextArea label={t(locale, "fields.summary")} name="summary" required />
               <SelectField label={t(locale, "fields.status")} name="status" defaultValue="OPEN">
                 <EnumOptions locale={locale} group="InspectionStatus" values={["OPEN", "CLOSED"]} />

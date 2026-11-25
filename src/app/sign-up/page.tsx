@@ -17,7 +17,6 @@ export default async function SignUpPage() {
       <PublicHeader locale={locale} />
       <main id="content" className="mx-auto max-w-md px-4 py-10">
         <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
-        <p className="mt-2 text-sm text-muted">{t(locale, "hints.password")}</p>
         <div className="card mt-6">
           <ActionForm action={signUpAction} submitLabel={t(locale, "nav.signUp")}>
             <TextField label={t(locale, "fields.companyName")} name="companyName" required />
