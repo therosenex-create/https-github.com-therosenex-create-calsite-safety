@@ -530,6 +530,123 @@ async function main() {
     },
   });
 
+  // Bid desk demonstration data. Agencies and bid numbers are illustrative, not real advertisements.
+  const inDays = (days: number, hourPacific = 14) => {
+    const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    date.setUTCHours(hourPacific + 8, 0, 0, 0);
+    return date;
+  };
+  const demoBids = [
+    {
+      id: "demo-bid-school",
+      agencyName: "Valley Oak Unified School District (demonstration)",
+      ownerType: "SCHOOL_OR_COLLEGE" as const,
+      bidNumber: "DEMO-27-014",
+      title: "Summer asphalt maintenance at three elementary sites",
+      city: "Fresno",
+      county: "Fresno",
+      dueAt: inDays(12),
+      prebidAt: inDays(4, 9),
+      prebidMandatory: true,
+      engineerEstimateCents: 10_500_000,
+      bidBondPercent: 10,
+      licenseClassRequired: "A or C-12",
+      contingencyPercent: 5,
+      status: "PREPARING" as const,
+      scopeText:
+        "Demonstration bid. Work while students are off campus. Mandatory pre-bid job walk. Prevailing wage rates apply; DIR registration required per Labor Code 1725.5. Bid bond 10%.\nItem 1 Traffic control 1 LS\nItem 2 Crack seal, hot-applied rubberized 8,500 LF\nItem 3 Remove and replace asphalt dig-out 4 in. 2,400 SF\nItem 4 Slurry seal Type II 96,000 SF\nItem 5 Striping 4 in. paint 12,000 LF\nItem 6 Remove striping 1,500 LF",
+      items: [
+        ["1", "Traffic control and construction area signs", "LS", 1, 450_000, "BASE", "TC"],
+        ["2", "Crack seal, hot-applied rubberized", "LF", 8_500, 165, "BASE", "CRACK"],
+        ["3", "Remove and replace asphalt (dig-out), 4 in.", "SF", 2_400, 1_100, "BASE", "PATCH4"],
+        ["4", "Slurry seal, Type II", "SF", 96_000, 36, "BASE", "SLURRY2"],
+        ["5", "Striping, 4 in. paint (detail)", "LF", 12_000, 55, "BASE", "STRIPEP"],
+        ["6", "Accessible stall restripe with ISA symbol", "EA", 8, 45_000, "BASE", "ADA"],
+        ["7", "Unforeseen base repair (agency allowance)", "LS", 1, 1_000_000, "ALLOWANCE", null],
+        ["A1", "Add alternate: Site D parking lot slurry and restripe", "LS", 1, 2_250_000, "ALTERNATE", null],
+      ] as const,
+    },
+    {
+      id: "demo-bid-city",
+      agencyName: "City of Riverbend Public Works (demonstration)",
+      ownerType: "PUBLIC_AGENCY" as const,
+      bidNumber: "DEMO-PW-2027-03",
+      title: "Civic Center parking lot grind and overlay",
+      city: "Visalia",
+      county: "Tulare",
+      dueAt: inDays(21),
+      prebidAt: null,
+      prebidMandatory: false,
+      engineerEstimateCents: 42_000_000,
+      bidBondPercent: 10,
+      licenseClassRequired: "A",
+      contingencyPercent: 7.5,
+      status: "TRACKING" as const,
+      scopeText: null,
+      items: [] as const,
+    },
+    {
+      id: "demo-bid-state",
+      agencyName: "State highway maintenance district (demonstration)",
+      ownerType: "PUBLIC_AGENCY" as const,
+      bidNumber: "DEMO-06-1A2B3C",
+      title: "Crack seal and thermoplastic striping on a state route",
+      city: "Hanford",
+      county: "Kings",
+      dueAt: inDays(30),
+      prebidAt: null,
+      prebidMandatory: false,
+      engineerEstimateCents: 61_000_000,
+      bidBondPercent: 10,
+      licenseClassRequired: "A or C-32",
+      contingencyPercent: 0,
+      status: "TRACKING" as const,
+      scopeText: "Demonstration bid. Night work between 8:00 PM and 5:00 AM with lane closures per CA MUTCD. Crack seal 60,000 LF. Thermoplastic striping 4 in. 85,000 LF. Remove striping 6,000 LF.",
+      items: [] as const,
+    },
+  ];
+  for (const demo of demoBids) {
+    const { items, id, ...fields } = demo;
+    await prisma.bidOpportunity.upsert({
+      where: { id },
+      update: {},
+      create: { id, organizationId: organization.id, createdById: admin.id, dirRequired: true, ...fields },
+    });
+    for (const [index, [itemNo, description, unit, quantity, unitPriceCents, kind, code]] of items.entries()) {
+      await prisma.bidLineItem.upsert({
+        where: { id: `${id}-item-${itemNo}` },
+        update: {},
+        create: {
+          id: `${id}-item-${itemNo}`,
+          organizationId: organization.id,
+          bidId: id,
+          itemNo,
+          description,
+          unit,
+          quantity,
+          unitPriceCents,
+          kind,
+          source: code ? "PRICE_GUIDE" : "MANUAL",
+          priceGuideCode: code,
+          sortOrder: index + 1,
+        },
+      });
+    }
+  }
+  await prisma.bidAddendum.upsert({
+    where: { bidId_number: { bidId: "demo-bid-school", number: 1 } },
+    update: {},
+    create: {
+      organizationId: organization.id,
+      bidId: "demo-bid-school",
+      number: 1,
+      issuedOn: inDays(-2),
+      summary: "Demonstration addendum. Adds 4,000 SF of Type II slurry at Site C and moves the bid opening one week.",
+      affectsPricing: true,
+    },
+  });
+  await prisma.organization.update({ where: { id: organization.id }, data: { emrRate: 0.86, emrYear: 2026 } });
+
   console.log("Seeded catalog and Pacific Ridge Builders demonstration company.");
   console.log("Demo emails: demo.admin@calsite.example, demo.safety@calsite.example, demo.worker@calsite.example");
 }

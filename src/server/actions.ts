@@ -69,6 +69,18 @@ import { createLocalRule, saveCloseoutItem } from "@/lib/services/local";
 import { addPacketItem, createPacket } from "@/lib/services/packets";
 import { createCitySource, createPermit, recordQualifiedReview } from "@/lib/services/records";
 import { createHeatPlan, createPayrollDraft, createPublicWorksRecord, createSmokePlan } from "@/lib/services/field-ops";
+import {
+  acknowledgeBidAddendum,
+  addBidAddendum,
+  addBidLineItem,
+  addDraftItemsFromRun,
+  convertBidToProject,
+  createBid,
+  deleteBidLineItem,
+  runBidAssistant,
+  updateBidSettings,
+  updatePrequalProfile,
+} from "@/lib/services/bids";
 import { prisma } from "@/lib/db";
 import type { ActionState } from "@/components/action-form";
 
@@ -849,5 +861,112 @@ export async function adminPasswordAction(userId: string, _prev: ActionState, fo
   } catch (error) {
     return fail(error);
   }
+  return {};
+}
+
+// --- Bid desk -----------------------------------------------------------------
+
+const BID_FIELDS = [
+  "agencyName",
+  "ownerType",
+  "bidNumber",
+  "title",
+  "city",
+  "county",
+  "dueAt",
+  "prebidAt",
+  "prebidMandatory",
+  "portalUrl",
+  "engineerEstimate",
+  "bidBondPercent",
+  "dirRequired",
+  "licenseClassRequired",
+  "notes",
+];
+
+export async function bidCreateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let id = "";
+  try {
+    const bid = await createBid(await getActor(), values(formData, BID_FIELDS));
+    id = bid.id;
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  redirect(`/app/bids/${id}`);
+}
+
+async function bidMutation(formData: FormData, run: () => Promise<unknown>): Promise<ActionState> {
+  const bidId = String(formData.get("bidId") ?? "");
+  try {
+    await run();
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  if (bidId) revalidatePath(`/app/bids/${bidId}`);
+  return {};
+}
+
+export async function bidSettingsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    updateBidSettings(await getActor(), values(formData, ["bidId", "status", "contingencyPercent", "contingencyInBid", "prebidAttended"])),
+  );
+}
+
+export async function bidAddendumAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    addBidAddendum(await getActor(), values(formData, ["bidId", "number", "issuedOn", "summary", "affectsPricing"])),
+  );
+}
+
+export async function bidAcknowledgeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => acknowledgeBidAddendum(await getActor(), String(formData.get("addendumId") ?? "")));
+}
+
+export async function bidItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    addBidLineItem(
+      await getActor(),
+      values(formData, ["bidId", "itemNo", "description", "unit", "quantity", "unitPrice", "kind", "priceGuideCode", "notes"]),
+    ),
+  );
+}
+
+export async function bidItemDeleteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => deleteBidLineItem(await getActor(), String(formData.get("itemId") ?? "")));
+}
+
+export async function bidAssistAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => runBidAssistant(await getActor(), values(formData, ["bidId", "text", "saveText"])));
+}
+
+export async function bidDraftItemsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => addDraftItemsFromRun(await getActor(), String(formData.get("runId") ?? "")));
+}
+
+export async function bidConvertAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let projectId = "";
+  try {
+    const project = await convertBidToProject(await getActor(), {
+      bidId: String(formData.get("bidId") ?? ""),
+      streetAddress: String(formData.get("streetAddress") ?? ""),
+    });
+    projectId = project.id;
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  revalidatePath("/app/projects");
+  redirect(`/app/projects/${projectId}`);
+}
+
+export async function prequalProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await updatePrequalProfile(await getActor(), values(formData, ["emrRate", "emrYear", "bondingNote"]));
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids/prequal");
   return {};
 }
