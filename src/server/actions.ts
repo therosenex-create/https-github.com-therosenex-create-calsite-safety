@@ -12,6 +12,7 @@ import { getActor, getLocale } from "@/lib/session";
 import {
   adminSetPassword,
   changePassword,
+  deleteOwnAccount,
   enforceLoginRateLimit,
   inviteMember,
   recordLicenseCheck,
@@ -627,6 +628,15 @@ export async function passwordAction(_prev: ActionState, formData: FormData): Pr
     return fail(error);
   }
   redirect("/sign-in?revoked=1");
+}
+
+export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await deleteOwnAccount(await getActor(), values(formData, ["currentPassword", "confirmDeletion"]));
+  } catch (error) {
+    return fail(error);
+  }
+  redirect("/sign-in?deleted=1");
 }
 
 export async function revokeSelfAction() {

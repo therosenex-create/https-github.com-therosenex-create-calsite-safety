@@ -70,3 +70,4 @@ Use a company you created with sign-up, not the demonstration seed, unless you a
 - [ ] Create an evidence packet and open its print view. Confirm the footer says it is not a Cal/OSHA filing
 - [ ] Attach a contract file, type a clause quote, and accept it with a reason. Confirm a task appears and the quote stayed the sentence you typed
 - [ ] Open `GET /api/health` and confirm `ok` is true
+- [ ] Open `/privacy` without signing in. From Settings, delete a test sign-in and confirm the company project is still there

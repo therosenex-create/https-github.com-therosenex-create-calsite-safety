@@ -4,7 +4,7 @@ import { EnumOptions, PageHeader, SelectField, TextArea, TextField } from "@/com
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { getOrganization, listMembers } from "@/lib/services/accounts";
-import { inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
+import { deleteAccountAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
 
@@ -34,6 +34,20 @@ export default async function SettingsPage() {
           <form className="mt-4" action={revokeSelfAction}>
             <button className="btn-secondary" type="submit">{t(locale, "actions.revoke")}</button>
           </form>
+        </div>
+        <div className="mt-8 border-t border-line pt-4">
+          <h3 className="font-semibold">{t(locale, "account.delete")}</h3>
+          <p className="hint">{t(locale, "account.deleteHint")}</p>
+          <p className="mt-2 text-sm"><Link className="underline" href="/privacy#deletion">{t(locale, "privacy.title")}</Link></p>
+          <div className="mt-3">
+            <ActionForm action={deleteAccountAction} submitLabel={t(locale, "account.delete")}>
+              <TextField label={t(locale, "fields.currentPassword")} name="currentPassword" type="password" autoComplete="current-password" required />
+              <label className="flex min-h-11 items-start gap-3 text-sm">
+                <input type="checkbox" name="confirmDeletion" value="yes" required />
+                <span>{t(locale, "account.confirm")}</span>
+              </label>
+            </ActionForm>
+          </div>
         </div>
       </section>
       <section className="card">

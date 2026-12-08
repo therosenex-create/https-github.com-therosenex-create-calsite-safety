@@ -12,6 +12,7 @@ import {
   licenseCheckSchema,
   orgSchema,
   parseInput,
+  deleteAccountSchema,
   passwordChangeSchema,
   passwordSchema,
   registerSchema,
@@ -172,6 +173,58 @@ export async function adminSetPassword(actor: Actor, userId: string, password: s
     data: { passwordHash: await hashPassword(parsed), sessionVersion: { increment: 1 } },
   });
   await audit(prisma, actor, "admin_set_password", "User", userId, {});
+}
+
+export async function deleteOwnAccount(actor: Actor, input: unknown) {
+  const data = parseInput(deleteAccountSchema, input);
+  if (data.confirmDeletion !== "yes") throw new AppError("confirm_delete");
+  const user = await prisma.user.findUnique({ where: { id: actor.userId } });
+  if (!user) throw new AppError("not_found");
+  const matches = await verifyPassword(data.currentPassword, user.passwordHash);
+  if (!matches) throw new AppError("current_password");
+  const memberships = await prisma.membership.findMany({ where: { userId: user.id } });
+  for (const membership of memberships) {
+    if (membership.role !== "ADMIN") continue;
+    const otherAdmins = await prisma.membership.count({
+      where: { organizationId: membership.organizationId, role: "ADMIN", userId: { not: user.id } },
+    });
+    const people = await prisma.membership.count({ where: { organizationId: membership.organizationId } });
+    if (otherAdmins === 0 && people > 1) throw new AppError("last_admin");
+  }
+  const previousEmail = user.email;
+  await prisma.$transaction(async (tx) => {
+    for (const membership of memberships) {
+      await tx.auditEvent.create({
+        data: {
+          organizationId: membership.organizationId,
+          actorUserId: user.id,
+          actorRole: membership.role,
+          action: "delete_account",
+          entityType: "User",
+          entityId: user.id,
+          metadata: {},
+        },
+      });
+    }
+    const organizationIds = memberships.map((row) => row.organizationId);
+    if (organizationIds.length > 0) {
+      await tx.employee.updateMany({
+        where: { email: { equals: previousEmail, mode: "insensitive" }, organizationId: { in: organizationIds } },
+        data: { email: null, phone: null },
+      });
+    }
+    await tx.loginAttempt.deleteMany({ where: { email: previousEmail } });
+    await tx.membership.deleteMany({ where: { userId: user.id } });
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        name: "Deleted account",
+        email: `deleted-${user.id}@deleted.invalid`,
+        passwordHash: await hashPassword(`retired-${user.id}-${Date.now()}`),
+        sessionVersion: { increment: 1 },
+      },
+    });
+  });
 }
 
 export async function revokeSessions(actor: Actor, userId: string) {

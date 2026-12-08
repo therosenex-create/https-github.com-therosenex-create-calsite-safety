@@ -44,6 +44,9 @@ export default async function HomePage() {
             </ul>
           </section>
         </div>
+        <p className="mt-8 text-sm">
+          <Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link>
+        </p>
       </main>
     </>
   );

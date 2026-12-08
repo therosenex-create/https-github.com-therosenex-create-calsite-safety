@@ -500,6 +500,11 @@ export const inviteSchema = z.object({
   role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER"]),
 });
 
+export const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1, "too_small"),
+  confirmDeletion: z.string().optional().or(z.literal("")),
+});
+
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, "too_small"),

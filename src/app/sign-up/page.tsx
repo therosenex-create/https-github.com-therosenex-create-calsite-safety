@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ActionForm } from "@/components/action-form";
@@ -18,6 +19,7 @@ export default async function SignUpPage() {
       <main id="content" className="mx-auto max-w-md px-4 py-10">
         <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
         <p className="mt-2 text-sm text-muted">{t(locale, "hints.password")}</p>
+        <p className="mt-3 text-sm"><Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link></p>
         <div className="card mt-6">
           <ActionForm action={signUpAction} submitLabel={t(locale, "nav.signUp")}>
             <TextField label={t(locale, "fields.companyName")} name="companyName" required />

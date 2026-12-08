@@ -34,6 +34,9 @@ Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this 
 - Company or project applicability determinations, evidence links, and a manual review flag that does not download a page
 - Audit log for admins
 - Demonstration company seed
+- Injury and illness prevention program vault, with revisions, and a weekly tailgate log that counts working days
+- Home-screen install at `/install`. The service worker caches static files and an offline notice. It does not cache sign-in or safety records
+- Public privacy and deletion page at `/privacy`. A signed-in person can delete that sign-in from Settings. Company safety records stay. The only admin cannot delete the sign-in while other people are still in the company
 
 ## What this release does not do
 
