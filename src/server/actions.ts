@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { isAppError } from "@/lib/errors";
@@ -81,6 +81,7 @@ function values(formData: FormData, keys: string[]) {
 }
 
 async function fail(error: unknown): Promise<ActionState> {
+  unstable_rethrow(error);
   const locale = await getLocale();
   if (isAppError(error)) return { error: errorText(locale, error.code, error.field) };
   logServerEvent("action_failed", { name: error instanceof Error ? error.name : "unknown" });
@@ -625,8 +626,9 @@ export async function passwordAction(_prev: ActionState, formData: FormData): Pr
 }
 
 export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await getActor();
   try {
-    await deleteOwnAccount(await getActor(), values(formData, ["currentPassword", "confirmDeletion"]));
+    await deleteOwnAccount(actor, values(formData, ["currentPassword", "confirmDeletion"]));
   } catch (error) {
     return fail(error);
   }
