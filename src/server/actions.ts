@@ -636,7 +636,8 @@ export async function deleteAccountAction(_prev: ActionState, formData: FormData
   } catch (error) {
     return fail(error);
   }
-  redirect("/sign-in?deleted=1");
+  await signOut({ redirectTo: "/sign-in?deleted=1" });
+  return {};
 }
 
 export async function revokeSelfAction() {
