@@ -1,12 +1,7 @@
 import { prisma } from "@/lib/db";
+import { buildInfo } from "@/lib/version";
 
 export const dynamic = "force-dynamic";
-
-function publicVersion() {
-  const raw = (process.env.GIT_SHA || process.env.COMMIT_REF || process.env.APP_VERSION || "").trim().slice(0, 64);
-  if (!/^[A-Za-z0-9._-]+$/.test(raw)) return null;
-  return raw;
-}
 
 export async function GET() {
   let db: "up" | "down" = "down";
@@ -16,8 +11,9 @@ export async function GET() {
   } catch {
     db = "down";
   }
+  const info = buildInfo();
   return Response.json(
-    { ok: db === "up", db, version: publicVersion() },
+    { ok: db === "up", db, version: info.version, commit: info.commit, builtAt: info.builtAt },
     { status: db === "up" ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

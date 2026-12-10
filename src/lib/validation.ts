@@ -157,6 +157,46 @@ export const trainingSchema = z.object({
   evidenceNote: optionalText(2000),
 });
 
+
+const coordinate = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (!value) return null;
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+        return z.NEVER;
+      }
+      return Math.round(parsed * 1e6) / 1e6;
+    });
+
+// Device location is optional. Latitude and longitude are saved together or not at all.
+export const geoFields = {
+  latitude: coordinate(-90, 90),
+  longitude: coordinate(-180, 180),
+  locationAccuracyM: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => {
+      if (!value) return null;
+      const parsed = Math.round(Number(value));
+      return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100000 ? parsed : null;
+    }),
+};
+
+export function geoPair<T extends { latitude: number | null; longitude: number | null; locationAccuracyM: number | null }>(value: T) {
+  if ((value.latitude === null) !== (value.longitude === null)) return { latitude: null, longitude: null, locationAccuracyM: null };
+  return {
+    latitude: value.latitude,
+    longitude: value.longitude,
+    locationAccuracyM: value.latitude === null ? null : value.locationAccuracyM,
+  };
+}
+
 export const inspectionSchema = z.object({
   projectId: z.string().trim().min(1, "too_small"),
   category: z.enum([
@@ -178,6 +218,7 @@ export const inspectionSchema = z.object({
   location: optionalText(160),
   summary: text(2, 4000),
   status: z.enum(["OPEN", "CLOSED"]),
+  ...geoFields,
 });
 
 export const findingSchema = z.object({
@@ -205,6 +246,7 @@ export const incidentSchema = z.object({
   peopleInvolved: optionalText(500),
   investigationNotes: optionalText(4000),
   status: z.enum(["OPEN", "UNDER_REVIEW", "CLOSED"]),
+  ...geoFields,
 });
 
 export const documentSchema = z.object({
@@ -512,6 +554,21 @@ export const inviteSchema = z.object({
   role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER"]),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
+});
+
+export const passwordResetSchema = z
+  .object({
+    token: z.string().trim().min(20, "reset_invalid").max(200, "reset_invalid"),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "password_mismatch",
+    path: ["confirmPassword"],
+  });
+
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, "too_small"),
@@ -523,9 +580,167 @@ export const passwordChangeSchema = z
     path: ["confirmPassword"],
   });
 
+/** Largest amount a 32-bit integer cents column holds: $21,474,836.47. */
+export const MAX_MONEY_CENTS = 2_147_483_647;
+
+const money = z
+  .string()
+  .optional()
+  .or(z.literal(""))
+  .transform((value, ctx) => {
+    const cleaned = (value ?? "").replace(/[$,\s]/g, "");
+    if (!cleaned) return null;
+    if (!/^\d{1,9}(\.\d{1,2})?$/.test(cleaned)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+      return z.NEVER;
+    }
+    const cents = Math.round(Number(cleaned) * 100);
+    // Stored in 32-bit integer columns.
+    if (cents > MAX_MONEY_CENTS) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "money_too_big" });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+const optionalPercent = z
+  .string()
+  .optional()
+  .or(z.literal(""))
+  .transform((value, ctx) => {
+    const cleaned = (value ?? "").replace(/[%\s]/g, "");
+    if (!cleaned) return null;
+    const parsed = Number(cleaned);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+      return z.NEVER;
+    }
+    return parsed;
+  });
+
+const checkbox = z
+  .string()
+  .optional()
+  .transform((value) => value === "on" || value === "yes" || value === "true");
+
+const optionalPacificDateTime = z
+  .string()
+  .optional()
+  .or(z.literal(""))
+  .transform((value, ctx) => {
+    if (!value) return null;
+    try {
+      return pacificLocalToUtc(value);
+    } catch {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+      return z.NEVER;
+    }
+  });
+
+export const BID_STATUSES = ["TRACKING", "PREPARING", "SUBMITTED", "AWARDED", "NOT_AWARDED", "NO_BID"] as const;
+export const BID_ITEM_KINDS = ["BASE", "ALLOWANCE", "ALTERNATE"] as const;
+
+export const bidSchema = z.object({
+  agencyName: text(2, 160),
+  ownerType: z.enum(["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT", "PRIVATE", "UNKNOWN"]),
+  bidNumber: text(1, 80),
+  title: text(3, 200),
+  city: optionalText(80),
+  county: optionalText(80),
+  dueAt: pacificDateTime,
+  prebidAt: optionalPacificDateTime,
+  prebidMandatory: checkbox,
+  portalUrl: z
+    .string()
+    .trim()
+    .max(500, "too_big")
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value ? value : null))
+    .refine((value) => value === null || /^https:\/\//i.test(value), "invalid"),
+  engineerEstimate: money,
+  bidBondPercent: optionalPercent,
+  dirRequired: checkbox,
+  licenseClassRequired: optionalText(80),
+  notes: optionalText(4000),
+});
+
+export const bidSettingsSchema = z.object({
+  bidId: z.string().trim().min(1, "too_small"),
+  status: z.enum(BID_STATUSES),
+  contingencyPercent: optionalPercent,
+  contingencyInBid: checkbox,
+  prebidAttended: checkbox,
+});
+
+export const bidAddendumSchema = z.object({
+  bidId: z.string().trim().min(1, "too_small"),
+  number: z.coerce.number().int("invalid").min(1, "too_small").max(999, "too_big"),
+  issuedOn: requiredDateOnly,
+  summary: text(3, 4000),
+  affectsPricing: checkbox,
+});
+
+export const bidLineItemSchema = z.object({
+  bidId: z.string().trim().min(1, "too_small"),
+  itemNo: text(1, 20),
+  description: text(2, 200),
+  unit: z.string().trim().min(1, "too_small").max(12, "too_big").transform((value) => value.toUpperCase()),
+  quantity: z
+    .string()
+    .transform((value, ctx) => {
+      const parsed = Number(value.replace(/[,\s]/g, ""));
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 100_000_000) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
+  unitPrice: money.refine((value) => value !== null, "too_small"),
+  kind: z.enum(BID_ITEM_KINDS),
+  priceGuideCode: optionalText(20),
+  notes: optionalText(1000),
+});
+
+export const bidAssistSchema = z.object({
+  bidId: z.string().trim().min(1, "too_small"),
+  text: z.string().trim().max(120_000, "too_big").optional().or(z.literal("")).transform((value) => value ?? ""),
+  saveText: checkbox,
+});
+
+export const prequalProfileSchema = z.object({
+  emrRate: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .transform((value, ctx) => {
+      if (!value) return null;
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 5) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
+  emrYear: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .transform((value, ctx) => {
+      if (!value) return null;
+      const parsed = Number(value);
+      if (!Number.isInteger(parsed) || parsed < 2000 || parsed > 2100) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
+  bondingNote: optionalText(1000),
+});
+
 // Transforms make Zod's input type differ from its output. The third generic stays open on purpose.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, any>, data: unknown): T {
+export function parseInput<T>(schema: z.ZodType<T, any>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) {
     const issue = result.error.issues[0];

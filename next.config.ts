@@ -1,8 +1,19 @@
 import type { NextConfig } from "next";
+import { readFileSync } from "node:fs";
 import { securityHeaders } from "./src/lib/security-headers";
+
+// Inlined at build time so /api/health reports a version even when the host
+// does not pass build variables to the server runtime.
+const packageVersion = (JSON.parse(readFileSync("./package.json", "utf8")) as { version: string }).version;
+const buildCommit = (process.env.COMMIT_REF || process.env.GIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "").trim().slice(0, 12);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: {
+    CALSITE_BUILD_VERSION: packageVersion,
+    CALSITE_BUILD_COMMIT: buildCommit,
+    CALSITE_BUILD_TIME: new Date().toISOString(),
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "9mb",

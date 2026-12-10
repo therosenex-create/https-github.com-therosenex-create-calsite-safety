@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "fs";
 import { inflateSync } from "zlib";
+import { tmpdir } from "os";
+import { join } from "path";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
 import { sha256 } from "../src/lib/fingerprint";
@@ -152,8 +154,9 @@ describe("crew sign", () => {
     const artifactDir = "/opt/cursor/artifacts";
     if (existsSync(artifactDir)) writeFileSync(`${artifactDir}/sample-tailgate-esigned.pdf`, bytes);
     else {
-      mkdirSync("tmp", { recursive: true });
-      writeFileSync("tmp/sample-tailgate-esigned.pdf", bytes);
+      const dir = join(tmpdir(), "calsite-test-artifacts");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "sample-tailgate-esigned.pdf"), bytes);
     }
 
     const before = await prisma.signatureEvent.count({ where: { recordId: meeting.id } });

@@ -4,7 +4,7 @@ import { EnumOptions, PageHeader, SelectField, TextArea, TextField } from "@/com
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { getOrganization, listMembers } from "@/lib/services/accounts";
-import { inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
+import { adminResetLinkAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
 
@@ -76,6 +76,7 @@ export default async function SettingsPage() {
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.members")}</h2>
         <p className="hint">{t(locale, "common.noEmailDelivery")}</p>
+        {admin ? <p className="hint mt-1">{t(locale, "auth.adminResetHint")}</p> : null}
         <ul className="mt-3 space-y-3 text-sm">
           {members.map((member) => (
             <li key={member.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -90,6 +91,13 @@ export default async function SettingsPage() {
               ) : (
                 <span>{t(locale, `enum.MembershipRole.${member.role}`)}</span>
               )}
+              {admin && member.userId !== actor.userId ? (
+                <div className="w-full break-all">
+                  <ActionForm action={adminResetLinkAction.bind(null, member.userId)} submitLabel={t(locale, "auth.adminResetLink")} secondary>
+                    {null}
+                  </ActionForm>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

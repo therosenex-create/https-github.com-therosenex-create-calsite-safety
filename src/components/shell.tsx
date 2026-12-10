@@ -11,6 +11,7 @@ const primary = [
 ] as const;
 
 const more = [
+  ["/app/bids", "nav.bids"],
   ["/app/inspections", "nav.inspections"],
   ["/app/meetings", "nav.meetings"],
   ["/app/employees", "nav.people"],

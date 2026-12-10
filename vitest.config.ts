@@ -8,6 +8,7 @@ process.env.AUTH_SECRET = process.env.AUTH_SECRET ?? "test-only-secret-not-for-p
 export default defineConfig({
   test: {
     environment: "node",
+    include: ["tests/**/*.test.ts"],
     fileParallelism: false,
     sequence: { concurrent: false },
     globalSetup: "./tests/global-setup.ts",

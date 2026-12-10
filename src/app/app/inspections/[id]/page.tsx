@@ -1,3 +1,5 @@
+import { GeoCapture } from "@/components/geo-capture";
+import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -155,6 +157,7 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
             <TextField label={t(locale, "fields.inspectedAt")} name="inspectedAt" type="datetime-local" required defaultValue={utcToPacificInput(inspection.inspectedAt)} />
             <TextField label={t(locale, "fields.inspectorName")} name="inspectorName" required defaultValue={inspection.inspectorName} />
             <TextField label={t(locale, "fields.location")} name="location" defaultValue={inspection.location} />
+            <GeoCapture labels={geoLabels(locale)} latitude={inspection.latitude?.toString()} longitude={inspection.longitude?.toString()} accuracy={inspection.locationAccuracyM} />
             <TextArea label={t(locale, "fields.summary")} name="summary" required defaultValue={inspection.summary} />
             <SelectField label={t(locale, "fields.status")} name="status" defaultValue={inspection.status === "ARCHIVED" ? "CLOSED" : inspection.status}>
               <EnumOptions locale={locale} group="InspectionStatus" values={["OPEN", "CLOSED"]} />

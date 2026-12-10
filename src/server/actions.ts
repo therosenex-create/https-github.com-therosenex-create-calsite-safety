@@ -9,6 +9,10 @@ import { isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
+import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
+import { siteUrl } from "@/lib/site-url";
+import { requestIp } from "@/lib/request-ip";
+import { assertNotThrottled, consumeThrottle, releaseThrottle } from "@/lib/services/throttle";
 import {
   adminSetPassword,
   changePassword,
@@ -67,6 +71,18 @@ import { createLocalRule, saveCloseoutItem } from "@/lib/services/local";
 import { addPacketItem, createPacket } from "@/lib/services/packets";
 import { createCitySource, createPermit, recordQualifiedReview } from "@/lib/services/records";
 import { createHeatPlan, createPayrollDraft, createPublicWorksRecord, createSmokePlan } from "@/lib/services/field-ops";
+import {
+  acknowledgeBidAddendum,
+  addBidAddendum,
+  addBidLineItem,
+  addDraftItemsFromRun,
+  convertBidToProject,
+  createBid,
+  deleteBidLineItem,
+  runBidAssistant,
+  updateBidSettings,
+  updatePrequalProfile,
+} from "@/lib/services/bids";
 import { prisma } from "@/lib/db";
 import type { ActionState } from "@/components/action-form";
 
@@ -118,6 +134,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   const email = String(formData.get("email") ?? "");
   try {
     await enforceLoginRateLimit(email);
+    await assertNotThrottled("sign_in_ip", await requestIp());
   } catch (error) {
     return fail(error);
   }
@@ -135,9 +152,13 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let reservation: string | null = null;
   try {
+    reservation = await consumeThrottle("sign_up_ip", await requestIp());
     await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword"]));
   } catch (error) {
+    // Typos and validation errors give the slot back; created accounts and taken emails keep it counted.
+    if (reservation && !(isAppError(error) && error.code === "email_taken")) await releaseThrottle(reservation);
     return fail(error);
   }
   try {
@@ -151,6 +172,40 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     throw error;
   }
   return {};
+}
+
+export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const locale = await getLocale();
+  try {
+    await consumeThrottle("password_reset_ip", await requestIp());
+    await requestPasswordReset(values(formData, ["email"]), await siteUrl());
+  } catch (error) {
+    return fail(error);
+  }
+  return { notice: t(locale, "auth.forgotSent") };
+}
+
+export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await resetPasswordWithToken(values(formData, ["token", "password", "confirmPassword"]));
+  } catch (error) {
+    return fail(error);
+  }
+  redirect("/sign-in?reset=1");
+}
+
+export async function adminResetLinkAction(userId: string, _prev: ActionState): Promise<ActionState> {
+  void _prev;
+  const locale = await getLocale();
+  try {
+    const actor = await getActor();
+    const base = await siteUrl({ allowRequestHost: true });
+    if (!base) return fail(new Error("no_site_url"));
+    const { link } = await createAdminResetLink(actor, userId, base);
+    return { notice: `${t(locale, "auth.adminResetNotice")} ${link}` };
+  } catch (error) {
+    return fail(error);
+  }
 }
 
 const projectKeys = [
@@ -325,7 +380,8 @@ export async function archiveTrainingAction(id: string) {
   redirect("/app/training");
 }
 
-const inspectionKeys = ["projectId", "category", "inspectedAt", "inspectorName", "location", "summary", "status"];
+const geoKeys = ["latitude", "longitude", "locationAccuracyM"];
+const inspectionKeys = ["projectId", "category", "inspectedAt", "inspectorName", "location", "summary", "status", ...geoKeys];
 
 export async function createInspectionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
@@ -412,7 +468,7 @@ export async function correctiveActionUpdate(inspectionId: string, findingId: st
   return {};
 }
 
-const incidentKeys = ["projectId", "type", "severity", "occurredAt", "location", "description", "immediateActions", "peopleInvolved", "investigationNotes", "status"];
+const incidentKeys = ["projectId", "type", "severity", "occurredAt", "location", "description", "immediateActions", "peopleInvolved", "investigationNotes", "status", ...geoKeys];
 
 export async function createIncidentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
@@ -813,5 +869,112 @@ export async function adminPasswordAction(userId: string, _prev: ActionState, fo
   } catch (error) {
     return fail(error);
   }
+  return {};
+}
+
+// --- Bid desk -----------------------------------------------------------------
+
+const BID_FIELDS = [
+  "agencyName",
+  "ownerType",
+  "bidNumber",
+  "title",
+  "city",
+  "county",
+  "dueAt",
+  "prebidAt",
+  "prebidMandatory",
+  "portalUrl",
+  "engineerEstimate",
+  "bidBondPercent",
+  "dirRequired",
+  "licenseClassRequired",
+  "notes",
+];
+
+export async function bidCreateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let id = "";
+  try {
+    const bid = await createBid(await getActor(), values(formData, BID_FIELDS));
+    id = bid.id;
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  redirect(`/app/bids/${id}`);
+}
+
+async function bidMutation(formData: FormData, run: () => Promise<unknown>): Promise<ActionState> {
+  const bidId = String(formData.get("bidId") ?? "");
+  try {
+    await run();
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  if (bidId) revalidatePath(`/app/bids/${bidId}`);
+  return {};
+}
+
+export async function bidSettingsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    updateBidSettings(await getActor(), values(formData, ["bidId", "status", "contingencyPercent", "contingencyInBid", "prebidAttended"])),
+  );
+}
+
+export async function bidAddendumAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    addBidAddendum(await getActor(), values(formData, ["bidId", "number", "issuedOn", "summary", "affectsPricing"])),
+  );
+}
+
+export async function bidAcknowledgeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => acknowledgeBidAddendum(await getActor(), String(formData.get("addendumId") ?? "")));
+}
+
+export async function bidItemAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () =>
+    addBidLineItem(
+      await getActor(),
+      values(formData, ["bidId", "itemNo", "description", "unit", "quantity", "unitPrice", "kind", "priceGuideCode", "notes"]),
+    ),
+  );
+}
+
+export async function bidItemDeleteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => deleteBidLineItem(await getActor(), String(formData.get("itemId") ?? "")));
+}
+
+export async function bidAssistAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => runBidAssistant(await getActor(), values(formData, ["bidId", "text", "saveText"])));
+}
+
+export async function bidDraftItemsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return bidMutation(formData, async () => addDraftItemsFromRun(await getActor(), String(formData.get("runId") ?? "")));
+}
+
+export async function bidConvertAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let projectId = "";
+  try {
+    const project = await convertBidToProject(await getActor(), {
+      bidId: String(formData.get("bidId") ?? ""),
+      streetAddress: String(formData.get("streetAddress") ?? ""),
+    });
+    projectId = project.id;
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids");
+  revalidatePath("/app/projects");
+  redirect(`/app/projects/${projectId}`);
+}
+
+export async function prequalProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await updatePrequalProfile(await getActor(), values(formData, ["emrRate", "emrYear", "bondingNote"]));
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/bids/prequal");
   return {};
 }

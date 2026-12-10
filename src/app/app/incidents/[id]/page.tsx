@@ -1,3 +1,5 @@
+import { GeoCapture } from "@/components/geo-capture";
+import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -41,6 +43,7 @@ export default async function IncidentDetail({ params }: { params: Promise<{ id:
           </SelectField>
           <TextField label={t(locale, "fields.occurredAt")} name="occurredAt" type="datetime-local" required defaultValue={utcToPacificInput(incident.occurredAt)} />
           <TextField label={t(locale, "fields.location")} name="location" defaultValue={incident.location} />
+          <GeoCapture labels={geoLabels(locale)} latitude={incident.latitude?.toString()} longitude={incident.longitude?.toString()} accuracy={incident.locationAccuracyM} />
           <TextArea label={t(locale, "fields.description")} name="description" required defaultValue={incident.description} />
           <TextArea label={t(locale, "fields.immediateActions")} name="immediateActions" defaultValue={incident.immediateActions} />
           <TextField label={t(locale, "fields.peopleInvolved")} name="peopleInvolved" defaultValue={incident.peopleInvolved} />

@@ -44,6 +44,7 @@ Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this 
 - Most of Title 8. Partial summaries include the sections named in Phases 2 and 3. Sections 1724, 5144, 1716.2, 1671.1, and 1671.2 are still unread. Excavation appendix tables were not copied
 - Automated regulatory crawling. Change detection compares catalog text only when called in code and is not scheduled
 - Billing, live object-storage uploads, and invitation email. `getMailer()` records that nothing was sent
+- Password-reset email unless `EMAIL_PROVIDER=resend` is configured. Admin reset links work without email
 - A distributed login rate limiter. Failed sign-ins are counted in Postgres for 15 minutes
 - Playwright in CI. Critical paths are covered in Vitest against Postgres
 - Wage rates, certified-payroll submission, and apprentice ratios. The public-works screen stores pointers and drafts only
@@ -226,3 +227,26 @@ Details and the pilot checklist are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 Open `/install` in Safari on iPhone or Chrome on Android. That page has the home-screen steps, an Android install button, and a printable address with a QR code. The service worker caches static files and an offline notice only. It does not cache sign-in, `/api`, or safety records.
 
 The January store plan is [docs/STORE-PUBLISHING.md](docs/STORE-PUBLISHING.md). Capacitor is not in this repo yet.
+
+## 0.2.0 additions
+
+- Forgot password. `/forgot-password` sends a one-time link (60 minutes) when email is configured, and never says whether an email has an account. Three requests per account per hour. Admins can create a one-time link (24 hours) for any member from Settings when email is not set up. Only a SHA-256 hash of each token is stored. Setting a new password ends every session for that user and burns all open links. Configure `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` to send email.
+- Optional GPS point on incidents and inspections. "Use my location" asks the phone once and saves latitude, longitude, and accuracy with the record; print views show it. Nothing is tracked in the background. `Permissions-Policy` now allows `geolocation=(self)`; camera and microphone stay blocked.
+- Sign-up shows the password rule once.
+- `GET /api/health` returns `version`, `commit`, and `builtAt`, inlined at build time.
+
+Apply the `20261125013718_password_reset_geolocation` migration (`npm run db:deploy`) before deploying 0.2.0.
+
+## Bid desk (v0.3.0)
+
+`/app/bids` tracks public-works bids (school districts, cities, Caltrans-style maintenance contracts) from notice to award:
+
+- Bid tracker with due date, pre-bid/job walk, engineer's estimate, bid security, DIR and license requirements.
+- Addenda log with acknowledgment, and a bid-day readiness check.
+- Line-item bid sheet (item, unit, quantity, unit price, amount; base, allowance, alternate) with step-by-step totals, an internal or on-form contingency, and variance from the engineer's estimate. Printable working copy at `/app/bids/[id]/print`.
+- Price guide of 2025–2026 California prevailing-wage planning ranges for crack seal, slurry, patching, overlay, striping, and related items (`src/lib/bid-price-guide.ts`). Planning figures only.
+- Bid assistant: paste bid documents to get key dates, licenses, bonds, quantities, safety and labor compliance flags with Title 8 / Labor Code starting references, and drafted priced items. A built-in rules engine always runs; set `ANTHROPIC_API_KEY` to add Claude's reading. Results are drafts.
+- Prequalification packet at `/app/bids/prequal` built from the safety record (CSLB, DIR, EMR, IIPP revision, training, incidents, open findings).
+- An awarded bid becomes a planned project marked potentially public works.
+
+Run `npx prisma migrate deploy` before deploying (migration `20261203093755_bid_desk`).

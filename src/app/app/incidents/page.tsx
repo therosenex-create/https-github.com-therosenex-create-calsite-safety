@@ -1,3 +1,5 @@
+import { GeoCapture } from "@/components/geo-capture";
+import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, PageHeader, Pager, SelectField, TextArea, TextField } from "@/components/fields";
@@ -43,6 +45,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
             </SelectField>
             <TextField label={t(locale, "fields.occurredAt")} name="occurredAt" type="datetime-local" required hint={t(locale, "common.pacific")} />
             <TextField label={t(locale, "fields.location")} name="location" />
+            <GeoCapture labels={geoLabels(locale)} />
             <TextArea label={t(locale, "fields.description")} name="description" required />
             <TextArea label={t(locale, "fields.immediateActions")} name="immediateActions" />
             <TextField label={t(locale, "fields.peopleInvolved")} name="peopleInvolved" />

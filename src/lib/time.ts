@@ -80,3 +80,8 @@ export function formatPacific(locale: "en" | "es", value: Date | null | undefine
     timeStyle: "short",
   }).format(value);
 }
+
+/** Calendar year of an instant in America/Los_Angeles. */
+export function pacificYear(date: Date): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(date));
+}

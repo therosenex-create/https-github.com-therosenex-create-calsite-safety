@@ -18,15 +18,21 @@ describe("phase 7 hardening", () => {
       GIT_SHA: process.env.GIT_SHA,
       COMMIT_REF: process.env.COMMIT_REF,
       APP_VERSION: process.env.APP_VERSION,
+      CALSITE_BUILD_VERSION: process.env.CALSITE_BUILD_VERSION,
+      CALSITE_BUILD_COMMIT: process.env.CALSITE_BUILD_COMMIT,
+      CALSITE_BUILD_TIME: process.env.CALSITE_BUILD_TIME,
     };
     delete process.env.GIT_SHA;
     delete process.env.COMMIT_REF;
     delete process.env.APP_VERSION;
+    process.env.CALSITE_BUILD_VERSION = "0.2.0";
+    process.env.CALSITE_BUILD_COMMIT = "abc1234";
+    process.env.CALSITE_BUILD_TIME = "2026-11-25T01:00:00.000Z";
     try {
       const response = await GET();
       const body = await response.json();
       expect(response.status).toBe(200);
-      expect(body).toEqual({ ok: true, db: "up", version: null });
+      expect(body).toEqual({ ok: true, db: "up", version: "0.2.0", commit: "abc1234", builtAt: "2026-11-25T01:00:00.000Z" });
       expect(JSON.stringify(body)).not.toMatch(/postgres|secret|password/i);
       expect(response.headers.get("cache-control")).toBe("no-store");
     } finally {

@@ -145,3 +145,12 @@ export function Pager({
     </nav>
   );
 }
+
+export function CheckBox({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-5 w-5" />
+      {label}
+    </label>
+  );
+}
