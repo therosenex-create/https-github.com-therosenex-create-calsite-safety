@@ -10,6 +10,13 @@ publish = ".next"
 [build.environment]
 NODE_VERSION = "22"
 
+# Production deploys apply pending migrations before building, so the schema is in place
+# before the new code goes live. If the migration fails, the build fails and the current
+# deploy stays live. Deploy previews and branch deploys never migrate (they use [build]).
+# Requires DATABASE_URL to be available to builds (Site settings > Environment variables, scope "Builds").
+[context.production]
+command = "npx prisma migrate deploy && npm run build"
+
 # The service worker and manifest are static files. Do not give sw.js a long cache:
 # a cached worker keeps the previous fetch policy after a deploy.
 [[headers]]

@@ -1857,3 +1857,15 @@ model ComplianceShare {
   @@index([contractorOrgId, status])
   @@map("compliance_shares")
 }
+
+/// Anonymous-endpoint throttle events. `key` is a SHA-256 of the client address, never the raw IP.
+model RateLimitEvent {
+  id        String   @id @default(cuid())
+  bucket    String
+  key       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([bucket, key, createdAt])
+  @@index([createdAt])
+  @@map("rate_limit_events")
+}

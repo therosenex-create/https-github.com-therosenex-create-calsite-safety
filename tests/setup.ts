@@ -8,6 +8,7 @@ const tables = [
   "solicitation_responses",
   "solicitation_addenda",
   "solicitations",
+  "rate_limit_events",
   "kiosk_attempts",
   "paper_originals",
   "signed_record_pdfs",

@@ -1,0 +1,137 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const password = "Correct-Horse-9";
+const email = `e2e-${Date.now()}@example.com`;
+
+const appRoutes = [
+  "/app",
+  "/app/projects",
+  "/app/employees",
+  "/app/tailgates",
+  "/app/meetings",
+  "/app/training",
+  "/app/inspections",
+  "/app/incidents",
+  "/app/documents",
+  "/app/iipp",
+  "/app/heat",
+  "/app/smoke",
+  "/app/regulatory",
+  "/app/guidance",
+  "/app/permits",
+  "/app/public-works",
+  "/app/contracts",
+  "/app/local-rules",
+  "/app/jurisdictions",
+  "/app/licensing",
+  "/app/packets",
+  "/app/bids",
+  "/app/sign",
+  "/app/audit",
+  "/app/settings",
+];
+
+function watchConsole(page: Page) {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  page.on("pageerror", (error) => problems.push(error.message));
+  return problems;
+}
+
+async function signIn(page: Page, user = email, pass = password) {
+  await page.goto("/sign-in");
+  await page.locator("#field-email").fill(user);
+  await page.locator("#field-password").fill(pass);
+  await page.locator("#content form button[type=submit]").click();
+}
+
+async function openCreateForm(page: Page) {
+  const details = page.locator("details.card").first();
+  if (!(await details.evaluate((node) => (node as HTMLDetailsElement).open))) await details.locator("summary").click();
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("health endpoint reports the database and version", async ({ request }) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body).toMatchObject({ ok: true, db: "up" });
+  expect(body.version).toMatch(/^\d+\.\d+\.\d+/);
+});
+
+test("public pages send security headers with a per-request CSP nonce", async ({ request }) => {
+  const first = await request.get("/");
+  const second = await request.get("/");
+  const csp = first.headers()["content-security-policy"];
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toMatch(/'nonce-[^']+'/);
+  expect(csp).not.toBe(second.headers()["content-security-policy"]);
+  expect(first.headers()["strict-transport-security"]).toContain("max-age=");
+  expect(first.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(first.headers()["x-powered-by"]).toBeUndefined();
+});
+
+test("signed-out visitors are sent to sign-in and files need a session", async ({ page, request }) => {
+  await page.goto("/app/projects");
+  await expect(page).toHaveURL(/\/sign-in/);
+  const file = await request.get("/api/documents/does-not-exist");
+  expect(file.status()).toBe(401);
+});
+
+test("a new company signs up, records a project and an incident @mobile", async ({ page }) => {
+  const problems = watchConsole(page);
+  const unique = `${email.replace("@", `-${test.info().project.name}@`)}`;
+  await page.goto("/sign-up");
+  await page.locator("#field-companyName").fill("E2E Paving Co");
+  await page.locator("#field-name").fill("Erin Estimator");
+  await page.locator("#field-email").fill(test.info().project.name === "desktop" ? email : unique);
+  await page.locator("#field-password").fill(password);
+  await page.locator("#field-confirmPassword").fill(password);
+  await page.locator("#content form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/app$/);
+
+  await page.goto("/app/projects");
+  await openCreateForm(page);
+  await page.locator("#field-name").fill("Lincoln ES Parking Lot Rehab");
+  await page.locator("#field-streetAddress").fill("100 School Way");
+  await page.locator("#field-city").fill("Fresno");
+  await page.locator("#field-county").fill("Fresno");
+  await page.locator("details.card form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/app\/projects\/[a-z0-9]+$/);
+  await expect(page.getByText("Lincoln ES Parking Lot Rehab").first()).toBeVisible();
+
+  await page.goto("/app/incidents");
+  await openCreateForm(page);
+  await page.locator("#field-occurredAt").fill("2026-12-01T09:30");
+  await page.locator("#field-description").fill("Near miss: skid steer reversed toward flagger without spotter.");
+  await page.locator("details.card form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/app\/incidents(\/[a-z0-9]+)?$/);
+  await page.goto("/app/incidents");
+  await expect(page.locator("#content ul li a").first()).toBeVisible();
+
+  expect(problems.filter((text) => /Content Security Policy|Hydration|Minified React error/i.test(text))).toEqual([]);
+});
+
+test("every app section renders for an admin without errors", async ({ page }) => {
+  const problems = watchConsole(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  for (const route of appRoutes) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBeLessThan(400);
+    await expect(page.locator("h1").first(), route).toBeVisible();
+    await expect(page.getByText(/Application error|Internal Server Error/i), route).toHaveCount(0);
+  }
+  expect(problems.filter((text) => /Content Security Policy|Hydration|Minified React error/i.test(text))).toEqual([]);
+});
+
+test("wrong password is refused and the right one signs in", async ({ page }) => {
+  await signIn(page, email, "Wrong-Horse-0");
+  await expect(page.locator("[role=alert], .error, .note").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+});

@@ -7,6 +7,7 @@ import { AppError } from "../errors";
 import { logServerEvent } from "../log";
 import { IIPP_ELEMENTS } from "../iipp-template";
 import { isLoginLimited, loginWindowStart } from "../rate-limit";
+import { consumeThrottle, releaseThrottle } from "./throttle";
 import { hashPassword, verifyPassword } from "../password";
 import {
   inviteSchema,
@@ -96,9 +97,15 @@ async function recordLoginAttempt(email: string, success: boolean) {
   await prisma.loginAttempt.create({ data: { email, success } });
 }
 
-export async function authenticate(email: string, password: string) {
+/**
+ * `ip`, when given, also throttles password spraying across many emails from one address.
+ * Each attempt reserves a slot up front (atomic under concurrency); a successful sign-in gives it back,
+ * so only failures count against the address.
+ */
+export async function authenticate(email: string, password: string, ip?: string) {
   const normalized = email.trim().toLowerCase();
   await enforceLoginRateLimit(normalized);
+  const reservation = ip ? await consumeThrottle("sign_in_ip", ip) : null;
   const user = await prisma.user.findUnique({ where: { email: normalized } });
   if (!user) {
     await hashPassword(password);
@@ -112,6 +119,7 @@ export async function authenticate(email: string, password: string) {
     logServerEvent("auth_failed", { email: normalized });
     return null;
   }
+  if (reservation) await releaseThrottle(reservation);
   return user;
 }
 
