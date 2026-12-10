@@ -647,7 +647,80 @@ async function main() {
   });
   await prisma.organization.update({ where: { id: organization.id }, data: { emrRate: 0.86, emrYear: 2026 } });
 
+  // Platform demo: subscriptions, a demonstration agency, and one open solicitation.
+  const trialEnds = inDays(14);
+  await prisma.subscription.upsert({
+    where: { organizationId: organization.id },
+    update: {},
+    create: { organizationId: organization.id, plan: "CONTRACTOR_PRO", status: "TRIALING", trialEndsAt: trialEnds },
+  });
+  const agency = await prisma.organization.upsert({
+    where: { slug: "riverbend-usd-demo" },
+    update: { name: "Riverbend Unified School District (Demo)", isDemonstration: true, kind: "AGENCY" },
+    create: {
+      name: "Riverbend Unified School District (Demo)",
+      legalName: "Riverbend Unified School District (Demo)",
+      slug: "riverbend-usd-demo",
+      isDemonstration: true,
+      kind: "AGENCY",
+      agencyType: "SCHOOL_OR_COLLEGE",
+      mailingCity: "Fresno",
+      mailingState: "CA",
+    },
+  });
+  if (!agency.isDemonstration) throw new Error("Refusing to attach demonstration records to a non-demo agency.");
+  await prisma.subscription.upsert({
+    where: { organizationId: agency.id },
+    update: {},
+    create: { organizationId: agency.id, plan: "AGENCY_STANDARD", status: "TRIALING", trialEndsAt: trialEnds },
+  });
+  const agencyUser = await prisma.user.upsert({
+    where: { email: "demo.agency@calsite.example" },
+    update: { name: "Dana Whitfield", passwordHash },
+    create: { email: "demo.agency@calsite.example", name: "Dana Whitfield", passwordHash },
+  });
+  await prisma.membership.upsert({
+    where: { userId_organizationId: { userId: agencyUser.id, organizationId: agency.id } },
+    update: { role: "ADMIN" },
+    create: { userId: agencyUser.id, organizationId: agency.id, role: "ADMIN" },
+  });
+  const solicitation = await prisma.solicitation.upsert({
+    where: { organizationId_number: { organizationId: agency.id, number: "DEMO-27-003" } },
+    update: { dueAt: inDays(12), status: "OPEN" },
+    create: {
+      organizationId: agency.id,
+      number: "DEMO-27-003",
+      title: "Demonstration: 2027 Summer Asphalt Maintenance, Slurry Seal and Striping at Four Campuses",
+      category: "Slurry seal and crack seal",
+      description:
+        "Demonstration solicitation. Hot-applied crack seal (about 12,000 LF), Type II slurry seal (about 165,000 SF), ADA stall restriping, and thermoplastic crosswalks at four campuses while students are off site. Work window June 15 to August 7. Prevailing wage applies.",
+      city: "Fresno",
+      county: "Fresno",
+      status: "OPEN",
+      publishedAt: inDays(-3),
+      dueAt: inDays(12),
+      prebidAt: inDays(4),
+      prebidMandatory: true,
+      prebidLocation: "District Maintenance Yard, demo address",
+      engineerEstimateCents: 48500000,
+      bidBondPercent: 10,
+      licenseClassRequired: "A or C-12",
+      dirRequired: true,
+      requireIipp: true,
+      maxEmr: 1.25,
+      safetyRequirements: "Site-specific safety plan, daily tailgates, traffic control plan for drop-off lanes, and heat illness prevention per Title 8 section 3395.",
+      contactName: "Purchasing (demo)",
+      createdById: agencyUser.id,
+    },
+  });
+  await prisma.solicitationResponse.upsert({
+    where: { solicitationId_contractorOrgId: { solicitationId: solicitation.id, contractorOrgId: organization.id } },
+    update: {},
+    create: { solicitationId: solicitation.id, contractorOrgId: organization.id, createdById: admin.id },
+  });
+
   console.log("Seeded catalog and Pacific Ridge Builders demonstration company.");
+  console.log("Demo agency: demo.agency@calsite.example (Riverbend Unified School District, demonstration data).");
   console.log("Demo emails: demo.admin@calsite.example, demo.safety@calsite.example, demo.worker@calsite.example");
 }
 

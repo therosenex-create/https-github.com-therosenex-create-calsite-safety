@@ -118,7 +118,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
             <ActionForm action={opportunitySubmitAction} submitLabel={t(locale, "opp.submit")}>
               {hidden}
               <TextField label={t(locale, "fields.bidTotal")} name="bidTotal" required defaultValue={mine?.bidTotalCents ? (mine.bidTotalCents / 100).toFixed(2) : ""} hint="$412,850.00" />
-              <TextField label={t(locale, "fields.addendaAcknowledged")} name="addendaAcknowledged" type="number" required defaultValue={String(mine?.addendaAcknowledged ?? 0)} hint={`${addenda.length}`} />
+              <TextField label={t(locale, "fields.addendaAcknowledged")} name="addendaAcknowledged" type="number" required defaultValue={String(mine?.addendaAcknowledged ?? 0)} hint={`${t(locale, "sol.addenda")}: ${addenda.length}`} />
               <TextArea label={t(locale, "fields.notes")} name="note" rows={2} />
             </ActionForm>
           </div>
