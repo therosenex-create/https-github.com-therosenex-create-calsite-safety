@@ -21,7 +21,7 @@ export default async function SolicitationsPage() {
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-sand text-xs uppercase tracking-wide text-muted">
             <tr>
-              <th className="px-3 py-2">{t(locale, "fields.number")}</th>
+              <th className="px-3 py-2">{t(locale, "fields.solicitationNumber")}</th>
               <th className="px-3 py-2">{t(locale, "fields.title")}</th>
               <th className="px-3 py-2">{t(locale, "common.due")}</th>
               <th className="px-3 py-2">{t(locale, "common.status")}</th>
@@ -66,8 +66,8 @@ export default async function SolicitationsPage() {
           <h2 className="mb-4 font-serif text-xl text-navy">{t(locale, "sol.new")}</h2>
           <ActionForm action={solicitationCreateAction} submitLabel={t(locale, "actions.create")}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label={t(locale, "fields.number")} name="number" required hint="PW-2027-014" />
-              <SelectField label={t(locale, "fields.category")} name="category" defaultValue="">
+              <TextField label={t(locale, "fields.solicitationNumber")} name="solicitationNumber" required hint="PW-2027-014" />
+              <SelectField label={t(locale, "sol.f.category")} name="category" defaultValue="">
                 <option value="">—</option>
                 {SOLICITATION_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -77,7 +77,7 @@ export default async function SolicitationsPage() {
               </SelectField>
             </div>
             <TextField label={t(locale, "fields.title")} name="title" required hint="2027 Districtwide Asphalt Maintenance, Slurry Seal and Striping" />
-            <TextArea label={t(locale, "fields.description")} name="description" rows={6} required />
+            <TextArea label={t(locale, "sol.f.description")} name="description" rows={6} required />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label={t(locale, "fields.city")} name="city" />
               <TextField label={t(locale, "fields.county")} name="county" />

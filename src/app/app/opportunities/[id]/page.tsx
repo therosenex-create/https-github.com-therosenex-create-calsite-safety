@@ -71,7 +71,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
             <dd>{[row.contactName, row.contactEmail].filter(Boolean).join(" · ") || "—"}</dd>
           </div>
         </dl>
-        <h2 className="mt-5 text-sm font-semibold text-navy">{t(locale, "fields.description")}</h2>
+        <h2 className="mt-5 text-sm font-semibold text-navy">{t(locale, "sol.f.description")}</h2>
         <p className="mt-1 whitespace-pre-wrap text-sm">{row.description}</p>
         {row.safetyRequirements ? (
           <>

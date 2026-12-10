@@ -24,9 +24,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           <input className="input" name="county" defaultValue={filters.county ?? ""} placeholder={t(locale, "fields.county")} />
         </label>
         <label className="block">
-          <span className="sr-only">{t(locale, "fields.category")}</span>
+          <span className="sr-only">{t(locale, "sol.f.category")}</span>
           <select className="input" name="category" defaultValue={filters.category ?? ""}>
-            <option value="">{t(locale, "fields.category")}</option>
+            <option value="">{t(locale, "sol.f.category")}</option>
             {SOLICITATION_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {category}

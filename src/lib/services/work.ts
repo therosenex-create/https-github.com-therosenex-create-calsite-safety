@@ -68,8 +68,11 @@ export async function createProject(actor: Actor, input: unknown) {
 
 export async function updateProject(actor: Actor, id: string, input: unknown) {
   assertCan(actor, "write_operations");
-  await requireProject(actor, id);
+  const current = await requireProject(actor, id);
   const data = parseInput(projectSchema, input);
+  const activeStatuses = ["PLANNED", "ACTIVE", "ON_HOLD"];
+  // Reactivating a completed or archived project counts against the plan limit.
+  if (activeStatuses.includes(data.status) && !activeStatuses.includes(current.status)) await assertProjectCapacity(actor);
   const project = await prisma.project.update({
     where: { id },
     data: {

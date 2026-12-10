@@ -15,7 +15,7 @@ The public page `/bids` lists open solicitations without sign-in.
 
 ### Monitoring is consent-based
 
-An agency can only ask contractors that took part in one of its solicitations (award sends the request automatically). While a share is ACTIVE the agency sees a computed summary: counts and statuses only (workers, tailgates, training, inspections, open findings by severity, overdue actions, incidents by type, IIPP, CSLB/DIR numbers, EMR). No names, narratives, or files. There is no overall score; attention items are listed one by one. Each view is written to both organizations' audit logs.
+An agency can only ask contractors that took part in one of its solicitations (award sends the request automatically). While a share is ACTIVE the agency sees a computed summary: counts and statuses only (workers, tailgates, training, inspections, open findings by severity, overdue actions, incidents by type, IIPP, CSLB/DIR numbers, EMR). No names, narratives, or files. There is no overall score; attention items are listed one by one. Each view is written to both organizations' audit logs (repeat views by the same person within an hour count once).
 
 ## Plans (approved 2026-12-10)
 

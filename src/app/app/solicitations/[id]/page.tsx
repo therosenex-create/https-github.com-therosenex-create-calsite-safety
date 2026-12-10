@@ -34,7 +34,7 @@ export default async function SolicitationDetailPage({ params }: { params: Promi
   const { solicitation: row, addenda, responses, unsealed } = data;
   const canWrite = actor.role !== "WORKER" && actor.access.writable;
   const accepting = isAcceptingBids(row);
-  const canAward = canWrite && (row.status === "CLOSED" || row.effective === "BIDS_DUE_PASSED");
+  const canAward = canWrite && unsealed && (row.status === "CLOSED" || row.status === "OPEN");
   const hidden = <input type="hidden" name="solicitationId" value={row.id} />;
   return (
     <div>
@@ -83,7 +83,7 @@ export default async function SolicitationDetailPage({ params }: { params: Promi
             <dd>{[row.city, row.county].filter(Boolean).join(", ") || "—"}</dd>
           </div>
         </dl>
-        <h2 className="mt-5 text-sm font-semibold text-navy">{t(locale, "fields.description")}</h2>
+        <h2 className="mt-5 text-sm font-semibold text-navy">{t(locale, "sol.f.description")}</h2>
         <p className="mt-1 whitespace-pre-wrap text-sm">{row.description}</p>
         {row.safetyRequirements ? (
           <>
@@ -127,7 +127,7 @@ export default async function SolicitationDetailPage({ params }: { params: Promi
           <div className="mt-4 border-t border-line pt-4">
             <ActionForm action={solicitationAddendumAction} submitLabel={t(locale, "sol.issueAddendum")} secondary>
               {hidden}
-              <TextField label={t(locale, "fields.issuedOn")} name="issuedOn" type="date" defaultValue={pacificTodayInput()} required />
+              <TextField label={t(locale, "sol.f.issuedOn")} name="issuedOn" type="date" defaultValue={pacificTodayInput()} required />
               <TextArea label={t(locale, "fields.summary")} name="summary" rows={3} required />
             </ActionForm>
           </div>

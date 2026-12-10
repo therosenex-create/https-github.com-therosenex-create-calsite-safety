@@ -151,6 +151,14 @@ export async function syncStripeSubscription(subscription: Stripe.Subscription, 
   if (!row) return "unmatched";
   const customerId = idOf(subscription.customer);
   if (row.stripeCustomerId && customerId && row.stripeCustomerId !== customerId) return "customer_mismatch";
+  if (row.stripeSubscriptionId && row.stripeSubscriptionId !== subscription.id) {
+    // The workspace is bound to another subscription (for example, an older or
+    // abandoned one on the same customer). Only a live subscription may replace
+    // a bound one that is no longer live.
+    const boundIsLive = ["ACTIVE", "TRIALING", "PAST_DUE"].includes(row.status);
+    const incomingIsLive = ["active", "trialing", "past_due"].includes(subscription.status);
+    if (boundIsLive || !incomingIsLive) return "other_subscription";
+  }
   if (row.lastEventAt && row.lastEventAt.getTime() > eventCreated.getTime()) return "stale";
   const priceId = subscription.items?.data?.[0]?.price?.id ?? null;
   const mapped = priceId ? planForPriceId(priceId) : null;

@@ -90,7 +90,7 @@ export async function billingPortalAction(): Promise<ActionState> {
 // --- Agency: solicitations ------------------------------------------------
 
 const SOLICITATION_FIELDS = [
-  "number",
+  "solicitationNumber",
   "title",
   "category",
   "description",

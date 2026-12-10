@@ -33,7 +33,7 @@ export default async function PublicBidsPage({ searchParams }: { searchParams: P
             <thead className="bg-sand text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-3 py-2">{t(locale, "public.agency")}</th>
-                <th className="px-3 py-2">{t(locale, "fields.number")}</th>
+                <th className="px-3 py-2">{t(locale, "fields.solicitationNumber")}</th>
                 <th className="px-3 py-2">{t(locale, "fields.title")}</th>
                 <th className="px-3 py-2">{t(locale, "fields.city")}</th>
                 <th className="px-3 py-2">{t(locale, "common.due")}</th>

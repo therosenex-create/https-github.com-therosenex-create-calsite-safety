@@ -815,7 +815,7 @@ export const SOLICITATION_CATEGORIES = [
 ] as const;
 
 export const solicitationSchema = z.object({
-  number: text(1, 80),
+  solicitationNumber: text(1, 80),
   title: text(3, 200),
   category: z.enum(SOLICITATION_CATEGORIES).optional().or(z.literal("")).transform((value) => (value ? value : null)),
   description: text(10, 20000),

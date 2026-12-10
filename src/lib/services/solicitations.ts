@@ -25,6 +25,19 @@ export function bidsUnsealed(row: Pick<Solicitation, "status" | "dueAt">, now = 
   return row.status !== "DRAFT" && row.dueAt.getTime() <= now.getTime();
 }
 
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Locks the solicitation row for the rest of the transaction and returns its
+ * current status and due time, so status checks and writes cannot interleave
+ * with a concurrent close, cancel, award, or bid.
+ */
+async function lockSolicitation(tx: Tx, id: string) {
+  const rows = await tx.$queryRaw<{ status: SolicitationStatus; due_at: Date }[]>`SELECT status, due_at FROM solicitations WHERE id = ${id} FOR UPDATE`;
+  if (!rows[0]) throw new AppError("not_found");
+  return { status: rows[0].status, dueAt: rows[0].due_at };
+}
+
 async function requireOwnSolicitation(actor: Actor, id: string) {
   assertKind(actor, "AGENCY");
   const row = await prisma.solicitation.findFirst({ where: { id, organizationId: actor.organizationId } });
@@ -67,11 +80,11 @@ export async function createSolicitation(actor: Actor, input: unknown) {
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "solicitations");
   const data = parseInput(solicitationSchema, input);
-  const duplicate = await prisma.solicitation.findFirst({ where: { organizationId: actor.organizationId, number: data.number } });
+  const duplicate = await prisma.solicitation.findFirst({ where: { organizationId: actor.organizationId, number: data.solicitationNumber } });
   if (duplicate) throw new AppError("duplicate", "number");
-  const { engineerEstimate, ...rest } = data;
+  const { engineerEstimate, solicitationNumber, ...rest } = data;
   const row = await prisma.solicitation.create({
-    data: { ...rest, engineerEstimateCents: engineerEstimate, organizationId: actor.organizationId, createdById: actor.userId },
+    data: { ...rest, number: solicitationNumber, engineerEstimateCents: engineerEstimate, organizationId: actor.organizationId, createdById: actor.userId },
   });
   await audit(prisma, actor, "create_solicitation", "Solicitation", row.id, { number: row.number });
   return row;
@@ -95,6 +108,7 @@ export async function addSolicitationAddendum(actor: Actor, input: unknown) {
   const row = await requireOwnSolicitation(actor, data.solicitationId);
   if (!isAcceptingBids(row)) throw new AppError("invalid_state");
   return prisma.$transaction(async (tx) => {
+    if (!isAcceptingBids(await lockSolicitation(tx, row.id))) throw new AppError("invalid_state");
     const last = await tx.solicitationAddendum.findFirst({ where: { solicitationId: row.id }, orderBy: { number: "desc" } });
     const addendum = await tx.solicitationAddendum.create({
       data: {
@@ -114,7 +128,9 @@ export async function closeSolicitation(actor: Actor, id: string) {
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
   if (row.status !== "OPEN") throw new AppError("invalid_state");
-  const updated = await prisma.solicitation.update({ where: { id: row.id }, data: { status: "CLOSED" } });
+  const changed = await prisma.solicitation.updateMany({ where: { id: row.id, status: "OPEN" }, data: { status: "CLOSED" } });
+  if (changed.count !== 1) throw new AppError("invalid_state");
+  const updated = await prisma.solicitation.findUniqueOrThrow({ where: { id: row.id } });
   await audit(prisma, actor, "close_solicitation", "Solicitation", row.id, {});
   return updated;
 }
@@ -123,7 +139,9 @@ export async function cancelSolicitation(actor: Actor, id: string) {
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
   if (row.status === "AWARDED" || row.status === "CANCELLED") throw new AppError("invalid_state");
-  const updated = await prisma.solicitation.update({ where: { id: row.id }, data: { status: "CANCELLED" } });
+  const changed = await prisma.solicitation.updateMany({ where: { id: row.id, status: { in: ["DRAFT", "OPEN", "CLOSED"] } }, data: { status: "CANCELLED" } });
+  if (changed.count !== 1) throw new AppError("invalid_state");
+  const updated = await prisma.solicitation.findUniqueOrThrow({ where: { id: row.id } });
   await audit(prisma, actor, "cancel_solicitation", "Solicitation", row.id, {});
   return updated;
 }
@@ -136,7 +154,8 @@ export async function cancelSolicitation(actor: Actor, id: string) {
 export async function awardSolicitation(actor: Actor, id: string, responseId: string, now = new Date()) {
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
-  if (!(row.status === "CLOSED" || (row.status === "OPEN" && !isAcceptingBids(row, now)))) throw new AppError("invalid_state");
+  // Award only after the due time, when bid amounts are unsealed for the agency.
+  if (!(row.status === "CLOSED" || row.status === "OPEN") || !bidsUnsealed(row, now)) throw new AppError("invalid_state");
   const response = await prisma.solicitationResponse.findFirst({ where: { id: responseId, solicitationId: row.id, status: "SUBMITTED" } });
   if (!response) throw new AppError("not_found");
   // Ask for a compliance share only when the plan includes monitoring and has room.
@@ -147,7 +166,10 @@ export async function awardSolicitation(actor: Actor, id: string, responseId: st
       () => false,
     ));
   return prisma.$transaction(async (tx) => {
-    await tx.solicitationResponse.update({ where: { id: response.id }, data: { status: "AWARDED" } });
+    const locked = await lockSolicitation(tx, row.id);
+    if (!(locked.status === "CLOSED" || locked.status === "OPEN") || !bidsUnsealed(locked, now)) throw new AppError("invalid_state");
+    const won = await tx.solicitationResponse.updateMany({ where: { id: response.id, status: "SUBMITTED" }, data: { status: "AWARDED" } });
+    if (won.count !== 1) throw new AppError("invalid_state");
     await tx.solicitationResponse.updateMany({
       where: { solicitationId: row.id, status: "SUBMITTED", id: { not: response.id } },
       data: { status: "NOT_AWARDED" },
@@ -348,23 +370,27 @@ export async function submitBidResponse(actor: Actor, input: unknown, now = new 
   const data = parseInput(solicitationResponseSchema, input);
   const row = await requireVisibleSolicitation(data.solicitationId);
   if (!isAcceptingBids(row, now)) throw new AppError("bids_closed");
-  const addenda = await prisma.solicitationAddendum.count({ where: { solicitationId: row.id } });
-  if (data.addendaAcknowledged !== addenda) throw new AppError("addenda_unacknowledged", "addendaAcknowledged");
-  const response = await prisma.solicitationResponse.upsert({
-    where: { solicitationId_contractorOrgId: { solicitationId: row.id, contractorOrgId: actor.organizationId } },
-    update: { status: "SUBMITTED", bidTotalCents: data.bidTotal, addendaAcknowledged: addenda, note: data.note, submittedAt: now },
-    create: {
-      solicitationId: row.id,
-      contractorOrgId: actor.organizationId,
-      createdById: actor.userId,
-      status: "SUBMITTED",
-      bidTotalCents: data.bidTotal,
-      addendaAcknowledged: addenda,
-      note: data.note,
-      submittedAt: now,
-    },
+  const response = await prisma.$transaction(async (tx) => {
+    // Hold the solicitation row so a close or addendum cannot slip in between check and write.
+    if (!isAcceptingBids(await lockSolicitation(tx, row.id), now)) throw new AppError("bids_closed");
+    const addenda = await tx.solicitationAddendum.count({ where: { solicitationId: row.id } });
+    if (data.addendaAcknowledged !== addenda) throw new AppError("addenda_unacknowledged", "addendaAcknowledged");
+    return tx.solicitationResponse.upsert({
+      where: { solicitationId_contractorOrgId: { solicitationId: row.id, contractorOrgId: actor.organizationId } },
+      update: { status: "SUBMITTED", bidTotalCents: data.bidTotal, addendaAcknowledged: addenda, note: data.note, submittedAt: now },
+      create: {
+        solicitationId: row.id,
+        contractorOrgId: actor.organizationId,
+        createdById: actor.userId,
+        status: "SUBMITTED",
+        bidTotalCents: data.bidTotal,
+        addendaAcknowledged: addenda,
+        note: data.note,
+        submittedAt: now,
+      },
+    });
   });
-  await audit(prisma, actor, "submit_bid_response", "Solicitation", row.id, { bidTotalCents: data.bidTotal, addenda });
+  await audit(prisma, actor, "submit_bid_response", "Solicitation", row.id, { bidTotalCents: data.bidTotal, addenda: response.addendaAcknowledged });
   return response;
 }
 
@@ -372,11 +398,14 @@ export async function withdrawBidResponse(actor: Actor, solicitationId: string, 
   assertCan(actor, "respond_solicitations");
   const row = await requireVisibleSolicitation(solicitationId);
   if (!isAcceptingBids(row, now)) throw new AppError("bids_closed");
-  const response = await prisma.solicitationResponse.findUnique({
-    where: { solicitationId_contractorOrgId: { solicitationId: row.id, contractorOrgId: actor.organizationId } },
+  await prisma.$transaction(async (tx) => {
+    if (!isAcceptingBids(await lockSolicitation(tx, row.id), now)) throw new AppError("bids_closed");
+    const changed = await tx.solicitationResponse.updateMany({
+      where: { solicitationId: row.id, contractorOrgId: actor.organizationId, status: "SUBMITTED" },
+      data: { status: "WITHDRAWN" },
+    });
+    if (changed.count !== 1) throw new AppError("invalid_state");
   });
-  if (!response || response.status !== "SUBMITTED") throw new AppError("invalid_state");
-  await prisma.solicitationResponse.update({ where: { id: response.id }, data: { status: "WITHDRAWN" } });
   await audit(prisma, actor, "withdraw_bid_response", "Solicitation", row.id, {});
 }
 

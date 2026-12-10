@@ -8,6 +8,7 @@ import { getContractorSummary, listMonitoredContractors, listSharesForContractor
 import {
   addSolicitationAddendum,
   awardSolicitation,
+  closeSolicitation,
   createSolicitation,
   getAgencySolicitation,
   getOpportunity,
@@ -19,7 +20,7 @@ import {
   submitBidResponse,
   withdrawBidResponse,
 } from "../src/lib/services/solicitations";
-import { createEmployee, createIncident, createProject } from "../src/lib/services/work";
+import { createEmployee, createIncident, createProject, updateProject } from "../src/lib/services/work";
 import { utcToPacificInput } from "../src/lib/time";
 import { addWorker, asRole, createAgency, createCompany, projectInput } from "./helpers";
 
@@ -35,7 +36,7 @@ async function reload(actor: Actor): Promise<Actor> {
 
 function solicitationInput(overrides: Record<string, string> = {}) {
   return {
-    number: "PW-2027-014",
+    solicitationNumber: "PW-2027-014",
     title: "2027 Districtwide Asphalt Maintenance and Slurry Seal",
     category: "Slurry seal and crack seal",
     description: "Crack seal, Type II slurry seal, and restriping at four campuses during summer break.",
@@ -179,6 +180,25 @@ describe("solicitations", () => {
   });
 });
 
+describe("award integrity", () => {
+  it("refuses to award while bids are sealed, even after an early close, and never awards twice", async () => {
+    const agency = await createAgency();
+    const a = await createCompany("Alpha Paving");
+    const b = await createCompany("Bravo Paving");
+    const row = await openSolicitation(agency);
+    await submitBidResponse(a, { solicitationId: row.id, bidTotal: "100000", addendaAcknowledged: "0" });
+    await submitBidResponse(b, { solicitationId: row.id, bidTotal: "120000", addendaAcknowledged: "0" });
+    await closeSolicitation(agency, row.id);
+    const sealed = await getAgencySolicitation(agency, row.id);
+    await expect(awardSolicitation(agency, row.id, sealed.responses[0].id)).rejects.toMatchObject({ code: "invalid_state" });
+    const afterDue = new Date(Date.now() + 11 * DAY);
+    const opened = await getAgencySolicitation(agency, row.id, afterDue);
+    const results = await Promise.allSettled(opened.responses.map((r) => awardSolicitation(agency, row.id, r.id, afterDue)));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await prisma.solicitationResponse.count({ where: { solicitationId: row.id, status: "AWARDED" } })).toBe(1);
+  });
+});
+
 describe("consent-based monitoring", () => {
   it("shows a summary only while the contractor shares, without names or narratives", async () => {
     const agency = await createAgency();
@@ -221,8 +241,14 @@ describe("consent-based monitoring", () => {
     expect(serialized).not.toContain("rebar");
 
     await expect(getContractorSummary(stranger, contractor.organizationId)).rejects.toMatchObject({ code: "not_found" });
+    await listMonitoredContractors(agency);
+    await getContractorSummary(agency, contractor.organizationId);
     const contractorAudit = await prisma.auditEvent.findMany({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } });
     expect(contractorAudit).toHaveLength(1);
+    await prisma.auditEvent.updateMany({ where: { id: contractorAudit[0].id }, data: { createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) } });
+    const listed = await listMonitoredContractors(agency);
+    expect(listed[0].summary?.workers).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } })).toBe(2);
 
     await revokeShare(contractor, share.id);
     await expect(getContractorSummary(agency, contractor.organizationId)).rejects.toMatchObject({ code: "not_found" });
@@ -245,7 +271,8 @@ describe("plan enforcement", () => {
     expect(contractor.access.reason).toBe("trial");
     for (let i = 0; i < 3; i += 1) await createProject(contractor, projectInput({ name: `Project ${i}` }));
     await expect(createProject(contractor, projectInput({ name: "Project 4" }))).rejects.toMatchObject({ code: "plan_limit_projects" });
-    await createProject(contractor, projectInput({ name: "Finished job", status: "COMPLETE" }));
+    const finished = await createProject(contractor, projectInput({ name: "Finished job", status: "COMPLETE" }));
+    await expect(updateProject(contractor, finished.id, projectInput({ name: "Finished job", status: "ACTIVE" }))).rejects.toMatchObject({ code: "plan_limit_projects" });
     await expect(createBid(contractor, { agencyName: "City of Fresno", ownerType: "PUBLIC_AGENCY", bidNumber: "1", title: "Slurry seal", dueAt: "2027-01-10T14:00" })).rejects.toMatchObject({
       code: "plan_upgrade_required",
     });

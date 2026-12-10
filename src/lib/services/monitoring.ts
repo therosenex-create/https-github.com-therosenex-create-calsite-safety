@@ -65,7 +65,10 @@ export async function listMonitoredContractors(actor: Actor) {
   });
   const active = shares.filter((share) => share.status === "ACTIVE");
   const summaries = new Map<string, ComplianceSummary>();
-  for (const share of active) summaries.set(share.contractorOrgId, await computeSummary(share.contractorOrgId));
+  for (const share of active) {
+    summaries.set(share.contractorOrgId, await computeSummary(share.contractorOrgId));
+    await recordSummaryView(actor, share);
+  }
   return shares.map((share) => ({ ...share, summary: summaries.get(share.contractorOrgId) ?? null }));
 }
 
@@ -77,11 +80,34 @@ export async function getContractorSummary(actor: Actor, contractorOrgId: string
   // Deny by default: no ACTIVE share, no data, and no hint that the company exists.
   if (!share || share.status !== "ACTIVE") throw new AppError("not_found");
   const summary = await computeSummary(contractorOrgId);
-  await audit(prisma, actor, "view_contractor_summary", "Organization", contractorOrgId, {});
+  await recordSummaryView(actor, share);
+  return { share, summary };
+}
+
+const VIEW_LOG_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * Logs an agency's view of a contractor summary in both audit logs. Repeat
+ * views by the same person within an hour are folded into the first entry so
+ * dashboards do not flood the contractor's log.
+ */
+async function recordSummaryView(actor: Actor, share: { id: string; contractorOrgId: string }) {
+  const recent = await prisma.auditEvent.findFirst({
+    where: {
+      organizationId: share.contractorOrgId,
+      actorUserId: actor.userId,
+      action: "agency_viewed_summary",
+      entityId: share.id,
+      createdAt: { gte: new Date(Date.now() - VIEW_LOG_WINDOW_MS) },
+    },
+    select: { id: true },
+  });
+  if (recent) return;
+  await audit(prisma, actor, "view_contractor_summary", "Organization", share.contractorOrgId, {});
   // Transparency: the contractor's own audit log shows each agency view.
   await prisma.auditEvent.create({
     data: {
-      organizationId: contractorOrgId,
+      organizationId: share.contractorOrgId,
       actorUserId: actor.userId,
       actorRole: actor.role,
       action: "agency_viewed_summary",
@@ -90,7 +116,6 @@ export async function getContractorSummary(actor: Actor, contractorOrgId: string
       metadata: { agencyOrgId: actor.organizationId, agencyName: actor.organizationName },
     },
   });
-  return { share, summary };
 }
 
 // ---------------------------------------------------------------------------

@@ -219,6 +219,19 @@ describe("webhooks", () => {
     expect((await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } })).plan).toBe("CONTRACTOR_PRO");
   });
 
+  it("does not let an older subscription on the same customer replace the live one", async () => {
+    const admin = await companyWithCustomer();
+    const gateway = fakeGateway().gateway;
+    await handleStripeEvent(eventOf("evt_live", "customer.subscription.updated", subscriptionObject("sub_live", "cus_hook", "active", "price_pro_month")), gateway);
+    const outcome = await handleStripeEvent(
+      eventOf("evt_old_sub", "customer.subscription.updated", subscriptionObject("sub_abandoned", "cus_hook", "incomplete_expired", "price_pro_month"), Date.now() + 1000),
+      gateway,
+    );
+    expect(outcome).toBe("other_subscription");
+    const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
+    expect(sub).toMatchObject({ stripeSubscriptionId: "sub_live", status: "ACTIVE" });
+  });
+
   it("syncs a completed checkout and a cancellation into read-only access", async () => {
     process.env.BILLING_ENFORCED = "true";
     const admin = await companyWithCustomer("cus_test_1");
