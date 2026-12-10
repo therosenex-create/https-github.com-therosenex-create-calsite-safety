@@ -1,13 +1,15 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ActionForm } from "@/components/action-form";
-import { TextField } from "@/components/fields";
+import { EnumOptions, SelectField, TextField } from "@/components/fields";
 import { PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const { type } = await searchParams;
+  const defaultType = type === "agency" ? "AGENCY" : "CONTRACTOR";
   const session = await auth();
   if (session?.user) redirect("/app");
   const locale = await getLocale();
@@ -17,8 +19,17 @@ export default async function SignUpPage() {
       <PublicHeader locale={locale} />
       <main id="content" className="mx-auto max-w-md px-4 py-10">
         <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
+        <p className="mt-2 text-sm text-muted">{t(locale, "signup.trial")}</p>
         <div className="card mt-6">
           <ActionForm action={signUpAction} submitLabel={t(locale, "nav.signUp")}>
+            <SelectField label={t(locale, "signup.accountType")} name="accountType" defaultValue={defaultType}>
+              <option value="CONTRACTOR">{t(locale, "signup.contractor")}</option>
+              <option value="AGENCY">{t(locale, "signup.agency")}</option>
+            </SelectField>
+            <SelectField label={t(locale, "signup.agencyType")} name="agencyType" defaultValue="">
+              <option value="">—</option>
+              <EnumOptions locale={locale} group="OwnerType" values={["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT"]} />
+            </SelectField>
             <TextField label={t(locale, "fields.companyName")} name="companyName" required />
             <TextField label={t(locale, "fields.name")} name="name" autoComplete="name" required />
             <TextField label={t(locale, "fields.email")} name="email" type="email" autoComplete="email" required />

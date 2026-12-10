@@ -7,8 +7,8 @@ import type { MetadataRoute } from "next";
  */
 export const webManifest = {
   id: "/",
-  name: "CalSite Safety",
-  short_name: "CalSite",
+  name: "Site Safety",
+  short_name: "Site Safety",
   description: "Safer Sites. Smarter Compliance.",
   start_url: "/app",
   scope: "/",

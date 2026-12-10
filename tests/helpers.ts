@@ -3,10 +3,11 @@ import { inviteMember, registerCompany } from "../src/lib/services/accounts";
 
 let sequence = 0;
 
-export async function createCompany(name = "Test Builders"): Promise<Actor> {
+export async function createCompany(name = "Test Builders", accountType: "CONTRACTOR" | "AGENCY" = "CONTRACTOR"): Promise<Actor> {
   sequence += 1;
   return registerCompany({
     companyName: name,
+    accountType,
     name: "Ada Admin",
     email: `ada-${sequence}-${Date.now()}@example.com`,
     password: "Correct-Horse-1",
@@ -29,6 +30,8 @@ export async function addWorker(admin: Actor, email = `worker-${Date.now()}@exam
     name: "Wes Worker",
     organizationName: admin.organizationName,
     isDemonstration: false,
+    orgKind: admin.orgKind,
+    access: admin.access,
   };
 }
 
@@ -53,4 +56,12 @@ export function projectInput(overrides: Record<string, string> = {}) {
     jurisdictionConfirmed: "no",
     ...overrides,
   };
+}
+
+export async function createAgency(name = "City of Fresno Public Works"): Promise<Actor> {
+  return createCompany(name, "AGENCY");
+}
+
+export function asRole(actor: Actor, role: Actor["role"]): Actor {
+  return { ...actor, role };
 }

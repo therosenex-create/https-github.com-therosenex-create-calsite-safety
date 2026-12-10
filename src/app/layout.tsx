@@ -5,14 +5,14 @@ import { getLocale } from "@/lib/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  applicationName: "CalSite Safety",
-  title: { default: "CalSite Safety", template: "%s · CalSite Safety" },
+  applicationName: "Site Safety",
+  title: { default: "Site Safety", template: "%s · Site Safety" },
   description: "Safer Sites. Smarter Compliance.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "CalSite",
+    title: "Site Safety",
   },
   icons: {
     icon: [

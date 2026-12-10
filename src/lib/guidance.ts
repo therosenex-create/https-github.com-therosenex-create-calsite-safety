@@ -11,7 +11,7 @@ export type Guide = {
 export const GUIDES: Guide[] = [
   {
     slug: "using-calsite",
-    title: { en: "How to use CalSite Safety", es: "Cómo usar CalSite Safety" },
+    title: { en: "How to use Site Safety", es: "Cómo usar Site Safety" },
     summary: {
       en: "This is a record system. It is not a lawyer, an inspector, or an agency filing service.",
       es: "Este es un sistema de registros. No es un abogado, un inspector ni un servicio de presentación ante agencias.",
@@ -162,11 +162,11 @@ export const GUIDES: Guide[] = [
     paragraphs: {
       en: [
         "Official CSLB and DIR pages are in the source registry because their URLs responded. The registration and classification rules, fees, and renewal dates were not extracted from statute.",
-        "There is no status called verified by CalSite. Expired, suspended, and similar labels appear only when someone on your team types them after their own check, and the screen still says the agency was not queried.",
+        "There is no status called verified by Site Safety. Expired, suspended, and similar labels appear only when someone on your team types them after their own check, and the screen still says the agency was not queried.",
       ],
       es: [
         "Las páginas oficiales de CSLB y DIR están en el registro de fuentes porque sus URL respondieron. No se extrajeron del estatuto las reglas de registro y clasificación, las tarifas ni las fechas de renovación.",
-        "No hay un estado llamado verificado por CalSite. Las etiquetas de vencido, suspendido y similares aparecen solo cuando alguien de su equipo las escribe después de su propia revisión, y la pantalla sigue diciendo que no se consultó a la agencia.",
+        "No hay un estado llamado verificado por Site Safety. Las etiquetas de vencido, suspendido y similares aparecen solo cuando alguien de su equipo las escribe después de su propia revisión, y la pantalla sigue diciendo que no se consultó a la agencia.",
       ],
     },
     requirementCodes: ["CSLB-LICENSE-NUMBER", "DIR-PWCR-REGISTRATION"],

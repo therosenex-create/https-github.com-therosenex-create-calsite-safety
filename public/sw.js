@@ -1,4 +1,4 @@
-/* CalSite Safety service worker.
+/* Site Safety service worker.
  *
  * Cache policy for an authenticated safety-records app:
  * - Never cache /api, /auth, session, or RSC payloads.

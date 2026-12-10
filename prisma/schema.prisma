@@ -1,4 +1,4 @@
-// CalSite Safety data model.
+// Site Safety data model.
 // Tenant records always carry organizationId. Regulatory catalog rows are shared
 // reference data and are not a legal determination.
 
@@ -307,7 +307,16 @@ model Organization {
   bidAddenda                 BidAddendum[]
   bidLineItems               BidLineItem[]
   bidAssistRuns              BidAssistRun[]
+  kind                       OrgKind            @default(CONTRACTOR)
+  agencyType                 OwnerType?         @map("agency_type")
+  subscription               Subscription?
+  solicitations              Solicitation[]
+  solicitationAddenda        SolicitationAddendum[]
+  solicitationResponses      SolicitationResponse[]
+  sharesGranted              ComplianceShare[]  @relation("ShareContractor")
+  sharesReceived             ComplianceShare[]  @relation("ShareAgency")
 
+  @@index([kind])
   @@map("organizations")
 }
 
@@ -1601,7 +1610,10 @@ model BidOpportunity {
   addenda               BidAddendum[]
   items                 BidLineItem[]
   assistRuns            BidAssistRun[]
+  solicitationId        String?        @map("solicitation_id")
+  solicitation          Solicitation?  @relation(fields: [solicitationId], references: [id], onDelete: SetNull)
 
+  @@unique([organizationId, solicitationId])
   @@index([organizationId, dueAt])
   @@map("bid_opportunities")
 }
@@ -1661,6 +1673,189 @@ model BidAssistRun {
 
   @@index([bidId, kind, createdAt])
   @@map("bid_assist_runs")
+}
+
+// Platform: two-sided agency/contractor portal and subscription billing.
+// An organization is either a contractor (keeps safety records, responds to
+// solicitations) or a public agency (posts solicitations, monitors contractors
+// that consent to share a compliance summary). Agencies never read contractor
+// records directly; they read a summary computed only while a share is ACTIVE.
+enum OrgKind {
+  CONTRACTOR
+  AGENCY
+}
+
+enum PlanKey {
+  CONTRACTOR_STARTER
+  CONTRACTOR_PRO
+  CONTRACTOR_ENTERPRISE
+  AGENCY_STANDARD
+  AGENCY_ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  INCOMPLETE
+  UNPAID
+  CANCELED
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  organizationId       String             @unique @map("organization_id")
+  plan                 PlanKey
+  status               SubscriptionStatus @default(TRIALING)
+  interval             BillingInterval    @default(MONTH)
+  stripeCustomerId     String?            @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
+  stripePriceId        String?            @map("stripe_price_id")
+  trialEndsAt          DateTime?          @map("trial_ends_at")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
+  lastEventAt          DateTime?          @map("last_event_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("subscriptions")
+}
+
+// Idempotency ledger for verified Stripe webhook events.
+model BillingEvent {
+  id             String    @id @default(cuid())
+  stripeEventId  String    @unique @map("stripe_event_id")
+  type           String
+  organizationId String?   @map("organization_id")
+  receivedAt     DateTime  @default(now()) @map("received_at")
+  processedAt    DateTime? @map("processed_at")
+  outcome        String?
+
+  @@index([organizationId, receivedAt])
+  @@map("billing_events")
+}
+
+enum SolicitationStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  AWARDED
+  CANCELLED
+}
+
+enum ResponseStatus {
+  PLAN_HOLDER
+  SUBMITTED
+  WITHDRAWN
+  AWARDED
+  NOT_AWARDED
+}
+
+enum ShareStatus {
+  PENDING
+  ACTIVE
+  DECLINED
+  REVOKED
+}
+
+model Solicitation {
+  id                    String                 @id @default(cuid())
+  organizationId        String                 @map("organization_id")
+  number                String
+  title                 String
+  category              String?
+  description           String                 @db.Text
+  city                  String?
+  county                String?
+  status                SolicitationStatus     @default(DRAFT)
+  publishedAt           DateTime?              @map("published_at")
+  dueAt                 DateTime               @map("due_at")
+  prebidAt              DateTime?              @map("prebid_at")
+  prebidMandatory       Boolean                @default(false) @map("prebid_mandatory")
+  prebidLocation        String?                @map("prebid_location")
+  engineerEstimateCents Int?                   @map("engineer_estimate_cents")
+  bidBondPercent        Float?                 @map("bid_bond_percent")
+  licenseClassRequired  String?                @map("license_class_required")
+  dirRequired           Boolean                @default(true) @map("dir_required")
+  requireIipp           Boolean                @default(true) @map("require_iipp")
+  maxEmr                Float?                 @map("max_emr")
+  safetyRequirements    String?                @map("safety_requirements") @db.Text
+  contactName           String?                @map("contact_name")
+  contactEmail          String?                @map("contact_email")
+  awardedAt             DateTime?              @map("awarded_at")
+  createdById           String                 @map("created_by_id")
+  createdAt             DateTime               @default(now()) @map("created_at")
+  updatedAt             DateTime               @updatedAt @map("updated_at")
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  addenda               SolicitationAddendum[]
+  responses             SolicitationResponse[]
+  bids                  BidOpportunity[]
+  shares                ComplianceShare[]
+
+  @@unique([organizationId, number])
+  @@index([status, dueAt])
+  @@map("solicitations")
+}
+
+model SolicitationAddendum {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  solicitationId String       @map("solicitation_id")
+  number         Int
+  issuedOn       DateTime     @map("issued_on")
+  summary        String       @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  solicitation   Solicitation @relation(fields: [solicitationId], references: [id], onDelete: Cascade)
+
+  @@unique([solicitationId, number])
+  @@map("solicitation_addenda")
+}
+
+model SolicitationResponse {
+  id                  String         @id @default(cuid())
+  solicitationId      String         @map("solicitation_id")
+  contractorOrgId     String         @map("contractor_org_id")
+  status              ResponseStatus @default(PLAN_HOLDER)
+  bidTotalCents       Int?           @map("bid_total_cents")
+  addendaAcknowledged Int            @default(0) @map("addenda_acknowledged")
+  submittedAt         DateTime?      @map("submitted_at")
+  note                String?        @db.Text
+  createdById         String         @map("created_by_id")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  solicitation        Solicitation   @relation(fields: [solicitationId], references: [id], onDelete: Cascade)
+  contractor          Organization   @relation(fields: [contractorOrgId], references: [id], onDelete: Restrict)
+
+  @@unique([solicitationId, contractorOrgId])
+  @@index([contractorOrgId])
+  @@map("solicitation_responses")
+}
+
+model ComplianceShare {
+  id              String        @id @default(cuid())
+  agencyOrgId     String        @map("agency_org_id")
+  contractorOrgId String        @map("contractor_org_id")
+  status          ShareStatus   @default(PENDING)
+  solicitationId  String?       @map("solicitation_id")
+  note            String?       @db.Text
+  requestedById   String        @map("requested_by_id")
+  requestedAt     DateTime      @default(now()) @map("requested_at")
+  respondedById   String?       @map("responded_by_id")
+  respondedAt     DateTime?     @map("responded_at")
+  agency          Organization  @relation("ShareAgency", fields: [agencyOrgId], references: [id], onDelete: Restrict)
+  contractor      Organization  @relation("ShareContractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
+  solicitation    Solicitation? @relation(fields: [solicitationId], references: [id], onDelete: SetNull)
+
+  @@unique([agencyOrgId, contractorOrgId])
+  @@index([contractorOrgId, status])
+  @@map("compliance_shares")
 }
 
 /// Anonymous-endpoint throttle events. `key` is a SHA-256 of the client address, never the raw IP.

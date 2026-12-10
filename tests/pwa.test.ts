@@ -99,8 +99,8 @@ const base = {
 describe("web app manifest", () => {
   it("names the home-screen app and points signed-in users at /app", () => {
     expect(manifest()).toEqual(webManifest);
-    expect(webManifest.name).toBe("CalSite Safety");
-    expect(webManifest.short_name).toBe("CalSite");
+    expect(webManifest.name).toBe("Site Safety");
+    expect(webManifest.short_name).toBe("Site Safety");
     expect(webManifest.display).toBe("standalone");
     expect(webManifest.start_url).toBe("/app");
     expect(webManifest.scope).toBe("/");

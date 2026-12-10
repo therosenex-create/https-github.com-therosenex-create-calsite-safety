@@ -72,16 +72,16 @@ class ResendMailer implements Mailer {
   sendInvitation(message: InvitationMessage) {
     return this.send(
       message.to,
-      `You were added to ${message.companyName} on CalSite Safety`,
-      `Hello ${message.inviteeName},\n\nAn admin at ${message.companyName} added you to CalSite Safety. Ask them for your temporary password, then sign in and change it under Settings.\n\nCalSite Safety`,
+      `You were added to ${message.companyName} on Site Safety`,
+      `Hello ${message.inviteeName},\n\nAn admin at ${message.companyName} added you to Site Safety. Ask them for your temporary password, then sign in and change it under Settings.\n\nSite Safety`,
     );
   }
 
   sendPasswordReset(message: PasswordResetMessage) {
     return this.send(
       message.to,
-      "Reset your CalSite Safety password",
-      `Hello ${message.name},\n\nUse this link to set a new password. It works once and expires in ${message.expiresMinutes} minutes:\n\n${message.link}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\nCalSite Safety`,
+      "Reset your Site Safety password",
+      `Hello ${message.name},\n\nUse this link to set a new password. It works once and expires in ${message.expiresMinutes} minutes:\n\n${message.link}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\nSite Safety`,
     );
   }
 }

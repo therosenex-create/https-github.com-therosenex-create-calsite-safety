@@ -3,14 +3,17 @@ import type { Actor } from "@/lib/actor";
 import { t, type Locale } from "@/lib/i18n";
 import { setLocaleAction, signOutAction } from "@/server/actions";
 
-const primary = [
+type NavItem = readonly [string, string];
+
+const contractorPrimary = [
   ["/app", "nav.dashboard"],
   ["/app/projects", "nav.projects"],
   ["/app/tailgates", "nav.tailgates"],
   ["/app/iipp", "nav.iipp"],
 ] as const;
 
-const more = [
+const contractorMore = [
+  ["/app/opportunities", "nav.opportunities"],
   ["/app/bids", "nav.bids"],
   ["/app/inspections", "nav.inspections"],
   ["/app/meetings", "nav.meetings"],
@@ -31,11 +34,62 @@ const more = [
   ["/app/jurisdictions", "nav.cities"],
   ["/app/guidance", "nav.guidance"],
   ["/app/sign", "nav.sign"],
+  ["/app/sharing", "nav.sharing"],
+  ["/app/billing", "nav.billing"],
   ["/app/settings", "nav.settings"],
   ["/install", "nav.install"],
 ] as const;
 
-function NavLinks({ locale, items, className }: { locale: Locale; items: readonly (readonly [string, string])[]; className: string }) {
+const agencyPrimary = [
+  ["/app", "agency.dashboard"],
+  ["/app/solicitations", "nav.solicitations"],
+  ["/app/contractors", "nav.contractors"],
+  ["/app/audit", "nav.audit"],
+] as const;
+
+const agencyMore = [
+  ["/app/billing", "nav.billing"],
+  ["/app/settings", "nav.settings"],
+  ["/app/guidance", "nav.guidance"],
+] as const;
+
+function BillingBanner({ actor, locale }: { actor: Actor; locale: Locale }) {
+  const access = actor.access;
+  const isAdmin = actor.role === "ADMIN";
+  if (access.reason === "unenforced" || access.reason === "active") return null;
+  if (access.reason === "trial" && access.trialEndsAt) {
+    const days = Math.max(0, Math.ceil((access.trialEndsAt.getTime() - Date.now()) / 86_400_000));
+    return (
+      <p className="bg-[#eef3fb] px-4 py-2 text-center text-sm text-navy">
+        {t(locale, "billing.trialBanner")} · {days} {t(locale, "billing.daysLeft")}
+        {isAdmin ? (
+          <>
+            {" · "}
+            <Link className="font-semibold underline" href="/app/billing">
+              {t(locale, "nav.billing")}
+            </Link>
+          </>
+        ) : null}
+      </p>
+    );
+  }
+  const text = access.reason === "past_due" ? t(locale, "billing.pastDue") : t(locale, "billing.readOnly");
+  return (
+    <p className="bg-[#fbeaea] px-4 py-2 text-center text-sm font-semibold text-ink" role="status">
+      {text}
+      {isAdmin ? (
+        <>
+          {" "}
+          <Link className="underline" href="/app/billing">
+            {t(locale, "nav.billing")}
+          </Link>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function NavLinks({ locale, items, className }: { locale: Locale; items: readonly NavItem[]; className: string }) {
   return (
     <ul className={className}>
       {items.map(([href, key]) => (
@@ -58,6 +112,9 @@ export function SkipLink({ locale }: { locale: Locale }) {
 }
 
 export function Shell({ actor, locale, children }: { actor: Actor; locale: Locale; children: React.ReactNode }) {
+  const isAgency = actor.orgKind === "AGENCY";
+  const primary: readonly NavItem[] = isAgency ? agencyPrimary : contractorPrimary;
+  const more: readonly NavItem[] = isAgency ? agencyMore : contractorMore;
   return (
     <div className="min-h-screen">
       <SkipLink locale={locale} />
@@ -67,7 +124,9 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
             <Link href="/app" className="font-serif text-xl">
               {t(locale, "brand")}
             </Link>
-            <p className="text-xs text-white/70">{actor.organizationName}</p>
+            <p className="text-xs text-white/70">
+              {actor.organizationName} · {t(locale, `enum.OrgKind.${actor.orgKind}`)}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <form action={setLocaleAction} className="flex gap-1">
@@ -90,6 +149,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
           </div>
         </div>
         <p className="bg-navy-800 px-4 py-2 text-center text-xs leading-5 text-white/90">{t(locale, "banner")}</p>
+        <BillingBanner actor={actor} locale={locale} />
         {actor.isDemonstration ? <p className="bg-[#f8f1de] px-4 py-2 text-center text-sm text-ink">{t(locale, "demoBanner")}</p> : null}
       </header>
       <div className="mx-auto flex max-w-6xl">
@@ -133,6 +193,12 @@ export function PublicHeader({ locale }: { locale: Locale }) {
           {t(locale, "brand")}
         </Link>
         <nav className="flex items-center gap-2" aria-label="Public">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/bids">
+            {t(locale, "nav.publicBids")}
+          </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/pricing">
+            {t(locale, "nav.pricing")}
+          </Link>
           <form action={setLocaleAction}>
             <input type="hidden" name="locale" value={locale === "es" ? "en" : "es"} />
             <button className="min-h-11 rounded-md px-3 text-sm font-semibold" type="submit">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AgencyDashboard } from "@/components/agency-dashboard";
 import { StatusPill } from "@/components/status-pill";
 import { t } from "@/lib/i18n";
 import { formatDateOnly, formatPacific } from "@/lib/time";
@@ -8,6 +9,7 @@ import { listAwaitingSignatures } from "@/lib/services/crew-sign";
 
 export default async function DashboardPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
+  if (actor.orgKind === "AGENCY") return <AgencyDashboard actor={actor} locale={locale} />;
   const [dash, tasks, awaiting] = await Promise.all([getDashboard(actor), listOpenTasks(actor), listAwaitingSignatures(actor)]);
   const cards = [
     [dash.activeProjects, "dash.projects", "/app/projects"],

@@ -155,7 +155,7 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
   let reservation: string | null = null;
   try {
     reservation = await consumeThrottle("sign_up_ip", await requestIp());
-    await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword"]));
+    await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword", "accountType", "agencyType"]));
   } catch (error) {
     // Typos and validation errors give the slot back; created accounts and taken emails keep it counted.
     if (reservation && !(isAppError(error) && error.code === "email_taken")) await releaseThrottle(reservation);
