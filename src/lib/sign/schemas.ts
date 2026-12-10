@@ -8,7 +8,7 @@ export const enrollSchema = z
   .object({
     employeeId: z.string().trim().min(1, "too_small"),
     language: z.enum(["en", "es"]),
-    agreed: z.literal("yes", { errorMap: () => ({ message: "consent_required" }) }),
+    agreed: z.literal("yes", { message: "consent_required" }),
     printedName: z.string().trim().min(2, "too_small").max(120, "too_big"),
     pin,
     confirmPin: z.string(),
@@ -29,7 +29,7 @@ export const kioskStartSchema = z.object({
 export const kioskSignSchema = z.object({
   employeeId: z.string().trim().min(1, "too_small"),
   pin,
-  attestation: z.literal("yes", { errorMap: () => ({ message: "attestation_required" }) }),
+  attestation: z.literal("yes", { message: "attestation_required" }),
   signaturePng: z.string().min(20, "signature_required"),
   strokes: z.string().min(2, "signature_required"),
   typedName: z.string().trim().max(120).optional().or(z.literal("")),
@@ -39,7 +39,7 @@ export const kioskSignSchema = z.object({
 export const kioskVisitorSchema = z.object({
   visitorName: z.string().trim().min(2, "too_small").max(120, "too_big"),
   companyName: z.string().trim().min(2, "too_small").max(160, "too_big"),
-  attestation: z.literal("yes", { errorMap: () => ({ message: "attestation_required" }) }),
+  attestation: z.literal("yes", { message: "attestation_required" }),
   signaturePng: z.string().min(20, "signature_required"),
   strokes: z.string().min(2, "signature_required"),
   typedName: z.string().trim().min(2, "too_small").max(120, "too_big"),
@@ -63,7 +63,7 @@ export const signRequestSchema = z.object({
 export const ownerSignSchema = z.object({
   requestId: z.string().trim().min(1, "too_small"),
   password: z.string().min(1, "too_small"),
-  intent: z.literal("yes", { errorMap: () => ({ message: "attestation_required" }) }),
+  intent: z.literal("yes", { message: "attestation_required" }),
   typedName: z.string().trim().min(2, "too_small").max(120, "too_big"),
   signaturePng: z.string().min(20, "signature_required"),
   strokes: z.string().min(2, "signature_required"),

@@ -740,7 +740,7 @@ export const prequalProfileSchema = z.object({
 
 // Transforms make Zod's input type differ from its output. The third generic stays open on purpose.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function parseInput<T>(schema: z.ZodType<T, z.ZodTypeDef, any>, data: unknown): T {
+export function parseInput<T>(schema: z.ZodType<T, any>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) {
     const issue = result.error.issues[0];

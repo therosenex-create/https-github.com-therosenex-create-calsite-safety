@@ -11,6 +11,8 @@ import { errorText, t, type Locale } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
+import { requestIp } from "@/lib/request-ip";
+import { assertNotThrottled, consumeThrottle, releaseThrottle } from "@/lib/services/throttle";
 import {
   adminSetPassword,
   changePassword,
@@ -132,6 +134,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   const email = String(formData.get("email") ?? "");
   try {
     await enforceLoginRateLimit(email);
+    await assertNotThrottled("sign_in_ip", await requestIp());
   } catch (error) {
     return fail(error);
   }
@@ -149,9 +152,13 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  let reservation: string | null = null;
   try {
+    reservation = await consumeThrottle("sign_up_ip", await requestIp());
     await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword"]));
   } catch (error) {
+    // Typos and validation errors give the slot back; created accounts and taken emails keep it counted.
+    if (reservation && !(isAppError(error) && error.code === "email_taken")) await releaseThrottle(reservation);
     return fail(error);
   }
   try {
@@ -170,6 +177,7 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
 export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await getLocale();
   try {
+    await consumeThrottle("password_reset_ip", await requestIp());
     await requestPasswordReset(values(formData, ["email"]), await siteUrl());
   } catch (error) {
     return fail(error);
