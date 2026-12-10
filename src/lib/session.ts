@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
-import type { Actor } from "./actor";
+import { buildActor, type Actor } from "./actor";
 import { prisma } from "./db";
 import type { Locale } from "./i18n";
 import { sessionVersionMatches } from "./session-version";
@@ -17,7 +17,7 @@ export const getActor = cache(async (): Promise<Actor> => {
   if (!session?.user?.id) redirect("/sign-in");
   const memberships = await prisma.membership.findMany({
     where: { userId: session.user.id },
-    include: { organization: true, user: true },
+    include: { organization: { include: { subscription: true } }, user: true },
     orderBy: { createdAt: "asc" },
   });
   if (memberships.length === 0) redirect("/sign-in");
@@ -25,15 +25,12 @@ export const getActor = cache(async (): Promise<Actor> => {
   const preferred = jar.get("calsite_org")?.value;
   const membership = memberships.find((item) => item.organizationId === preferred) ?? memberships[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) redirect("/sign-in?revoked=1");
-  return {
-    userId: membership.userId,
-    organizationId: membership.organizationId,
+  return buildActor({
+    user: membership.user,
     role: membership.role,
-    email: membership.user.email,
-    name: membership.user.name,
-    organizationName: membership.organization.name,
-    isDemonstration: membership.organization.isDemonstration,
-  };
+    organization: membership.organization,
+    subscription: membership.organization.subscription,
+  });
 });
 
 export async function getActorOrNull(): Promise<Actor | null> {
@@ -41,7 +38,7 @@ export async function getActorOrNull(): Promise<Actor | null> {
   if (!session?.user?.id) return null;
   const memberships = await prisma.membership.findMany({
     where: { userId: session.user.id },
-    include: { organization: true, user: true },
+    include: { organization: { include: { subscription: true } }, user: true },
     orderBy: { createdAt: "asc" },
   });
   if (memberships.length === 0) return null;
@@ -49,13 +46,10 @@ export async function getActorOrNull(): Promise<Actor | null> {
   const preferred = jar.get("calsite_org")?.value;
   const membership = memberships.find((item) => item.organizationId === preferred) ?? memberships[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) return null;
-  return {
-    userId: membership.userId,
-    organizationId: membership.organizationId,
+  return buildActor({
+    user: membership.user,
     role: membership.role,
-    email: membership.user.email,
-    name: membership.user.name,
-    organizationName: membership.organization.name,
-    isDemonstration: membership.organization.isDemonstration,
-  };
+    organization: membership.organization,
+    subscription: membership.organization.subscription,
+  });
 }

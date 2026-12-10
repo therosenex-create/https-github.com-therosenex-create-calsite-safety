@@ -2,6 +2,12 @@ import { beforeEach, afterAll } from "vitest";
 import { prisma } from "../src/lib/db";
 
 const tables = [
+  "billing_events",
+  "subscriptions",
+  "compliance_shares",
+  "solicitation_responses",
+  "solicitation_addenda",
+  "solicitations",
   "kiosk_attempts",
   "paper_originals",
   "signed_record_pdfs",

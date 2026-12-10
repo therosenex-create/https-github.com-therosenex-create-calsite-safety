@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
-import type { Actor } from "../actor";
+import { buildActor, type Actor } from "../actor";
+import { TRIAL_DAYS, defaultPlanFor } from "../billing/plans";
 import { assertCan } from "../authz";
 import { prisma } from "../db";
 import { AppError } from "../errors";
@@ -44,23 +45,30 @@ export async function registerCompany(input: unknown) {
       const user = await tx.user.create({
         data: { email: data.email, name: data.name, passwordHash },
       });
+      const kind = data.accountType;
       const organization = await tx.organization.create({
-        data: { name: data.companyName, legalName: data.companyName, slug: slugify(data.companyName) },
+        data: {
+          name: data.companyName,
+          legalName: data.companyName,
+          slug: slugify(data.companyName),
+          kind,
+          agencyType: kind === "AGENCY" ? (data.agencyType ?? "PUBLIC_AGENCY") : null,
+        },
       });
       await tx.membership.create({
         data: { userId: user.id, organizationId: organization.id, role: "ADMIN" },
       });
-      await createDefaultIipp(tx, organization.id);
-      const actor: Actor = {
-        userId: user.id,
-        organizationId: organization.id,
-        role: "ADMIN",
-        email: user.email,
-        name: user.name,
-        organizationName: organization.name,
-        isDemonstration: false,
-      };
-      await audit(tx, actor, "register_company", "Organization", organization.id, {});
+      if (kind === "CONTRACTOR") await createDefaultIipp(tx, organization.id);
+      const subscription = await tx.subscription.create({
+        data: {
+          organizationId: organization.id,
+          plan: defaultPlanFor(kind),
+          status: "TRIALING",
+          trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+        },
+      });
+      const actor = buildActor({ user, role: "ADMIN", organization, subscription });
+      await audit(tx, actor, "register_company", "Organization", organization.id, { kind, plan: subscription.plan });
       return actor;
     });
   } catch (error) {

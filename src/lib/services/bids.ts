@@ -1,6 +1,6 @@
 import type { BidAddendum, BidLineItem, BidOpportunity, Organization, Prisma } from "@prisma/client";
 import type { Actor } from "../actor";
-import { assertCan } from "../authz";
+import { assertCan, assertFeature } from "../authz";
 import { runBidAssist, type AssistResult } from "../bid-assist";
 import { computeBidTotals } from "../bid-math";
 import { priceGuideItem } from "../bid-price-guide";
@@ -109,6 +109,7 @@ export async function listBids(actor: Actor) {
 
 export async function createBid(actor: Actor, input: unknown) {
   assertCan(actor, "write_operations");
+  assertFeature(actor, "bid_desk");
   const data = parseInput(bidSchema, input);
   const bid = await prisma.bidOpportunity.create({
     data: {
@@ -266,6 +267,7 @@ export async function runBidAssistant(
   options: { claude?: (text: string) => Promise<AssistResult> } = {},
 ) {
   assertCan(actor, "write_operations");
+  assertFeature(actor, "bid_assistant");
   const data = parseInput(bidAssistSchema, input);
   const bid = await requireBid(actor, data.bidId);
   const addenda = await prisma.bidAddendum.findMany({ where: { bidId: bid.id }, orderBy: { number: "asc" } });

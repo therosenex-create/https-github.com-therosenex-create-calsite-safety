@@ -57,12 +57,24 @@ export const passwordSchema = z
   .refine((value) => Buffer.byteLength(value) <= 72, "password_too_long")
   .refine((value) => /[A-Za-z]/.test(value) && /[0-9]/.test(value), "password_rules");
 
+export const AGENCY_TYPES = ["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT"] as const;
+
 export const registerSchema = z.object({
   companyName: text(2, 160),
   name: text(2, 120),
   email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
   password: passwordSchema,
   confirmPassword: z.string(),
+  accountType: z
+    .enum(["CONTRACTOR", "AGENCY"])
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value === "AGENCY" ? "AGENCY" : "CONTRACTOR") as "CONTRACTOR" | "AGENCY"),
+  agencyType: z
+    .enum(AGENCY_TYPES)
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value ? value : null)),
 }).refine((value) => value.password === value.confirmPassword, {
   message: "password_mismatch",
   path: ["confirmPassword"],
@@ -752,3 +764,84 @@ export type FindingInput = z.infer<typeof findingSchema>;
 export type CorrectiveInput = z.infer<typeof correctiveActionSchema>;
 export type IncidentInput = z.infer<typeof incidentSchema>;
 export type DocumentInput = z.infer<typeof documentSchema>;
+
+// Platform: agency solicitations, contractor responses, compliance sharing.
+const httpsEmail = z
+  .string()
+  .trim()
+  .max(200, "too_big")
+  .optional()
+  .or(z.literal(""))
+  .transform((value) => (value ? value.toLowerCase() : null))
+  .refine((value) => value === null || z.string().email().safeParse(value).success, "invalid");
+
+const optionalEmr = z
+  .string()
+  .optional()
+  .or(z.literal(""))
+  .transform((value, ctx) => {
+    const cleaned = (value ?? "").trim();
+    if (!cleaned) return null;
+    const parsed = Number(cleaned);
+    if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 5) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
+      return z.NEVER;
+    }
+    return parsed;
+  });
+
+export const SOLICITATION_CATEGORIES = [
+  "Paving and asphalt maintenance",
+  "Slurry seal and crack seal",
+  "Striping and signage",
+  "Concrete and flatwork",
+  "Grading and site work",
+  "Underground utilities",
+  "Building construction",
+  "Roofing",
+  "Electrical",
+  "Mechanical and plumbing",
+  "Landscape and irrigation",
+  "Other",
+] as const;
+
+export const solicitationSchema = z.object({
+  number: text(1, 80),
+  title: text(3, 200),
+  category: z.enum(SOLICITATION_CATEGORIES).optional().or(z.literal("")).transform((value) => (value ? value : null)),
+  description: text(10, 20000),
+  city: optionalText(80),
+  county: optionalText(80),
+  dueAt: pacificDateTime,
+  prebidAt: optionalPacificDateTime,
+  prebidMandatory: checkbox,
+  prebidLocation: optionalText(240),
+  engineerEstimate: money,
+  bidBondPercent: optionalPercent,
+  licenseClassRequired: optionalText(80),
+  dirRequired: checkbox,
+  requireIipp: checkbox,
+  maxEmr: optionalEmr,
+  safetyRequirements: optionalText(8000),
+  contactName: optionalText(120),
+  contactEmail: httpsEmail,
+});
+
+export const solicitationAddendumSchema = z.object({
+  solicitationId: z.string().trim().min(1, "too_small"),
+  issuedOn: requiredDateOnly,
+  summary: text(3, 8000),
+});
+
+export const solicitationResponseSchema = z.object({
+  solicitationId: z.string().trim().min(1, "too_small"),
+  bidTotal: money.refine((value) => value !== null && value > 0, "too_small"),
+  addendaAcknowledged: z.coerce.number().int("invalid").min(0, "invalid").max(999, "invalid"),
+  note: optionalText(2000),
+});
+
+export const shareRequestSchema = z.object({
+  contractorOrgId: z.string().trim().min(1, "too_small"),
+  solicitationId: z.string().trim().optional().or(z.literal("")).transform((value) => (value ? value : null)),
+  note: optionalText(1000),
+});

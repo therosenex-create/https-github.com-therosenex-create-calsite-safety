@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "crypto";
 import { hash, compare } from "bcryptjs";
 import { Prisma, type SignableType } from "@prisma/client";
 import type { Actor } from "../actor";
-import { assertCan } from "../authz";
+import { assertCan, assertFeature } from "../authz";
 import { prisma } from "../db";
 import { AppError } from "../errors";
 import { sha256 } from "../fingerprint";
@@ -425,6 +425,7 @@ async function crewEmployee(organizationId: string, projectId: string, employeeI
 
 export async function enrollSigner(actor: Actor, input: unknown, ctx: SignContext = {}) {
   assertCan(actor, "write_operations");
+  assertFeature(actor, "crew_sign");
   const data = readEnroll(input);
   const employee = await prisma.employee.findFirst({
     where: { id: data.employeeId, organizationId: actor.organizationId, status: "ACTIVE" },

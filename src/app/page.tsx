@@ -25,6 +25,34 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <section className="card border-t-4 border-t-navy">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(locale, "pricing.contractors")}</p>
+            <h2 className="mt-1 font-serif text-2xl text-navy">{t(locale, "landing.contractorsTitle")}</h2>
+            <p className="mt-2 text-sm leading-6">{t(locale, "landing.contractorsBody")}</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link className="btn" href="/sign-up?type=contractor">
+                {t(locale, "pricing.start")}
+              </Link>
+              <Link className="btn-secondary" href="/bids">
+                {t(locale, "nav.publicBids")}
+              </Link>
+            </div>
+          </section>
+          <section className="card border-t-4 border-t-pine">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(locale, "pricing.agencies")}</p>
+            <h2 className="mt-1 font-serif text-2xl text-navy">{t(locale, "landing.agenciesTitle")}</h2>
+            <p className="mt-2 text-sm leading-6">{t(locale, "landing.agenciesBody")}</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link className="btn" href="/sign-up?type=agency">
+                {t(locale, "landing.agencyCta")}
+              </Link>
+              <Link className="btn-secondary" href="/pricing">
+                {t(locale, "nav.pricing")}
+              </Link>
+            </div>
+          </section>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           <section className="card">
             <h2 className="font-serif text-2xl text-navy">{t(locale, "landing.does")}</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">

@@ -150,7 +150,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
-    await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword"]));
+    await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword", "accountType", "agencyType"]));
   } catch (error) {
     return fail(error);
   }

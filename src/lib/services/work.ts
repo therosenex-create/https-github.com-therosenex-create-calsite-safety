@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { assertProjectCapacity, assertWorkerCapacity } from "./billing";
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
 import { promptsFor } from "../checklists";
@@ -37,6 +38,7 @@ function search(q?: string) {
 export async function createProject(actor: Actor, input: unknown) {
   assertCan(actor, "write_operations");
   const data = parseInput(projectSchema, input);
+  if (["PLANNED", "ACTIVE", "ON_HOLD"].includes(data.status)) await assertProjectCapacity(actor);
   const project = await prisma.project.create({
     data: {
       organizationId: actor.organizationId,
@@ -177,6 +179,7 @@ export function toEmployeeView<T extends { email: string | null; phone: string |
 export async function createEmployee(actor: Actor, input: unknown) {
   assertCan(actor, "write_operations");
   const data = parseInput(employeeSchema, input);
+  await assertWorkerCapacity(actor);
   await assertEmployeeEmail(actor, data.email);
   const employee = await prisma.employee.create({
     data: { organizationId: actor.organizationId, ...data },

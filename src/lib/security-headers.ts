@@ -17,7 +17,8 @@ export function contentSecurityPolicyFor(nonce?: string) {
     "worker-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    // Stripe-hosted Checkout and the customer portal are reached by redirect after a form post.
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "object-src 'none'",
   ].join("; ");
 }
