@@ -19,10 +19,14 @@ async function main() {
 
   async function product(planKey: string, name: string) {
     // Walk every page, archived products included, so a rerun never makes a second product per plan.
+    // An active match always wins; an archived one is reactivated only when no active match exists.
+    let archived: Stripe.Product | undefined;
     for await (const item of stripe.products.list({ limit: 100 })) {
       if (item.metadata?.plan_key !== planKey) continue;
-      return item.active ? item : stripe.products.update(item.id, { active: true });
+      if (item.active) return item;
+      archived ??= item;
     }
+    if (archived) return stripe.products.update(archived.id, { active: true });
     return stripe.products.create({ name: `Site Safety ${name}`, metadata: { plan_key: planKey } });
   }
 
