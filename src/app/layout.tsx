@@ -7,7 +7,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   applicationName: "Site Safety",
   title: { default: "Site Safety", template: "%s · Site Safety" },
-  description: "Safer Sites. Smarter Compliance.",
+  description:
+    "Construction safety and compliance records for California contractors: tailgates, training, inspections, incidents, IIPP, bids, and a source-linked Cal/OSHA requirement register. English and Spanish.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
