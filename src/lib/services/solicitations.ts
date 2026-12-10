@@ -81,7 +81,7 @@ export async function createSolicitation(actor: Actor, input: unknown) {
   assertFeature(actor, "solicitations");
   const data = parseInput(solicitationSchema, input);
   const duplicate = await prisma.solicitation.findFirst({ where: { organizationId: actor.organizationId, number: data.solicitationNumber } });
-  if (duplicate) throw new AppError("duplicate", "number");
+  if (duplicate) throw new AppError("duplicate", "solicitationNumber");
   const { engineerEstimate, solicitationNumber, ...rest } = data;
   const row = await prisma.solicitation.create({
     data: { ...rest, number: solicitationNumber, engineerEstimateCents: engineerEstimate, organizationId: actor.organizationId, createdById: actor.userId },

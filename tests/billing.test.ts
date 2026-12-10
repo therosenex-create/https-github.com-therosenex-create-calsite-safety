@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 function fakeGateway() {
-  const calls = { customers: 0, checkout: [] as Stripe.Checkout.SessionCreateParams[], portal: 0 };
+  const calls = { customers: 0, checkout: [] as Stripe.Checkout.SessionCreateParams[], portal: 0, stripeSubs: [] as { id: string; status: Stripe.Subscription.Status }[] };
   const gateway: BillingGateway = {
     customers: {
       create: async () => {
@@ -47,7 +47,10 @@ function fakeGateway() {
       },
     },
     billingPortal: { sessions: { create: async () => ((calls.portal += 1), { url: "https://billing.stripe.com/p/session/test" }) } },
-    subscriptions: { retrieve: async () => subscriptionObject("sub_1", "cus_test_1", "active", "price_pro_month") },
+    subscriptions: {
+      retrieve: async () => subscriptionObject("sub_1", "cus_test_1", "active", "price_pro_month"),
+      list: async () => ({ data: calls.stripeSubs }),
+    },
   };
   return { gateway, calls };
 }
@@ -152,6 +155,15 @@ describe("checkout and portal", () => {
     expect(await startCheckout(agency, { plan: "AGENCY_STANDARD", interval: "MONTH" }, deps)).toContain("checkout.stripe.com");
   });
 
+  it("opens the portal when Stripe already has a live subscription the webhook has not delivered yet", async () => {
+    const admin = await createCompany();
+    const { gateway, calls } = fakeGateway();
+    calls.stripeSubs.push({ id: "sub_pending", status: "trialing" });
+    const url = await startCheckout(admin, { plan: "CONTRACTOR_PRO", interval: "MONTH" }, { gateway, baseUrl: "https://app.example" });
+    expect(url).toContain("billing.stripe.com");
+    expect(calls.checkout).toHaveLength(0);
+  });
+
   it("sends a paying customer to the portal instead of a second checkout", async () => {
     const admin = await createCompany();
     await prisma.subscription.update({
@@ -228,6 +240,11 @@ describe("webhooks", () => {
       gateway,
     );
     expect(outcome).toBe("other_subscription");
+    const second = await handleStripeEvent(
+      eventOf("evt_dup", "customer.subscription.created", subscriptionObject("sub_second", "cus_hook", "trialing", "price_pro_month"), Date.now() + 2000),
+      gateway,
+    );
+    expect(second).toBe("duplicate_live_subscription");
     const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
     expect(sub).toMatchObject({ stripeSubscriptionId: "sub_live", status: "ACTIVE" });
   });

@@ -43,6 +43,7 @@ Local testing: `stripe listen --forward-to localhost:3000/api/billing/webhook`.
 ### Safety rules in the billing code
 
 - Webhooks are signature-verified on the raw body (5-minute tolerance) and recorded in `billing_events` by event id, so replays are no-ops. Out-of-order events are skipped by `last_event_at`.
+- Checkout first asks Stripe whether the customer already has a live subscription and opens the portal instead. If two checkouts still complete at once, the webhook keeps the bound subscription and logs `billing_duplicate_live_subscription`; cancel or refund the extra one in Stripe (the app never cancels billing on its own).
 - A Stripe customer is bound to a workspace only by the id the app stored at checkout; metadata alone never moves a subscription between workspaces. A price from the other side's plans is ignored.
 - A lapsed plan makes the workspace **read-only**. Nothing is deleted. Incident reporting, meeting acknowledgment, sharing control, and admin/billing pages stay open.
 - No card data touches the app; Checkout and the portal are Stripe-hosted.

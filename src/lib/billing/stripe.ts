@@ -11,7 +11,10 @@ export type BillingGateway = {
   customers: { create(params: Stripe.CustomerCreateParams): Promise<{ id: string }> };
   checkout: { sessions: { create(params: Stripe.Checkout.SessionCreateParams): Promise<{ id: string; url: string | null }> } };
   billingPortal: { sessions: { create(params: Stripe.BillingPortal.SessionCreateParams): Promise<{ url: string }> } };
-  subscriptions: { retrieve(id: string): Promise<Stripe.Subscription> };
+  subscriptions: {
+    retrieve(id: string): Promise<Stripe.Subscription>;
+    list(params: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
+  };
 };
 
 let cached: Stripe | null = null;

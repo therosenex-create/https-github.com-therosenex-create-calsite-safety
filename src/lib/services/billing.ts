@@ -71,6 +71,12 @@ export async function startCheckout(
     return openBillingPortal(actor, deps);
   }
   const customer = await ensureCustomer(actor, sub, deps.gateway);
+  // A subscription may exist in Stripe before its webhook reaches us (for example
+  // a second click right after paying). Never open a second checkout for it.
+  const existing = await deps.gateway.subscriptions.list({ customer, status: "all", limit: 10 });
+  if (existing.data.some((row) => ["active", "trialing", "past_due", "incomplete"].includes(row.status))) {
+    return openBillingPortal(actor, deps);
+  }
   const now = deps.now ?? new Date();
   // Carry the unused part of the free trial into Stripe. Stripe needs trial_end at least 48h out.
   const trialEnd = sub.status === "TRIALING" && sub.trialEndsAt && sub.trialEndsAt.getTime() - now.getTime() > 2 * DAY ? Math.floor(sub.trialEndsAt.getTime() / 1000) : undefined;
@@ -157,7 +163,14 @@ export async function syncStripeSubscription(subscription: Stripe.Subscription, 
     // a bound one that is no longer live.
     const boundIsLive = ["ACTIVE", "TRIALING", "PAST_DUE"].includes(row.status);
     const incomingIsLive = ["active", "trialing", "past_due"].includes(subscription.status);
-    if (boundIsLive || !incomingIsLive) return "other_subscription";
+    if (boundIsLive && incomingIsLive) {
+      // Two live subscriptions on one customer (two checkouts opened at once).
+      // Keep the bound one, but record this loudly so an operator can cancel or
+      // refund the extra one in Stripe. The app never cancels billing on its own.
+      logServerEvent("billing_duplicate_live_subscription", { organizationId: row.organizationId });
+      return "duplicate_live_subscription";
+    }
+    if (!incomingIsLive) return "other_subscription";
   }
   if (row.lastEventAt && row.lastEventAt.getTime() > eventCreated.getTime()) return "stale";
   const priceId = subscription.items?.data?.[0]?.price?.id ?? null;
@@ -231,7 +244,7 @@ export async function handleStripeEvent(event: Stripe.Event, gateway: Pick<Billi
       outcome = "ignored";
   }
   await prisma.billingEvent.update({ where: { stripeEventId: event.id }, data: { processedAt: new Date(), outcome } });
-  if (outcome === "customer_mismatch" || outcome === "unmatched") logServerEvent("billing_event_unmatched", { type: event.type, outcome });
+  if (outcome === "customer_mismatch" || outcome === "unmatched" || outcome === "duplicate_live_subscription") logServerEvent("billing_event_unmatched", { type: event.type, outcome });
   return outcome;
 }
 
