@@ -919,7 +919,7 @@ export async function createDocument(
   if (data.projectId) await requireProject(actor, data.projectId);
   let stored: { fileName: string; mimeType: string; byteSize: number; sha256: string; blob: Awaited<ReturnType<ReturnType<typeof getBlobStore>["put"]>> } | null = null;
   if (file && file.bytes.byteLength > 0) {
-    assertAllowedFile(file.mimeType, file.bytes.byteLength);
+    assertAllowedFile(file.mimeType, file.bytes.byteLength, file.bytes);
     stored = {
       fileName: safeFileName(file.name, file.mimeType),
       mimeType: file.mimeType,

@@ -11,6 +11,8 @@ import { errorText, t, type Locale } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
+import { requestIp } from "@/lib/request-ip";
+import { assertNotThrottled, recordThrottleEvent } from "@/lib/services/throttle";
 import {
   adminSetPassword,
   changePassword,
@@ -132,6 +134,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   const email = String(formData.get("email") ?? "");
   try {
     await enforceLoginRateLimit(email);
+    await assertNotThrottled("sign_in_ip", await requestIp());
   } catch (error) {
     return fail(error);
   }
@@ -149,9 +152,13 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ip = await requestIp();
   try {
+    await assertNotThrottled("sign_up_ip", ip);
     await registerCompany(values(formData, ["companyName", "name", "email", "password", "confirmPassword"]));
+    await recordThrottleEvent("sign_up_ip", ip);
   } catch (error) {
+    if (isAppError(error) && error.code === "email_taken") await recordThrottleEvent("sign_up_ip", ip);
     return fail(error);
   }
   try {
@@ -170,6 +177,9 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
 export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await getLocale();
   try {
+    const ip = await requestIp();
+    await assertNotThrottled("password_reset_ip", ip);
+    await recordThrottleEvent("password_reset_ip", ip);
     await requestPasswordReset(values(formData, ["email"]), await siteUrl());
   } catch (error) {
     return fail(error);
