@@ -592,6 +592,9 @@ export const passwordChangeSchema = z
     path: ["confirmPassword"],
   });
 
+/** Largest amount a 32-bit integer cents column holds: $21,474,836.47. */
+export const MAX_MONEY_CENTS = 2_147_483_647;
+
 const money = z
   .string()
   .optional()
@@ -603,7 +606,13 @@ const money = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "invalid" });
       return z.NEVER;
     }
-    return Math.round(Number(cleaned) * 100);
+    const cents = Math.round(Number(cleaned) * 100);
+    // Stored in 32-bit integer columns.
+    if (cents > MAX_MONEY_CENTS) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "money_too_big" });
+      return z.NEVER;
+    }
+    return cents;
   });
 
 const optionalPercent = z
