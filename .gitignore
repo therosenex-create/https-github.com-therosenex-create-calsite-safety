@@ -13,3 +13,4 @@ tsconfig.tsbuildinfo
 playwright-report
 test-results
 tmp
+blob-report
