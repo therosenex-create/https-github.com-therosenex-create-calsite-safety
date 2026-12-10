@@ -18,23 +18,28 @@ async function main() {
   const stripe = new Stripe(key);
 
   async function product(planKey: string, name: string) {
-    const found = await stripe.products.list({ active: true, limit: 100 });
-    const hit = found.data.find((item) => item.metadata?.plan_key === planKey);
-    if (hit) return hit;
+    // Walk every page, archived products included, so a rerun never makes a second product per plan.
+    for await (const item of stripe.products.list({ limit: 100 })) {
+      if (item.metadata?.plan_key !== planKey) continue;
+      return item.active ? item : stripe.products.update(item.id, { active: true });
+    }
     return stripe.products.create({ name: `Site Safety ${name}`, metadata: { plan_key: planKey } });
   }
 
   async function price(productId: string, lookupKey: string, cents: number, interval: "month" | "year") {
-    const existing = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
+    // No active filter: an archived price can still own the lookup key.
+    const existing = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 });
     const hit = existing.data[0];
-    if (hit && hit.unit_amount === cents && hit.recurring?.interval === interval && hit.product === productId) return hit;
+    if (hit && hit.unit_amount === cents && hit.recurring?.interval === interval && hit.product === productId) {
+      return hit.active ? hit : stripe.prices.update(hit.id, { active: true });
+    }
     return stripe.prices.create({
       product: productId,
       currency: "usd",
       unit_amount: cents,
       recurring: { interval },
       lookup_key: lookupKey,
-      transfer_lookup_key: Boolean(hit),
+      transfer_lookup_key: true,
     });
   }
 
