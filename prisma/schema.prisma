@@ -1516,6 +1516,8 @@ model KioskAttempt {
 
   @@index([tokenHash, ip, attemptedAt])
   @@map("kiosk_attempts")
+}
+
 enum PasswordResetOrigin {
   SELF_SERVICE
   ADMIN_LINK
