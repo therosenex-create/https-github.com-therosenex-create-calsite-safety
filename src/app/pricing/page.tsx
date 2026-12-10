@@ -5,7 +5,10 @@ import { TRIAL_DAYS, plansFor } from "@/lib/billing/plans";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 
-export const metadata = { title: "Pricing" };
+export const metadata = {
+  title: "Pricing",
+  description: "Site Safety plans for contractors and public agencies, with a 14-day free trial.",
+};
 
 export default async function PricingPage() {
   const locale = await getLocale();

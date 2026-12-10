@@ -9,6 +9,9 @@ const buildCommit = (process.env.COMMIT_REF || process.env.GIT_SHA || process.en
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Put <title> and <meta name="description"> in <head> for every client, not only known crawlers.
+  // Link previews (Slack, Teams, SMS) and Lighthouse read only <head>.
+  htmlLimitedBots: /.*/,
   env: {
     CALSITE_BUILD_VERSION: packageVersion,
     CALSITE_BUILD_COMMIT: buildCommit,

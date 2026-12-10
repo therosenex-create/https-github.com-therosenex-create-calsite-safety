@@ -7,7 +7,10 @@ import { listPublicSolicitations } from "@/lib/services/solicitations";
 import { formatPacific } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Open public solicitations" };
+export const metadata = {
+  title: "Open public solicitations",
+  description: "Open public works solicitations posted by agencies on Site Safety.",
+};
 
 export default async function PublicBidsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const [locale, params] = await Promise.all([getLocale(), searchParams]);
