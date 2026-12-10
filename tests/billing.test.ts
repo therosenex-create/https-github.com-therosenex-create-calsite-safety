@@ -164,6 +164,15 @@ describe("checkout and portal", () => {
     expect(calls.checkout).toHaveLength(0);
   });
 
+  it("still opens checkout when Stripe only has an unfinished (incomplete) subscription", async () => {
+    const admin = await createCompany();
+    const { gateway, calls } = fakeGateway();
+    calls.stripeSubs.push({ id: "sub_unpaid", status: "incomplete" });
+    const url = await startCheckout(admin, { plan: "CONTRACTOR_PRO", interval: "MONTH" }, { gateway, baseUrl: "https://app.example" });
+    expect(url).toContain("checkout.stripe.com");
+    expect(calls.checkout).toHaveLength(1);
+  });
+
   it("sends a paying customer to the portal instead of a second checkout", async () => {
     const admin = await createCompany();
     await prisma.subscription.update({

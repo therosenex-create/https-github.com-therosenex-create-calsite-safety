@@ -73,8 +73,11 @@ export async function startCheckout(
   const customer = await ensureCustomer(actor, sub, deps.gateway);
   // A subscription may exist in Stripe before its webhook reaches us (for example
   // a second click right after paying). Never open a second checkout for it.
+  // An `incomplete` subscription (unfinished first payment) is not live and the
+  // portal cannot finish it, so it does not block a fresh checkout; Stripe
+  // expires it on its own, and the webhook refuses a second live subscription.
   const existing = await deps.gateway.subscriptions.list({ customer, status: "all", limit: 10 });
-  if (existing.data.some((row) => ["active", "trialing", "past_due", "incomplete"].includes(row.status))) {
+  if (existing.data.some((row) => ["active", "trialing", "past_due"].includes(row.status))) {
     return openBillingPortal(actor, deps);
   }
   const now = deps.now ?? new Date();
