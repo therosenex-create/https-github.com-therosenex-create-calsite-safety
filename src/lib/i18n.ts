@@ -298,6 +298,7 @@ const rows = [
   ["errors.invalid", "Check the form and try again.", "Revise el formulario e inténtelo de nuevo."],
   ["errors.too_small", "This entry is too short.", "Esta entrada es demasiado corta."],
   ["errors.too_big", "This entry is too long.", "Esta entrada es demasiado larga."],
+  ["errors.money_too_big", "Enter an amount of $21,474,836.47 or less.", "Ingrese un monto de $21,474,836.47 o menos."],
   ["errors.password_rules", "Use at least 10 characters with a letter and a number.", "Use al menos 10 caracteres con una letra y un número."],
   ["errors.password_too_long", "That password is too long to store safely.", "Esa contraseña es demasiado larga para guardarla de forma segura."],
   ["errors.password_mismatch", "The passwords do not match.", "Las contraseñas no coinciden."],

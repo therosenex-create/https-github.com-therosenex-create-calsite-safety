@@ -6,6 +6,7 @@ import { computeBidTotals } from "../bid-math";
 import { priceGuideItem } from "../bid-price-guide";
 import { prisma } from "../db";
 import { AppError } from "../errors";
+import { pacificYear } from "../time";
 import {
   bidAddendumSchema,
   bidAssistSchema,
@@ -51,12 +52,17 @@ export function bidReadiness(
 ): ReadinessCheck[] {
   const unacknowledged = addenda.filter((addendum) => !addendum.acknowledgedAt);
   const unpriced = items.filter((item) => item.unitPriceCents <= 0);
-  const hoursLeft = Math.round((bid.dueAt.getTime() - now.getTime()) / (60 * 60 * 1000));
+  const msLeft = bid.dueAt.getTime() - now.getTime();
+  const hoursLeft = Math.floor(msLeft / (60 * 60 * 1000));
   return [
     {
       key: "due",
-      ok: hoursLeft > 0,
-      detail: hoursLeft > 0 ? `${hoursLeft > 48 ? `${Math.floor(hoursLeft / 24)} days` : `${hoursLeft} hours`} until bids are due` : "Bid due time has passed",
+      ok: msLeft > 0,
+      detail: msLeft <= 0
+        ? "Bid due time has passed"
+        : hoursLeft < 1
+          ? "Less than 1 hour until bids are due"
+          : `${hoursLeft > 48 ? `${Math.floor(hoursLeft / 24)} days` : `${hoursLeft} hours`} until bids are due`,
     },
     {
       key: "addenda",
@@ -87,8 +93,13 @@ export function bidReadiness(
     },
     {
       key: "bond",
-      ok: bid.bidBondPercent === null || bid.bidBondPercent === undefined || bid.bidBondPercent >= 0,
-      detail: bid.bidBondPercent ? `Bid security ${bid.bidBondPercent}% of total bid. Order the bond from your surety.` : "No bid security percentage recorded",
+      ok: bid.bidBondPercent !== null && bid.bidBondPercent !== undefined,
+      detail:
+        bid.bidBondPercent === null || bid.bidBondPercent === undefined
+          ? "No bid security percentage recorded. Enter 0 if the agency requires none."
+          : bid.bidBondPercent === 0
+            ? "Agency requires no bid security"
+            : `Bid security ${bid.bidBondPercent}% of total bid. Order the bond from your surety.`,
     },
   ];
 }
@@ -388,7 +399,7 @@ export async function getPrequalPacket(actor: Actor, now = new Date()) {
   }
   const incidentsByYear = new Map<number, { total: number; injuries: number; nearMiss: number }>();
   for (const incident of incidents) {
-    const year = incident.occurredAt.getUTCFullYear();
+    const year = pacificYear(incident.occurredAt);
     const entry = incidentsByYear.get(year) ?? { total: 0, injuries: 0, nearMiss: 0 };
     entry.total += 1;
     if (incident.type === "INJURY" || incident.type === "ILLNESS") entry.injuries += 1;

@@ -5,6 +5,7 @@ import { computeBidTotals, dollarsToCents, formatMoney, varianceFromEstimate } f
 import { matchPriceGuide, PRICE_GUIDE } from "../src/lib/bid-price-guide";
 import {
   acknowledgeBidAddendum,
+  bidReadiness,
   addBidAddendum,
   addBidLineItem,
   addDraftItemsFromRun,
@@ -18,6 +19,8 @@ import {
   updateBidSettings,
   updatePrequalProfile,
 } from "../src/lib/services/bids";
+import { pacificYear } from "../src/lib/time";
+import { bidLineItemSchema } from "../src/lib/validation";
 import { addWorker, createCompany } from "./helpers";
 
 const SCHOOL_BID = `Kern Valley Unified School District
@@ -259,5 +262,47 @@ describe("price guide quick add", () => {
     expect(row.unit).toBe("SF");
     expect(row.unitPriceCents).toBe(36);
     expect(row.description).toBe("Slurry seal, Type II");
+  });
+});
+
+describe("bid desk edge cases", () => {
+  const baseBid = {
+    dueAt: new Date("2027-03-02T21:00:00Z"),
+    prebidMandatory: false,
+    prebidAttended: false,
+    dirRequired: false,
+    licenseClassRequired: null,
+    bidBondPercent: null,
+  } as unknown as Parameters<typeof bidReadiness>[0];
+  const org = { dirRegistrationNumber: null, cslbLicenseNumber: "1234567" };
+  const check = (bid: Parameters<typeof bidReadiness>[0], key: string, now: Date) =>
+    bidReadiness(bid, [], [], org, now).find((row) => row.key === key)!;
+
+  it("keeps a bid open with under an hour left", () => {
+    const due = check(baseBid, "due", new Date("2027-03-02T20:40:00Z"));
+    expect(due.ok).toBe(true);
+    expect(due.detail).toMatch(/Less than 1 hour/);
+    expect(check(baseBid, "due", new Date("2027-03-02T21:00:01Z")).ok).toBe(false);
+  });
+
+  it("flags a missing bid security percentage and accepts a recorded zero", () => {
+    const now = new Date("2027-03-01T00:00:00Z");
+    expect(check(baseBid, "bond", now).ok).toBe(false);
+    const none = check({ ...baseBid, bidBondPercent: 0 }, "bond", now);
+    expect(none.ok).toBe(true);
+    expect(none.detail).toMatch(/no bid security/);
+    expect(check({ ...baseBid, bidBondPercent: 10 }, "bond", now).ok).toBe(true);
+  });
+
+  it("rejects money above the stored column limit", () => {
+    const item = { bidId: "bid_1", itemNo: "1", description: "Lump sum", unit: "LS", quantity: "1", kind: "BASE" };
+    expect(bidLineItemSchema.safeParse({ ...item, unitPrice: "21474836.47" }).success).toBe(true);
+    const big = bidLineItemSchema.safeParse({ ...item, unitPrice: "21474836.48" });
+    expect(big.success).toBe(false);
+    expect(big.error?.issues[0]?.message).toBe("money_too_big");
+  });
+
+  it("counts a New Year's Eve evening incident in the Pacific year", () => {
+    expect(pacificYear(new Date("2027-01-01T05:30:00Z"))).toBe(2026);
   });
 });
