@@ -7,7 +7,7 @@ import { en, es } from "../src/lib/i18n";
 import { securityHeaders } from "../src/lib/security-headers";
 import { authenticate } from "../src/lib/services/accounts";
 import { createDocument } from "../src/lib/services/work";
-import { assertNotThrottled, pruneThrottleEvents, recordThrottleEvent, THROTTLES } from "../src/lib/services/throttle";
+import { assertNotThrottled, consumeThrottle, pruneThrottleEvents, releaseThrottle, THROTTLES } from "../src/lib/services/throttle";
 import { createCompany } from "./helpers";
 
 const headersOf = (map: Record<string, string>) => (name: string) => map[name] ?? null;
@@ -23,11 +23,9 @@ describe("launch hardening", () => {
 
   it("throttles an address after the bucket limit and prunes old rows", async () => {
     const { limit } = THROTTLES.sign_up_ip;
-    for (let i = 0; i < limit; i += 1) {
-      await assertNotThrottled("sign_up_ip", "198.51.100.7");
-      await recordThrottleEvent("sign_up_ip", "198.51.100.7");
-    }
+    for (let i = 0; i < limit; i += 1) await consumeThrottle("sign_up_ip", "198.51.100.7");
     await expect(assertNotThrottled("sign_up_ip", "198.51.100.7")).rejects.toMatchObject({ code: "rate_limited" });
+    await expect(consumeThrottle("sign_up_ip", "198.51.100.7")).rejects.toMatchObject({ code: "rate_limited" });
     await expect(assertNotThrottled("sign_up_ip", "198.51.100.8")).resolves.toBeUndefined();
     const stored = await prisma.rateLimitEvent.findFirstOrThrow();
     expect(stored.key).not.toContain("198.51");
@@ -35,6 +33,15 @@ describe("launch hardening", () => {
     await prisma.rateLimitEvent.updateMany({ data: { createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
     const pruned = await pruneThrottleEvents();
     expect(pruned.events).toBe(limit);
+  });
+
+  it("holds the cap under concurrent requests and lets a released slot be reused", async () => {
+    const { limit } = THROTTLES.password_reset_ip;
+    const results = await Promise.allSettled(Array.from({ length: limit + 8 }, () => consumeThrottle("password_reset_ip", "192.0.2.77")));
+    const granted = results.filter((result) => result.status === "fulfilled");
+    expect(granted).toHaveLength(limit);
+    await releaseThrottle((granted[0] as PromiseFulfilledResult<string>).value);
+    await expect(consumeThrottle("password_reset_ip", "192.0.2.77")).resolves.toEqual(expect.any(String));
   });
 
   it("stops password spraying across many emails from one address", async () => {
@@ -84,6 +91,6 @@ describe("launch hardening", () => {
     for (const key of Object.keys(en)) {
       expect((es as Record<string, string>)[key], key).toBeTruthy();
     }
-    expect(en["errors.rate_limited" as keyof typeof en]).not.toMatch(/phone/);
+    expect(en["errors.rate_limited" as keyof typeof en]).not.toMatch(/phone|15 minutes/);
   });
 });

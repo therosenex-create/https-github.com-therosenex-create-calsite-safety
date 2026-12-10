@@ -21,21 +21,46 @@ function keyFor(subject: string) {
   return sha256(subject.trim().toLowerCase() || "unknown");
 }
 
+function windowStart(bucket: ThrottleBucket) {
+  return new Date(Date.now() - THROTTLES[bucket].windowMs);
+}
+
+/** Read-only check, for showing the lockout message early. Use consumeThrottle to enforce. */
 export async function assertNotThrottled(bucket: ThrottleBucket, subject: string) {
-  const { limit, windowMs } = THROTTLES[bucket];
   const count = await prisma.rateLimitEvent.count({
-    where: { bucket, key: keyFor(subject), createdAt: { gte: new Date(Date.now() - windowMs) } },
+    where: { bucket, key: keyFor(subject), createdAt: { gte: windowStart(bucket) } },
   });
-  if (count >= limit) {
+  if (count >= THROTTLES[bucket].limit) {
     logServerEvent("throttled", { bucket });
     throw new AppError("rate_limited");
   }
 }
 
-/** Counts one event. About one call in fifty also prunes rows past the retention window. */
-export async function recordThrottleEvent(bucket: ThrottleBucket, subject: string) {
-  await prisma.rateLimitEvent.create({ data: { bucket, key: keyFor(subject) } });
+/**
+ * Atomically checks the limit and reserves one slot. A transaction-scoped advisory lock on the
+ * bucket and key serializes concurrent requests from the same address, so the cap holds under load.
+ * Returns the reservation id; pass it to releaseThrottle when the attempt should not count
+ * (for example, a successful sign-in).
+ */
+export async function consumeThrottle(bucket: ThrottleBucket, subject: string): Promise<string> {
+  const key = keyFor(subject);
+  const id = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`${bucket}:${key}`}))) AS locked`;
+    const count = await tx.rateLimitEvent.count({ where: { bucket, key, createdAt: { gte: windowStart(bucket) } } });
+    if (count >= THROTTLES[bucket].limit) return null;
+    const row = await tx.rateLimitEvent.create({ data: { bucket, key } });
+    return row.id;
+  });
+  if (!id) {
+    logServerEvent("throttled", { bucket });
+    throw new AppError("rate_limited");
+  }
   if (Math.random() < 0.02) await pruneThrottleEvents();
+  return id;
+}
+
+export async function releaseThrottle(id: string) {
+  await prisma.rateLimitEvent.deleteMany({ where: { id } });
 }
 
 export async function pruneThrottleEvents(now = Date.now()) {

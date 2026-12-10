@@ -304,7 +304,7 @@ const rows = [
   ["errors.file_type", "Use a PDF, JPEG, PNG, WEBP, or plain-text file.", "Use un archivo PDF, JPEG, PNG, WEBP o de texto plano."],
   ["errors.rationale_required", "Explain the status in at least a short sentence.", "Explique el estado en al menos una oración breve."],
   ["errors.generic", "Something went wrong. Nothing was changed if the save failed.", "Algo salió mal. Si el guardado falló, no se cambió nada."],
-  ["errors.rate_limited", "Too many attempts. Wait 15 minutes and try again.", "Demasiados intentos. Espere 15 minutos e inténtelo de nuevo."],
+  ["errors.rate_limited", "Too many attempts. Wait a while and try again (up to one hour).", "Demasiados intentos. Espere un rato e inténtelo de nuevo (hasta una hora)."],
   ["errors.acknowledge_required", "Confirm that this review is not a certification.", "Confirme que esta revisión no es una certificación."],
   ["errors.current_password", "The current password is incorrect.", "La contraseña actual es incorrecta."],
   ["errors.last_admin", "This company needs at least one admin.", "Esta empresa necesita al menos un administrador."],
