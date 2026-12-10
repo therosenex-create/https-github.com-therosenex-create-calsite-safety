@@ -1,4 +1,4 @@
-// CalSite Safety data model.
+// Site Safety data model.
 // Tenant records always carry organizationId. Regulatory catalog rows are shared
 // reference data and are not a legal determination.
 

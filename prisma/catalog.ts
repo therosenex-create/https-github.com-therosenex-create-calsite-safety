@@ -82,7 +82,7 @@ export const sources: Source[] = [
     reliability: "OFFICIAL_AGENCY_PUBLICATION",
     reviewStatus: "PENDING_QUALIFIED_REVIEW",
     isBinding: false,
-    limitations: "Webpage text fetched on 2026-11-02, including eligibility bullets and a fee schedule. It is not a statute. The same page carried maintenance notices. A number entered in CalSite is not proof of registration. Dollar figures are only in the stored excerpt.",
+    limitations: "Webpage text fetched on 2026-11-02, including eligibility bullets and a fee schedule. It is not a statute. The same page carried maintenance notices. A number entered in Site Safety is not proof of registration. Dollar figures are only in the stored excerpt.",
     retrievalStatus: "FETCHED_PARTIAL",
   },
   {
@@ -736,9 +736,9 @@ export const requirements: CatalogRequirement[] = [
     title: "CSLB license number on file",
     citation: "CSLB maintain-license page (not a statute extract)",
     plainLanguageEn:
-      "CSLB publishes pages about applying for and maintaining a contractor license. This catalog does not state who must be licensed, which classification is authorized, the renewal date, or the bond amount. A license number saved in CalSite is not evidence that the license is active. The status remains verification required until a person records their own manual check, and that check is still not a live CSLB lookup.",
+      "CSLB publishes pages about applying for and maintaining a contractor license. This catalog does not state who must be licensed, which classification is authorized, the renewal date, or the bond amount. A license number saved in Site Safety is not evidence that the license is active. The status remains verification required until a person records their own manual check, and that check is still not a live CSLB lookup.",
     plainLanguageEs:
-      "CSLB publica páginas sobre solicitar y mantener una licencia de contratista. Este catálogo no dice quién debe tener licencia, qué clasificación está autorizada, la fecha de renovación ni el monto de la fianza. Un número de licencia guardado en CalSite no es prueba de que la licencia esté activa. El estado permanece en verificación requerida hasta que una persona registre su propia revisión manual, y esa revisión sigue sin ser una consulta en vivo a CSLB.",
+      "CSLB publica páginas sobre solicitar y mantener una licencia de contratista. Este catálogo no dice quién debe tener licencia, qué clasificación está autorizada, la fecha de renovación ni el monto de la fianza. Un número de licencia guardado en Site Safety no es prueba de que la licencia esté activa. El estado permanece en verificación requerida hasta que una persona registre su propia revisión manual, y esa revisión sigue sin ser una consulta en vivo a CSLB.",
     officialExcerpt: null,
     scope: "Unknown. The maintain-license page was not reviewed as law.",
     industry: "Unknown.",
@@ -763,9 +763,9 @@ export const requirements: CatalogRequirement[] = [
     title: "DIR public works contractor registration",
     citation: "DIR contractor-registration page (not a statute extract)",
     plainLanguageEn:
-      "The DIR registration webpage fetched on November 2, 2026 says contractors must meet listed conditions to register, including workers' compensation coverage, use of registered subcontractors, a CSLB license if applicable to the trade, no delinquent unpaid wage assessments of the kind the webpage lists, and not being debarred. The same page says registration can be for one, two, or three fiscal years running July 1 through June 30, and it states a fee schedule in the stored excerpt. This is webpage text, not a statute this catalog compared. A registration number typed into CalSite is not eligibility and is not a live lookup.",
+      "The DIR registration webpage fetched on November 2, 2026 says contractors must meet listed conditions to register, including workers' compensation coverage, use of registered subcontractors, a CSLB license if applicable to the trade, no delinquent unpaid wage assessments of the kind the webpage lists, and not being debarred. The same page says registration can be for one, two, or three fiscal years running July 1 through June 30, and it states a fee schedule in the stored excerpt. This is webpage text, not a statute this catalog compared. A registration number typed into Site Safety is not eligibility and is not a live lookup.",
     plainLanguageEs:
-      "La página de registro del DIR obtenida el 2 de noviembre de 2026 dice que los contratistas deben cumplir condiciones listadas para registrarse, incluida la cobertura de compensación al trabajador, el uso de subcontratistas registrados, una licencia de CSLB si aplica al oficio, no tener evaluaciones de salarios impagos morosas y no estar inhabilitados. La misma página dice que el registro puede ser por uno, dos o tres años fiscales del 1 de julio al 30 de junio, y señala una tabla de tarifas en el extracto guardado. Es texto de una página web, no un estatuto que este catálogo haya comparado. Un número de registro escrito en CalSite no es elegibilidad ni una consulta en vivo.",
+      "La página de registro del DIR obtenida el 2 de noviembre de 2026 dice que los contratistas deben cumplir condiciones listadas para registrarse, incluida la cobertura de compensación al trabajador, el uso de subcontratistas registrados, una licencia de CSLB si aplica al oficio, no tener evaluaciones de salarios impagos morosas y no estar inhabilitados. La misma página dice que el registro puede ser por uno, dos o tres años fiscales del 1 de julio al 30 de junio, y señala una tabla de tarifas en el extracto guardado. Es texto de una página web, no un estatuto que este catálogo haya comparado. Un número de registro escrito en Site Safety no es elegibilidad ni una consulta en vivo.",
     officialExcerpt:
       "Public works contractors can register or renew for one, two, or three fiscal years (July 1-June 30) for a fee of $400, $800 or $1,200.",
     scope: "Text on the DIR public works contractor registration webpage. The Labor Code section that requires registration was not retrieved.",
@@ -777,7 +777,7 @@ export const requirements: CatalogRequirement[] = [
     deadlineVerified: false,
     recurrence: null,
     reviewStatus: "PENDING_QUALIFIED_REVIEW",
-    limitations: "Webpage excerpt only. The fee figures are in the excerpt and were not compared to statute. Consequences of failing to register were not fully copied. Maintenance banners on the same page may be stale. CalSite does not query the registration system.",
+    limitations: "Webpage excerpt only. The fee figures are in the excerpt and were not compared to statute. Consequences of failing to register were not fully copied. Maintenance banners on the same page may be stale. Site Safety does not query the registration system.",
     legalAuthority: "Not extracted.",
     triggers: [],
     exceptions: [],
@@ -809,7 +809,7 @@ export const requirements: CatalogRequirement[] = [
     legalAuthority: "California Code of Regulations, Title 8, section 1730",
     triggers: [{ description: "Roof height of more than 20 feet in the slope subsections that were read, with a separate regardless-of-height provision for certain backward-walking equipment on low slopes.", statedInSource: true }],
     exceptions: [{ description: "The retrieved subsection (a) says the section does not apply to residential-type roofing activities as defined in section 1731. Section 1731 was not reviewed.", partial: true }],
-    evidence: [{ name: "Roof work plan", description: "The section names methods. It does not prescribe a CalSite form. A company note is not a qualified-person certification.", statedInSource: false }],
+    evidence: [{ name: "Roof work plan", description: "The section names methods. It does not prescribe a Site Safety form. A company note is not a qualified-person certification.", statedInSource: false }],
     rules: [{ description: "Potentially applicable to non-residential roofing operations. Confirm the slope, covering, and whether section 1731 applies before using any height figure.", result: "POTENTIALLY_APPLICABLE" }],
   },
   {
