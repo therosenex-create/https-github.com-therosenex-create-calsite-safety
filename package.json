@@ -18,7 +18,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "test:e2e": "playwright test --trace off",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "stripe:test-setup": "tsx scripts/stripe-test-setup.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
