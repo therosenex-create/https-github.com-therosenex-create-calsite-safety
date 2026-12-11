@@ -6,7 +6,7 @@ import { formatMoney, varianceFromEstimate } from "@/lib/bid-math";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { listBids } from "@/lib/services/bids";
-import { formatPacific } from "@/lib/time";
+import { formatPacific, requestNow } from "@/lib/time";
 import { bidCreateAction } from "@/server/actions";
 
 const ownerTypes = ["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT", "PRIVATE", "UNKNOWN"] as const;
@@ -17,7 +17,7 @@ export default async function BidsPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
   const canWrite = actor.role !== "WORKER";
   const bids = await listBids(actor);
-  const now = Date.now();
+  const now = requestNow();
   const open = bids.filter((bid) => openStatuses.has(bid.status));
   const closed = bids.filter((bid) => !openStatuses.has(bid.status));
   const renderBid = (bid: (typeof bids)[number]) => {

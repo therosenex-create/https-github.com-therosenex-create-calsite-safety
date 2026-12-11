@@ -85,3 +85,8 @@ export function formatPacific(locale: "en" | "es", value: Date | null | undefine
 export function pacificYear(date: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(date));
 }
+
+/** Current time in ms. Server components read the clock once per request through this. */
+export function requestNow(): number {
+  return Date.now();
+}

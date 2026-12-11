@@ -22,10 +22,9 @@ export function InstallPrompt({
   unavailableLabel: string;
 }) {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
+  const [installed, setInstalled] = useState(() => typeof window !== "undefined" && alreadyInstalled());
 
   useEffect(() => {
-    if (alreadyInstalled()) setInstalled(true);
     const onPrompt = (event: Event) => {
       event.preventDefault();
       setPrompt(event as BeforeInstallPromptEvent);

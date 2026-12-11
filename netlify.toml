@@ -9,6 +9,11 @@ publish = ".next"
 
 [build.environment]
 NODE_VERSION = "22"
+NEXT_TELEMETRY_DISABLED = "1"
+
+# Pinned in devDependencies so builds don't depend on Netlify's auto-installed version.
+[[plugins]]
+package = "@netlify/plugin-nextjs"
 
 # Production deploys apply pending migrations before building, so the schema is in place
 # before the new code goes live. If the migration fails, the build fails and the current
@@ -40,3 +45,14 @@ for = "/offline.html"
 Content-Type = "text/html; charset=utf-8"
 Cache-Control = "no-cache, no-store, must-revalidate"
 X-Content-Type-Options = "nosniff"
+
+# Fingerprinted build output and app icons never change under the same URL.
+[[headers]]
+for = "/_next/static/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+for = "/icons/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
