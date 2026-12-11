@@ -29,7 +29,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <PageHeader title={t(locale, "billing.title")} subtitle={t(locale, "billing.noData")} />
       {params.checkout === "success" ? <p className="note mb-4">{t(locale, "billing.success")}</p> : null}
       {params.checkout === "cancelled" ? <p className="note mb-4">{t(locale, "billing.cancelled")}</p> : null}
-      {access.reason === "unenforced" ? <p className="note mb-4">{t(locale, "billing.unenforced")}</p> : null}
+      {access.reason === "unenforced" ? (
+        <p className="note mb-4">
+          {t(locale, "billing.unenforced")}
+          {configured ? ` ${t(locale, "billing.unenforcedChoose")}` : ""}
+        </p>
+      ) : null}
       {!access.writable ? <p className="alert mb-4">{t(locale, "billing.readOnly")}</p> : null}
       {access.reason === "past_due" ? <p className="alert mb-4">{t(locale, "billing.pastDue")}</p> : null}
 
