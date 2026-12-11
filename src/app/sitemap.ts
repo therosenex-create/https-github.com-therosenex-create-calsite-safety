@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://calsite-safety.netlify.app").replace(/\/$/, "");
+import { siteUrl } from "@/lib/site-url";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Same canonical origin as emailed links (AUTH_URL, APP_URL or Netlify URL).
+const FALLBACK = "https://calsite-safety.netlify.app";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const SITE = (await siteUrl()) ?? FALLBACK;
   const lastModified = new Date(process.env.CALSITE_BUILD_TIME || Date.now());
   return [
     { url: `${SITE}/`, lastModified, changeFrequency: "weekly", priority: 1 },

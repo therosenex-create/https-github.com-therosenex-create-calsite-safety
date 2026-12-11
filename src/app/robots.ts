@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://calsite-safety.netlify.app").replace(/\/$/, "");
+import { siteUrl } from "@/lib/site-url";
 
-export default function robots(): MetadataRoute.Robots {
+// Same canonical origin as emailed links (AUTH_URL, APP_URL or Netlify URL).
+const FALLBACK = "https://calsite-safety.netlify.app";
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const SITE = (await siteUrl()) ?? FALLBACK;
   return {
     rules: {
       userAgent: "*",

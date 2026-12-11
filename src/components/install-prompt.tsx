@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
+
+function subscribeDisplayMode(onChange: () => void) {
+  const queries = [window.matchMedia("(display-mode: standalone)"), window.matchMedia("(display-mode: fullscreen)")];
+  queries.forEach((query) => query.addEventListener("change", onChange));
+  return () => queries.forEach((query) => query.removeEventListener("change", onChange));
+}
 
 function alreadyInstalled() {
   const nav = navigator as Navigator & { standalone?: boolean };
@@ -22,7 +28,10 @@ export function InstallPrompt({
   unavailableLabel: string;
 }) {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(() => typeof window !== "undefined" && alreadyInstalled());
+  // Server render and hydration both see "not installed"; the client value applies right after.
+  const runningInstalled = useSyncExternalStore(subscribeDisplayMode, alreadyInstalled, () => false);
+  const [installedNow, setInstalled] = useState(false);
+  const installed = runningInstalled || installedNow;
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
