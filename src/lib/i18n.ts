@@ -742,6 +742,7 @@ const rows = [
   ["billing.success", "Thanks. Your subscription is being confirmed by the payment processor. This page updates within a minute.", "Gracias. El procesador de pagos está confirmando su suscripción. Esta página se actualiza en un minuto."],
   ["billing.cancelled", "Checkout was cancelled. Nothing was charged.", "El pago se canceló. No se cobró nada."],
   ["billing.unenforced", "Billing is not enforced on this server yet, so every feature is available.", "La facturación aún no se aplica en este servidor, así que todas las funciones están disponibles."],
+  ["billing.unenforcedChoose", "You can still choose a plan below to start a subscription.", "Aun así puede elegir un plan abajo para iniciar una suscripción."],
   ["billing.readOnly", "Read-only: the subscription is not active. Records remain available and exportable. Incident reporting stays open.", "Solo lectura: la suscripción no está activa. Los registros siguen disponibles y exportables. El reporte de incidentes sigue abierto."],
   ["billing.pastDue", "Payment failed. Update the card under Plan & billing to avoid read-only mode.", "El pago falló. Actualice la tarjeta en Plan y facturación para evitar el modo de solo lectura."],
   ["billing.trialBanner", "Free trial", "Prueba gratis"],
