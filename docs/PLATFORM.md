@@ -31,7 +31,7 @@ All new workspaces start a 14-day trial. The migration gives every existing comp
 
 ## Turning billing on (test mode)
 
-1. In Stripe test mode create a Product per plan with a monthly and a yearly Price. Put the ids in the `STRIPE_PRICE_<PLAN>_<MONTH|YEAR>` env vars (see `.env.example`).
+1. In Stripe test mode create a Product per plan with a monthly and a yearly Price. `STRIPE_SECRET_KEY=sk_test_... npm run stripe:test-setup` does this (it refuses live keys and is safe to rerun) and prints the `STRIPE_PRICE_<PLAN>_<MONTH|YEAR>` lines to set as env vars (see `.env.example`). Netlify applies changed env vars only on the next deploy.
 2. Set `STRIPE_SECRET_KEY=sk_test_...`. Live keys are refused unless `STRIPE_ALLOW_LIVE=true`.
 3. Add a webhook endpoint `https://<site>/api/billing/webhook` for `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, and set `STRIPE_WEBHOOK_SECRET`.
 4. Enable the Stripe customer portal (plan switching between your Prices, cancellation, card updates).
