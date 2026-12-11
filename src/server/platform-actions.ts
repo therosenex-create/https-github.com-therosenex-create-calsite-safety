@@ -38,10 +38,19 @@ function field(formData: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Stripe's error type, code and message carry no secrets and say why a billing call failed. */
+function stripeErrorFields(error: unknown): Record<string, string> {
+  if (!error || typeof error !== "object" || !("type" in error) || typeof error.type !== "string" || !error.type.startsWith("Stripe")) return {};
+  const fields: Record<string, string> = { stripeType: error.type };
+  if ("code" in error && typeof error.code === "string") fields.stripeCode = error.code;
+  if ("message" in error && typeof error.message === "string") fields.stripeMessage = error.message.slice(0, 300);
+  return fields;
+}
+
 async function fail(error: unknown): Promise<ActionState> {
   const locale = await getLocale();
   if (isAppError(error)) return { error: errorText(locale, error.code, error.field) };
-  logServerEvent("action_failed", { name: error instanceof Error ? error.name : "unknown" });
+  logServerEvent("action_failed", { name: error instanceof Error ? error.name : "unknown", ...stripeErrorFields(error) });
   return { error: errorText(locale, "generic") };
 }
 
