@@ -49,7 +49,7 @@ describe("phase 7 hardening", () => {
     expect(script).toContain("'nonce-abc'");
     expect(script).toContain("'strict-dynamic'");
     expect(script).not.toContain("unsafe-inline");
-    const middleware = readFileSync("src/middleware.ts", "utf8");
+    const middleware = readFileSync("src/proxy.ts", "utf8");
     expect(middleware).toContain("contentSecurityPolicyFor(nonce)");
     expect(middleware).not.toContain("unsafe-inline");
   });

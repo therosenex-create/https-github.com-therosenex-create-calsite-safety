@@ -1,0 +1,17 @@
+import type { MetadataRoute } from "next";
+
+import { siteUrl } from "@/lib/site-url";
+
+// Same canonical origin as emailed links (AUTH_URL, APP_URL or Netlify URL).
+const FALLBACK = "https://calsite-safety.netlify.app";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const SITE = (await siteUrl()) ?? FALLBACK;
+  const lastModified = new Date(process.env.CALSITE_BUILD_TIME || Date.now());
+  return [
+    { url: `${SITE}/`, lastModified, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE}/pricing`, lastModified, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/bids`, lastModified, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE}/install`, lastModified, changeFrequency: "monthly", priority: 0.4 },
+  ];
+}

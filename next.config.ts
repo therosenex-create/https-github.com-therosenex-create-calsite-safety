@@ -9,6 +9,11 @@ const buildCommit = (process.env.COMMIT_REF || process.env.GIT_SHA || process.en
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  reactStrictMode: true,
+  compress: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   // Put <title> and <meta name="description"> in <head> for every client, not only known crawlers.
   // Link previews (Slack, Teams, SMS) and Lighthouse read only <head>.
   htmlLimitedBots: /.*/,

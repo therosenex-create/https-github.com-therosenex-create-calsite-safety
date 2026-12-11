@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requestNow } from "@/lib/time";
 import type { Actor } from "@/lib/actor";
 import { t, type Locale } from "@/lib/i18n";
 import { setLocaleAction, signOutAction } from "@/server/actions";
@@ -58,7 +59,7 @@ function BillingBanner({ actor, locale }: { actor: Actor; locale: Locale }) {
   const isAdmin = actor.role === "ADMIN";
   if (access.reason === "unenforced" || access.reason === "active") return null;
   if (access.reason === "trial" && access.trialEndsAt) {
-    const days = Math.max(0, Math.ceil((access.trialEndsAt.getTime() - Date.now()) / 86_400_000));
+    const days = Math.max(0, Math.ceil((access.trialEndsAt.getTime() - requestNow()) / 86_400_000));
     return (
       <p className="bg-[#eef3fb] px-4 py-2 text-center text-sm text-navy">
         {t(locale, "billing.trialBanner")} · {days} {t(locale, "billing.daysLeft")}
