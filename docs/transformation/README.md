@@ -37,10 +37,10 @@ No route in the HTTP crawl returned 500.
 
 | Runtime status | What was counted | Count |
 | --- | --- | --- |
-| Working | Page and API responses that rendered the owning company's data, or returned the expected 401, 404, 307, or 405 | 62 responses in the crawl |
-| Partial | Screens that rendered, with a stub or a gap confirmed in the same pass (billing webhook unconfigured, empty regulatory catalog on an unseeded database, packets are HTML lists, offline page stores nothing) | 4 areas |
-| Broken | HTTP 500 or a failed read-back after a cross-tenant write | 0 |
-| Hidden-legacy | Routes that returned 404 while `LEGACY_NON_SAFETY_FEATURES` was unset | 11 paths exercised, covering the 17 page files behind the flag |
+| Working | Crawl responses with the expected status: 200 for a page the caller may open, 401 when signed out, 404 for another company's id or a hidden route, 307 when the portal does not allow the path, 405 for GET on the webhook | 95 of 95. Status mix: 61×200, 24×404, 5×307, 4×401, 1×405. None were HTTP 500 |
+| Partial | Screens that returned 200 and are still incomplete for the reason noted | Billing page (a separate unsigned webhook POST returned 503 `not_configured`), regulatory catalog empty because this database was not seeded, evidence packets are HTML lists, offline page stores no records |
+| Broken | HTTP 500, or a cross-tenant write that changed the other company's row | 0 |
+| Hidden-legacy | Distinct paths that returned 404 while `LEGACY_NON_SAFETY_FEATURES` was unset | 10 paths (`/bids` and the nine `/app` prefixes in `src/lib/feature-flags.ts`). 17 page files sit under those prefixes. Flag-on rendering was not run |
 
 Owner-module coverage (exists in a usable form / only partly / absent) is in [01-feature-inventory.md](01-feature-inventory.md). Most contractor records exist. The organization portal, field app, passport, AI assistant, notification engine, and safety library are partial or absent.
 
