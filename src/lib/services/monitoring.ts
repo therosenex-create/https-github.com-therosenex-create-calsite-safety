@@ -69,7 +69,9 @@ export async function listMonitoredContractors(actor: Actor, now = new Date()) {
   const active = shares.filter((share) => share.status === "ACTIVE");
   const summaries = new Map<string, ComplianceSummary>();
   for (const share of active) {
+    bindTenant(actor);
     summaries.set(share.contractorOrgId, await computeSummary(share.contractorOrgId, now));
+    bindTenant(actor);
     await recordSummaryView(actor, share, now);
   }
   return shares.map((share) => ({ ...share, summary: summaries.get(share.contractorOrgId) ?? null }));
@@ -83,12 +85,30 @@ export async function getContractorSummary(actor: Actor, contractorOrgId: string
   });
   // Deny by default: no ACTIVE share, no data, and no hint that the company exists.
   if (!share || share.status !== "ACTIVE") throw new AppError("not_found");
+  bindTenant(actor);
   const summary = await computeSummary(contractorOrgId);
+  bindTenant(actor);
   await recordSummaryView(actor, share);
   return { share, summary };
 }
 
 const VIEW_LOG_WINDOW_MS = 60 * 60 * 1000;
+
+export const SHARE_SCOPES = [
+  "SUMMARY",
+  "TRAINING_STATUS",
+  "INSPECTION_STATUS",
+  "CORRECTIVE_STATUS",
+  "MEETING_STATUS",
+  "INCIDENTS",
+  "INCIDENT_NARRATIVE",
+] as const;
+
+export type ShareScopeName = (typeof SHARE_SCOPES)[number];
+
+function isShareScope(value: string): value is ShareScopeName {
+  return (SHARE_SCOPES as readonly string[]).includes(value);
+}
 
 /**
  * Logs an agency's view of a contractor summary in both audit logs. Repeat
@@ -130,7 +150,7 @@ export async function listSharesForContractor(actor: Actor) {
   assertKind(actor, "CONTRACTOR");
   return prisma.complianceShare.findMany({
     where: { contractorOrgId: actor.organizationId },
-    include: { agency: { select: { name: true, agencyType: true } }, solicitation: { select: { number: true, title: true } } },
+    include: { agency: { select: { name: true, agencyType: true } }, solicitation: { select: { number: true, title: true } }, grants: { where: { revokedAt: null, projectId: null, documentId: null }, select: { scope: true } } },
     orderBy: [{ status: "asc" }, { requestedAt: "desc" }],
   });
 }
@@ -145,6 +165,11 @@ export async function respondToShare(actor: Actor, shareId: string, accept: bool
     where: { id: share.id },
     data: { status: accept ? "ACTIVE" : "DECLINED", respondedAt: new Date(), respondedById: actor.userId },
   });
+  if (accept) {
+    await prisma.shareGrant.create({
+      data: { complianceShareId: share.id, scope: "SUMMARY", grantedById: actor.userId },
+    });
+  }
   await audit(prisma, actor, accept ? "accept_share" : "decline_share", "ComplianceShare", share.id, { agencyOrgId: share.agencyOrgId });
   return updated;
 }
@@ -159,6 +184,10 @@ export async function revokeShare(actor: Actor, shareId: string) {
     where: { id: share.id },
     data: { status: "REVOKED", respondedAt: new Date(), respondedById: actor.userId },
   });
+  await prisma.shareGrant.updateMany({
+    where: { complianceShareId: share.id, revokedAt: null },
+    data: { revokedAt: new Date(), revokedById: actor.userId },
+  });
   await audit(prisma, actor, "revoke_share", "ComplianceShare", share.id, { agencyOrgId: share.agencyOrgId });
   return updated;
 }
@@ -169,13 +198,18 @@ export async function revokeShare(actor: Actor, shareId: string) {
 export type ComplianceSummary = Awaited<ReturnType<typeof computeSummary>>;
 
 export async function computeSummary(contractorOrgId: string, now = new Date()) {
+  let granted = false;
   try {
-    await tenantPrisma.$queryRaw`SELECT assert_active_share(${contractorOrgId}) AS ok`;
+    const rows = await tenantPrisma.$queryRaw<{ grant_ok: boolean }[]>`
+      SELECT assert_active_share(${contractorOrgId}) AS share_ok, share_scope_granted(${contractorOrgId}, 'SUMMARY', NULL, NULL) AS grant_ok
+    `;
+    granted = Boolean(rows[0]?.grant_ok);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("not_found")) throw new AppError("not_found");
     throw error;
   }
+  if (!granted) throw new AppError("not_found");
   const since30 = new Date(now.getTime() - 30 * DAY);
   const since90 = new Date(now.getTime() - 90 * DAY);
   const since365 = new Date(now.getTime() - 365 * DAY);
@@ -241,4 +275,51 @@ export async function computeSummary(contractorOrgId: string, now = new Date()) 
     attention,
     computedAt: now,
   };
+}
+
+export async function setShareScopes(actor: Actor, shareId: string, scopes: string[]) {
+  bindTenant(actor);
+  assertCan(actor, "manage_sharing");
+  const share = await prisma.complianceShare.findFirst({
+    where: { id: shareId, contractorOrgId: actor.organizationId, status: "ACTIVE" },
+  });
+  if (!share) throw new AppError("not_found");
+  const wanted = new Set(scopes.filter(isShareScope));
+  if (wanted.has("INCIDENT_NARRATIVE") && !wanted.has("INCIDENTS")) throw new AppError("invalid_state");
+  const current = await prisma.shareGrant.findMany({
+    where: { complianceShareId: share.id, revokedAt: null, projectId: null, documentId: null },
+  });
+  const have = new Set(current.map((grant) => grant.scope));
+  for (const scope of SHARE_SCOPES) {
+    if (wanted.has(scope) && !have.has(scope)) {
+      await prisma.shareGrant.create({ data: { complianceShareId: share.id, scope, grantedById: actor.userId } });
+      await audit(prisma, actor, "grant_scope", "ShareGrant", share.id, { scope, agencyOrgId: share.agencyOrgId });
+    }
+    if (!wanted.has(scope) && have.has(scope)) {
+      await prisma.shareGrant.updateMany({
+        where: { complianceShareId: share.id, scope, revokedAt: null, projectId: null, documentId: null },
+        data: { revokedAt: new Date(), revokedById: actor.userId },
+      });
+      await audit(prisma, actor, "revoke_scope", "ShareGrant", share.id, { scope, agencyOrgId: share.agencyOrgId });
+    }
+  }
+}
+
+export async function listSharedIncidents(actor: Actor, contractorOrgId: string) {
+  bindTenant(actor);
+  assertKind(actor, "AGENCY");
+  const allowed = await tenantPrisma.$queryRaw<{ ok: boolean }[]>`SELECT share_scope_granted(${contractorOrgId}, 'INCIDENTS', NULL, NULL) AS ok`;
+  if (!allowed[0]?.ok) throw new AppError("not_found");
+  bindTenant(actor);
+  return tenantPrisma.$queryRaw<{ id: string; type: string; status: string; occurred_at: Date; project_id: string | null }[]>`
+    SELECT id, type, status, occurred_at, project_id FROM shared_incidents(${contractorOrgId})
+  `;
+}
+
+export async function readSharedIncidentNarrative(actor: Actor, incidentId: string) {
+  bindTenant(actor);
+  assertKind(actor, "AGENCY");
+  const rows = await tenantPrisma.$queryRaw<{ description: string }[]>`SELECT description FROM shared_incident_narrative(${incidentId})`;
+  if (!rows[0]) throw new AppError("not_found");
+  return rows[0].description;
 }

@@ -1865,10 +1865,38 @@ model ComplianceShare {
   agency          Organization  @relation("ShareAgency", fields: [agencyOrgId], references: [id], onDelete: Restrict)
   contractor      Organization  @relation("ShareContractor", fields: [contractorOrgId], references: [id], onDelete: Restrict)
   solicitation    Solicitation? @relation(fields: [solicitationId], references: [id], onDelete: SetNull)
+  grants          ShareGrant[]
 
   @@unique([agencyOrgId, contractorOrgId])
   @@index([contractorOrgId, status])
   @@map("compliance_shares")
+}
+
+enum ShareScope {
+  SUMMARY
+  TRAINING_STATUS
+  INSPECTION_STATUS
+  CORRECTIVE_STATUS
+  MEETING_STATUS
+  DOCUMENTS
+  INCIDENTS
+  INCIDENT_NARRATIVE
+}
+
+model ShareGrant {
+  id                 String         @id @default(cuid())
+  complianceShareId  String         @map("compliance_share_id")
+  scope              ShareScope
+  projectId          String?        @map("project_id")
+  documentId         String?        @map("document_id")
+  grantedById        String?        @map("granted_by_id")
+  grantedAt          DateTime       @default(now()) @map("granted_at")
+  revokedAt          DateTime?      @map("revoked_at")
+  revokedById        String?        @map("revoked_by_id")
+  share              ComplianceShare @relation(fields: [complianceShareId], references: [id], onDelete: Restrict)
+
+  @@index([complianceShareId, scope])
+  @@map("share_grants")
 }
 
 /// A deletion request from the public form. The IP is stored only as a SHA-256.

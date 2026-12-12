@@ -10,19 +10,20 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 27** — kiosk and signature writes run as `calsite_app`. Merged to `main` as `d0e3e9f`. Production health on 12 Dec 2026 reported commit `d0e3e9f2e720`, `db: up`. Signed-out routes still redirect to sign-in. The same company still reads 1 project, 0 incidents, 1 meeting, and 2 inspections under `calsite_app`.
 
+- **PR 28** — admin authenticator. Merged to `main` as `2510887`. Production health on 12 Dec 2026 reported commit `25108873996d`, `db: up`. Company admins who have not enrolled are sent to `/app/mfa`. Workers are not asked. The existing company has no authenticator row yet.
+
 ## In development
 
-This pull request: admin authenticator (TOTP).
+This pull request: explicit, revocable category grants.
 
-- A company admin who has not turned it on is sent to `/app/mfa` before other app pages. The existing session stays. They enter a setup key into an authenticator app and confirm a 6-digit code. Recovery codes are shown once.
-- After it is on, a new sign-in needs that code or a recovery code. Workers are not asked.
-- Another company cannot read the secret. Sign-in still uses the table owner, because there is no session yet.
-- No SMS vendor.
+- Accepting a share starts with `SUMMARY` only. Existing active shares were given that same grant. No other category is turned on for them.
+- The contractor can add or remove categories. Each change is an audit event. Revoking the share revokes the grants. Rows are not deleted.
+- Incident type, date, and status require `INCIDENTS`. The narrative requires `INCIDENT_NARRATIVE` as well. Without those grants, the organization cannot read the incident, including through the app role.
+- The summary still has counts and no names or narratives.
 
 ## Outstanding issues
 
 - Password reset, login throttles, and Stripe webhooks use the table-owner connection.
-- Organization access is still one company-wide summary share, not a per-category grant. The database now refuses an agency role from selecting contractor incidents directly.
 - Files are plaintext bytea, 8 MB. Object storage fails closed.
 - Legacy non-safety routes stay hidden. Their server actions still exist.
 - Local test database role is a superuser, so it can still set `row_security` after `SET ROLE`. Production `calsite_owner` is not a superuser. `calsite_app` does not have `BYPASSRLS`.
@@ -33,8 +34,8 @@ This pull request: admin authenticator (TOTP).
 | --- | --- | --- |
 | S1 Cross-company password | Critical | Fixed in PR 25. Tested in `tests/cross-company-account.test.ts`. |
 | S2 No database tenant isolation | High | Fixed for company queries in PR 26 and for kiosk and signature writes in PR 27. Owner-role bypass remains for sign-in and webhooks. |
-| S3 No admin MFA | High | Fixed in this pull request for company admins. Tested in `tests/mfa.test.ts`. |
-| S4 Audit events are mutable | Medium | Fixed in this pull request. Update and delete raise `audit_events are append-only`. |
+| S3 No admin MFA | High | Fixed in PR 28 for company admins. Tested in `tests/mfa.test.ts`. |
+| S4 Audit events are mutable | Medium | Fixed in PR 26. Update and delete raise `audit_events are append-only`. |
 | S5 Plaintext file bytes, 8 MB cap | Medium | Open. Adapter planned. No new storage vendor. |
 | S6 Check-then-update by id only | Low | Open. Writes still run under the tenant role, so a mismatched organization id fails the policy. |
 | S7 Signature verify returns 200 for an unknown id | Low | Open. |
@@ -42,13 +43,13 @@ This pull request: admin authenticator (TOTP).
 
 ## Database changes
 
-Backup branch before the authenticator migration: `backup-2026-12-12-admin-totp`, id `br-blue-base-bflqwy4q`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+Backup branch before the share-grant migration: `backup-2026-12-12-share-grants`, id `br-small-king-bf81gol9`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
 
-Earlier backups, not deleted: `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
+Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
 Migrations in this pull request:
 
-- `20261213080000_admin_totp`
+- `20261213090000_share_grants`
 
 PR 26 and PR 27 migrations already on production, including `20261213070000_kiosk_token_rls`:
 
@@ -65,8 +66,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-Local on this branch: 22 files, 142 tests passed. Lint and typecheck passed before the suite. `tests/mfa.test.ts` covers the code, the recovery code, and another company being unable to read the secret.
+Local on this branch: 22 files, 142 tests passed. Lint and typecheck passed. The monitoring test now checks category grants, a hidden narrative, and the audit events for grant and revoke.
 
 ## Remaining work
 
-Per-category share grants, contractor and organization navigation, field app, passport, evidence PDFs, AI adapter, notifications, security documentation, and the marketing site. Phases 2 through 8 in `06-phased-plan.md`. Paid vendors stay behind env adapters.
+Contractor and organization navigation, field app, passport, evidence PDFs, AI adapter, notifications, security documentation, and the marketing site. Phases 3 through 8 in `06-phased-plan.md`. Paid vendors stay behind env adapters.

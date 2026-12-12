@@ -3,9 +3,9 @@ import { PageHeader } from "@/components/fields";
 import { StatusPill } from "@/components/status-pill";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { listSharesForContractor } from "@/lib/services/monitoring";
+import { listSharesForContractor, SHARE_SCOPES } from "@/lib/services/monitoring";
 import { formatPacific } from "@/lib/time";
-import { shareRespondAction, shareRevokeAction } from "@/server/platform-actions";
+import { shareRespondAction, shareRevokeAction, shareScopesAction } from "@/server/platform-actions";
 
 export default async function SharingPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
@@ -46,9 +46,23 @@ export default async function SharingPage() {
                   </>
                 ) : null}
                 {share.status === "ACTIVE" ? (
-                  <ActionForm action={shareRevokeAction} submitLabel={t(locale, "share.revoke")} secondary>
-                    <input type="hidden" name="shareId" value={share.id} />
-                  </ActionForm>
+                  <>
+                    <ActionForm action={shareScopesAction} submitLabel={t(locale, "share.save")}>
+                      <input type="hidden" name="shareId" value={share.id} />
+                      <fieldset className="space-y-1">
+                        <legend className="text-xs text-muted">{t(locale, "share.categories")}</legend>
+                        {SHARE_SCOPES.map((scope) => (
+                          <label key={scope} className="flex items-center gap-2">
+                            <input type="checkbox" name="scope" value={scope} defaultChecked={share.grants.some((grant) => grant.scope === scope)} />
+                            <span>{t(locale, `share.scope.${scope}`)}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </ActionForm>
+                    <ActionForm action={shareRevokeAction} submitLabel={t(locale, "share.revoke")} secondary>
+                      <input type="hidden" name="shareId" value={share.id} />
+                    </ActionForm>
+                  </>
                 ) : null}
               </div>
             ) : null}
