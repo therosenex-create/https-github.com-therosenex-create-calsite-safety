@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { assertProjectCapacity, assertWorkerCapacity } from "./billing";
 import type { Actor } from "../actor";
-import { assertCan } from "../authz";
+import { assertCan, can } from "../authz";
 import { promptsFor } from "../checklists";
 import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
@@ -720,6 +720,11 @@ export async function getInspection(actor: Actor, id: string) {
     include: {
       project: { select: { id: true, name: true } },
       findings: { orderBy: { createdAt: "asc" }, include: { correctiveActions: { orderBy: { createdAt: "asc" } } } },
+      photos: {
+        where: { archived: false },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, fileName: true, byteSize: true, createdAt: true, mimeType: true },
+      },
     },
   });
   if (!inspection) throw new AppError("not_found");
@@ -732,7 +737,7 @@ export async function saveChecklist(
   answers: { key: string; result: string; note: string }[],
 ) {
   bindTenant(actor);
-  assertCan(actor, "write_operations");
+  if (!can(actor, "capture_field")) throw new AppError("forbidden");
   const inspection = await requireInspection(actor, inspectionId);
   const allowed = new Set(promptsFor(inspection.category).map((prompt) => prompt.key));
   const checklist = answers
@@ -959,15 +964,18 @@ export async function getIncident(actor: Actor, id: string) {
   return incident;
 }
 
-export async function createDocument(
+async function writeDocument(
   actor: Actor,
   input: unknown,
-  file?: { name: string; mimeType: string; bytes: Buffer } | null,
+  file: { name: string; mimeType: string; bytes: Buffer } | null | undefined,
+  inspectionId: string | null,
 ) {
-  bindTenant(actor);
-  assertCan(actor, "write_operations");
   const data = parseInput(documentSchema, input);
   if (data.projectId) await requireProject(actor, data.projectId);
+  if (inspectionId) {
+    const inspection = await requireInspection(actor, inspectionId);
+    if (data.projectId && data.projectId !== inspection.projectId) throw new AppError("not_found");
+  }
   let stored: { fileName: string; mimeType: string; byteSize: number; sha256: string; blob: Awaited<ReturnType<ReturnType<typeof getBlobStore>["put"]>> } | null = null;
   if (file && file.bytes.byteLength > 0) {
     assertAllowedFile(file.mimeType, file.bytes.byteLength, file.bytes);
@@ -984,6 +992,7 @@ export async function createDocument(
       organizationId: actor.organizationId,
       createdById: actor.userId,
       projectId: data.projectId,
+      inspectionId,
       title: data.title,
       category: data.category,
       description: data.description,
@@ -996,8 +1005,46 @@ export async function createDocument(
       objectKey: stored?.blob.objectKey,
     },
   });
-  await audit(prisma, actor, "create_document", "SafetyDocument", document.id, { category: document.category, hasFile: Boolean(stored) });
+  await audit(prisma, actor, "create_document", "SafetyDocument", document.id, {
+    category: document.category,
+    hasFile: Boolean(stored),
+    inspectionId,
+  });
   return document;
+}
+
+export async function createDocument(
+  actor: Actor,
+  input: unknown,
+  file?: { name: string; mimeType: string; bytes: Buffer } | null,
+) {
+  bindTenant(actor);
+  assertCan(actor, "write_operations");
+  return writeDocument(actor, input, file, null);
+}
+
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export async function attachInspectionPhoto(
+  actor: Actor,
+  inspectionId: string,
+  file: { name: string; mimeType: string; bytes: Buffer },
+) {
+  bindTenant(actor);
+  if (!can(actor, "capture_field")) throw new AppError("forbidden");
+  const inspection = await requireInspection(actor, inspectionId);
+  if (!PHOTO_TYPES.has(file.mimeType)) throw new AppError("file_type");
+  return writeDocument(
+    actor,
+    {
+      projectId: inspection.projectId,
+      title: "Inspection photo",
+      category: "inspection",
+      description: "",
+    },
+    file,
+    inspection.id,
+  );
 }
 
 export async function archiveDocument(actor: Actor, id: string) {

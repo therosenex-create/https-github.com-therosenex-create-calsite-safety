@@ -14,13 +14,16 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 29** — revocable category share grants. Merged to `main` as `b2a5fc7`. Production health on 12 Dec 2026 reported commit `b2a5fc717485`, `db: up`. Accepting a share starts with summary counts. Incident rows and narratives stay hidden until those categories are granted.
 
+- **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. At 22:43 UTC on 12 Dec 2026, production health still reported `b2a5fc717485` and `db: up`. The Netlify check suite was created at merge time and never updated, which is the same GitHub record the previous successful publish left behind. No migration was in progress on the production database. This pull request is the next production build, so publishing it also publishes the field navigation.
+
 ## In development
 
-This pull request: field navigation for workers.
+This pull request: inspection checklists and photos.
 
-- A worker sees Today, Tailgates, Inspections, and Incidents. English and Spanish labels already exist for those items.
-- Admins and safety managers keep the current menu, including Settings.
-- No database change.
+- The checklist on an inspection is full width, with large controls, in English and Spanish.
+- A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection, stored through the existing database adapter. Object storage stays off until its variables are set.
+- A photo over 8 MB is refused and is not saved. Another company cannot download it.
+- Workers still cannot create general company documents.
 
 ## Outstanding issues
 
@@ -44,13 +47,15 @@ This pull request: field navigation for workers.
 
 ## Database changes
 
-Backup branch before the share-grant migration: `backup-2026-12-12-share-grants`, id `br-small-king-bf81gol9`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+Backup branch before the inspection-photo migration: `backup-2026-12-12-inspection-photos`, id `br-old-hall-bf90wv4p`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+
+Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants`, id `br-small-king-bf81gol9`.
 
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
 Migrations in this pull request:
 
-- `20261213090000_share_grants`
+- `20261213100000_inspection_photos` — nullable `safety_documents.inspection_id`. Existing documents are unchanged.
 
 PR 26 and PR 27 migrations already on production, including `20261213070000_kiosk_token_rls`:
 
@@ -67,7 +72,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-Local on this branch: 22 files, 142 tests passed. Lint and typecheck passed. The monitoring test now checks category grants, a hidden narrative, and the audit events for grant and revoke.
+Local on this branch: 23 files, 144 tests passed. Lint, typecheck, and `prisma migrate diff` passed. The new test covers a worker checklist save, an 8 MB refusal, a non-image refusal, and a second company that cannot download the file.
 
 ## Remaining work
 
