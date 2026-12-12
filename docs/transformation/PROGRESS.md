@@ -12,6 +12,7 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 This pull request: database tenant isolation and an append-only audit log.
 
 - Company service queries run as the `calsite_app` role with `app.organization_id` set for that transaction. Row-level security hides other companies' rows.
+- Another contractor cannot read a bid amount or note. Plan-holder names and the public count come from `plan_holder_names` and `plan_holder_count`. Tested in `tests/platform.test.ts`.
 - The table-owner role used by migrations, sign-in, throttles, and webhooks still bypasses row-level security. Production's `calsite_owner` has `BYPASSRLS`, so the role switch is what enforces isolation.
 - `audit_events` reject `UPDATE` and `DELETE`.
 - A summary of a contractor is allowed only after `assert_active_share` confirms an active ComplianceShare. The summary is still counts, not narratives.
@@ -53,6 +54,7 @@ Migrations:
 - `20261213064000_rls_flag_catalog_change`
 - `20261213065000_rls_closed_solicitation_and_plan_holders`
 - `20261213066000_rls_break_policy_recursion`
+- `20261213067000_rls_seal_bid_amounts` — other contractors cannot read a bid row. Names and the public count come from functions that return only those fields.
 
 Additive only. No customer rows deleted or rewritten.
 

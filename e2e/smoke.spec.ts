@@ -130,7 +130,8 @@ test("a new company signs up, records a project and an incident @mobile", async 
   await page.locator("#field-occurredAt").fill("2026-12-01T09:30");
   await page.locator("#field-description").fill("Near miss: skid steer reversed toward flagger without spotter.");
   await page.locator("details.card form button[type=submit]").click();
-  await expect(page).toHaveURL(/\/app\/incidents(\/[a-z0-9]+)?$/);
+  await expect(page).toHaveURL(/\/app\/incidents\/[a-z0-9]+$/);
+  await expect(page.getByText("Near miss: skid steer reversed toward flagger without spotter.")).toBeVisible();
   await page.goto("/app/incidents");
   await expect(page.locator("#content ul li a").first()).toBeVisible();
 

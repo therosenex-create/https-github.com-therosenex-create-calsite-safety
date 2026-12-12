@@ -94,8 +94,23 @@ export const tenantPrisma = new Proxy(base, {
   get(target, prop) {
     if (prop === "$transaction") return tenantTransaction;
     if (prop === "$queryRaw" || prop === "$executeRaw" || prop === "$queryRawUnsafe" || prop === "$executeRawUnsafe") {
-      return (...args: unknown[]) =>
-        runTenant((tx) => (tx as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[prop as string](...args));
+      return (...args: unknown[]) => {
+        const captured = tenantStore.getStore();
+        let started: Promise<unknown> | undefined;
+        const run = () => {
+          if (!started) {
+            started = runTenantWith(captured, (tx) =>
+              (tx as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[prop as string](...args),
+            );
+          }
+          return started;
+        };
+        return {
+          then: (onFulfilled?: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) => run().then(onFulfilled, onRejected),
+          catch: (onRejected?: (reason: unknown) => unknown) => run().catch(onRejected),
+          finally: (onFinally?: () => void) => run().finally(onFinally),
+        };
+      };
     }
     const value = (target as unknown as Record<string | symbol, unknown>)[prop];
     if (value && typeof value === "object" && "findMany" in (value as object)) return wrapDelegate(String(prop));

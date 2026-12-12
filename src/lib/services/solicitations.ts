@@ -1,4 +1,4 @@
-import type { Prisma, Solicitation, SolicitationStatus } from "@prisma/client";
+import { Prisma, type Solicitation, type SolicitationStatus } from "@prisma/client";
 import type { Actor } from "../actor";
 import { assertCan, assertFeature, assertKind } from "../authz";
 import { prisma as unscoped, tenantPrisma as prisma, bindTenant } from "../db";
@@ -319,12 +319,21 @@ export async function listOpportunities(actor: Actor, filters: OpportunityFilter
   bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   const rows = await prisma.solicitation.findMany({ where: opportunityWhere(filters, now), select: publicSelect, orderBy: { dueAt: "asc" }, take: 100 });
+  bindTenant(actor);
+  const counts = rows.length
+    ? await prisma.$queryRaw<{ id: string; holders: number }[]>`SELECT id, plan_holder_count(id) AS holders FROM solicitations WHERE id IN (${Prisma.join(rows.map((row) => row.id))})`
+    : [];
+  const holdersById = new Map(counts.map((row) => [row.id, Number(row.holders)]));
   const mine = await prisma.solicitationResponse.findMany({
     where: { contractorOrgId: actor.organizationId, solicitationId: { in: rows.map((row) => row.id) } },
     select: { solicitationId: true, status: true },
   });
   const status = new Map(mine.map((row) => [row.solicitationId, row.status]));
-  return rows.map((row) => ({ ...row, myStatus: status.get(row.id) ?? null }));
+  return rows.map((row) => ({
+    ...row,
+    myStatus: status.get(row.id) ?? null,
+    _count: { ...row._count, responses: holdersById.get(row.id) ?? row._count.responses },
+  }));
 }
 
 export async function listMyResponses(actor: Actor) {
@@ -342,21 +351,17 @@ export async function getOpportunity(actor: Actor, id: string) {
   bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   const row = await requireVisibleSolicitation(id);
-  const [addenda, mine, planHolders, imported] = await Promise.all([
+  const [addenda, mine, planHolderRows, imported] = await Promise.all([
     prisma.solicitationAddendum.findMany({ where: { solicitationId: row.id }, orderBy: { number: "asc" } }),
     prisma.solicitationResponse.findUnique({ where: { solicitationId_contractorOrgId: { solicitationId: row.id, contractorOrgId: actor.organizationId } } }),
-    prisma.solicitationResponse.findMany({
-      where: { solicitationId: row.id, status: { not: "WITHDRAWN" } },
-      select: { contractor: { select: { name: true } } },
-      orderBy: { createdAt: "asc" },
-    }),
+    prisma.$queryRaw<{ name: string }[]>`SELECT name FROM plan_holder_names(${row.id})`,
     prisma.bidOpportunity.findFirst({ where: { organizationId: actor.organizationId, solicitationId: row.id }, select: { id: true } }),
   ]);
   return {
     solicitation: { ...row, effective: effectiveStatus(row) },
     addenda,
     mine,
-    planHolders: planHolders.map((p) => p.contractor.name),
+    planHolders: planHolderRows.map((holder) => holder.name),
     importedBidId: imported?.id ?? null,
   };
 }
