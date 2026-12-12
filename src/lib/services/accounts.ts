@@ -132,6 +132,32 @@ function lockWorkspace(tx: Prisma.TransactionClient, organizationId: string) {
   return tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`account-delete:${organizationId}`}))) AS locked`;
 }
 
+type MemberDb = Prisma.TransactionClient;
+
+async function lockUser(tx: MemberDb, userId: string) {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+}
+
+/**
+ * Admin password changes, reset links, and session revocation edit one global
+ * login. Allow them only when every membership for that person is in the
+ * acting admin's company.
+ *
+ * An invite for an email that already belongs to another company is refused
+ * with `shared_account`. Accepting that invite while the person is signed in
+ * would need a pending-invite table. This change does not add one, so the
+ * existing account stays where it is and is not attached here.
+ */
+export async function assertExclusiveCompany(tx: MemberDb, actor: Actor, userId: string) {
+  await lockUser(tx, userId);
+  const memberships = await tx.membership.findMany({
+    where: { userId },
+    select: { organizationId: true },
+  });
+  if (!memberships.some((row) => row.organizationId === actor.organizationId)) throw new AppError("not_found");
+  if (memberships.some((row) => row.organizationId !== actor.organizationId)) throw new AppError("shared_account");
+}
+
 export async function inviteMember(actor: Actor, input: unknown) {
   assertCan(actor, "manage_members");
   const data = parseInput(inviteSchema, input);
@@ -146,11 +172,18 @@ export async function inviteMember(actor: Actor, input: unknown) {
       user = await tx.user.create({
         data: { email: data.email, name: data.name, passwordHash },
       });
+    } else {
+      await lockUser(tx, user.id);
+      const existing = await tx.membership.findUnique({
+        where: { userId_organizationId: { userId: user.id, organizationId: actor.organizationId } },
+      });
+      if (existing) throw new AppError("email_taken");
+      const elsewhere = await tx.membership.findFirst({
+        where: { userId: user.id, organizationId: { not: actor.organizationId } },
+        select: { id: true },
+      });
+      if (elsewhere) throw new AppError("shared_account");
     }
-    const existing = await tx.membership.findUnique({
-      where: { userId_organizationId: { userId: user.id, organizationId: actor.organizationId } },
-    });
-    if (existing) throw new AppError("email_taken");
     const membership = await tx.membership.create({
       data: { userId: user.id, organizationId: actor.organizationId, role: data.role },
     });
@@ -192,15 +225,15 @@ export async function changePassword(actor: Actor, input: unknown) {
 export async function adminSetPassword(actor: Actor, userId: string, password: string) {
   assertCan(actor, "manage_members");
   const parsed = parseInput(passwordSchema, password);
-  const membership = await prisma.membership.findFirst({
-    where: { userId, organizationId: actor.organizationId },
+  const passwordHash = await hashPassword(parsed);
+  await prisma.$transaction(async (tx) => {
+    await assertExclusiveCompany(tx, actor, userId);
+    await tx.user.update({
+      where: { id: userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    await audit(tx, actor, "admin_set_password", "User", userId, {});
   });
-  if (!membership) throw new AppError("not_found");
-  await prisma.user.update({
-    where: { id: userId },
-    data: { passwordHash: await hashPassword(parsed), sessionVersion: { increment: 1 } },
-  });
-  await audit(prisma, actor, "admin_set_password", "User", userId, {});
 }
 
 const BILLED_STATUSES = ["ACTIVE", "TRIALING", "PAST_DUE", "UNPAID", "INCOMPLETE"] as const;
@@ -374,18 +407,16 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
 }
 
 export async function revokeSessions(actor: Actor, userId: string) {
-  if (actor.userId !== userId) {
-    assertCan(actor, "manage_members");
-    const membership = await prisma.membership.findFirst({
-      where: { userId, organizationId: actor.organizationId },
+  const adminRevoke = actor.userId !== userId;
+  if (adminRevoke) assertCan(actor, "manage_members");
+  await prisma.$transaction(async (tx) => {
+    if (adminRevoke) await assertExclusiveCompany(tx, actor, userId);
+    await tx.user.update({
+      where: { id: userId },
+      data: { sessionVersion: { increment: 1 } },
     });
-    if (!membership) throw new AppError("not_found");
-  }
-  await prisma.user.update({
-    where: { id: userId },
-    data: { sessionVersion: { increment: 1 } },
+    await audit(tx, actor, "revoke_sessions", "User", userId, {});
   });
-  await audit(prisma, actor, "revoke_sessions", "User", userId, {});
 }
 
 export async function updateOrganization(actor: Actor, input: unknown) {

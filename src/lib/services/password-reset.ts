@@ -8,6 +8,7 @@ import { logServerEvent } from "../log";
 import { getMailer, type MailResult } from "../mailer";
 import { hashPassword } from "../password";
 import { forgotPasswordSchema, parseInput, passwordResetSchema } from "../validation";
+import { assertExclusiveCompany } from "./accounts";
 import { audit } from "./common";
 
 export const SELF_SERVICE_TTL_MINUTES = 60;
@@ -68,14 +69,15 @@ export async function requestPasswordReset(input: unknown, baseUrl: string | nul
 /** An admin creates a one-time link for a member and hands it over in person or by text. */
 export async function createAdminResetLink(actor: Actor, userId: string, baseUrl: string) {
   assertCan(actor, "manage_members");
-  const membership = await prisma.membership.findFirst({ where: { userId, organizationId: actor.organizationId } });
-  if (!membership) throw new AppError("not_found");
   const { token, tokenHash } = newToken();
   const expiresAt = new Date(Date.now() + ADMIN_LINK_TTL_MINUTES * 60 * 1000);
-  await prisma.passwordResetToken.create({
-    data: { userId, tokenHash, origin: "ADMIN_LINK", createdById: actor.userId, expiresAt },
+  await prisma.$transaction(async (tx) => {
+    await assertExclusiveCompany(tx, actor, userId);
+    await tx.passwordResetToken.create({
+      data: { userId, tokenHash, origin: "ADMIN_LINK", createdById: actor.userId, expiresAt },
+    });
+    await audit(tx, actor, "create_reset_link", "User", userId, { expiresAt: expiresAt.toISOString() });
   });
-  await audit(prisma, actor, "create_reset_link", "User", userId, { expiresAt: expiresAt.toISOString() });
   return { link: resetLink(baseUrl, token), expiresAt };
 }
 
