@@ -51,7 +51,9 @@ test("an offline incident draft syncs once after reconnect @field @mobile", asyn
   await page.context().setOffline(false);
   await expect(page.getByText("Synced.")).toBeVisible({ timeout: 15_000 });
   await page.reload();
-  await expect(page.getByRole("link", { name: "Near miss" })).toHaveCount(1);
-  await page.getByRole("link", { name: "Near miss" }).click();
-  await expect(page.locator('textarea[name="description"]')).toHaveValue(description);
+  const incident = page.getByRole("link", { name: "Near miss" });
+  await expect(incident).toHaveCount(1);
+  await incident.click();
+  await expect(page).toHaveURL(/\/app\/incidents\/[a-z0-9]+$/);
+  await expect(page.locator("#field-description")).toHaveValue(description);
 });
