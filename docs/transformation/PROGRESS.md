@@ -32,6 +32,11 @@ This pull request: offline field queue.
 - The phone shows only the signed-in person's company. Another company's draft stays stored and is not displayed.
 - Sending the same client id again does not create a second record. Attendance time is the server time.
 - Photos are not queued. The service worker still does not cache `/app` HTML.
+- A browser test signs up, saves an incident while offline, reconnects, and finds that one incident.
+
+Deploy previews of this branch build. Netlify requires a team sign-in for non-production deploys, so this machine receives 401 before the app and cannot click through the preview. The browser test runs in CI against the local server.
+
+Publishing stays on `main` for now. The free way to spend one production credit per batch, after the plan can publish again, is to point Netlify's production branch at `release` and merge `main` into `release` once per batch. That setting is not changed.
 
 ## Outstanding issues
 
