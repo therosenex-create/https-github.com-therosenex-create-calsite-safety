@@ -582,6 +582,7 @@ model Inspection {
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   project        Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
   findings       Finding[]
+  photos         SafetyDocument[]
   evidenceLinks  ComplianceEvidenceLink[]
 
   @@index([organizationId, inspectedAt])
@@ -666,12 +667,14 @@ model SafetyDocument {
   contentBytes   Bytes?       @map("content_bytes")
   storageProvider String      @default("DATABASE") @map("storage_provider")
   objectKey      String?      @map("object_key")
+  inspectionId   String?      @map("inspection_id")
   archived       Boolean      @default(false)
   createdById    String       @map("created_by_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   project        Project?     @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  inspection     Inspection?  @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
   evidenceLinks  ComplianceEvidenceLink[]
   licenseChecks  LicenseCheck[]
   permitRecords  PermitRecord[]
@@ -681,6 +684,7 @@ model SafetyDocument {
   taskEvidence   ComplianceTask[] @relation("TaskEvidence")
 
   @@index([organizationId, archived])
+  @@index([inspectionId])
   @@map("safety_documents")
 }
 

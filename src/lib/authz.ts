@@ -6,6 +6,7 @@ import { AppError } from "./errors";
 export type Permission =
   | "read"
   | "write_operations"
+  | "capture_field"
   | "report_incident"
   | "acknowledge_meeting"
   | "manage_org"
@@ -20,6 +21,7 @@ export type Permission =
 const matrix: Record<Permission, MembershipRole[]> = {
   read: ["ADMIN", "SAFETY_MANAGER", "WORKER"],
   write_operations: ["ADMIN", "SAFETY_MANAGER"],
+  capture_field: ["ADMIN", "SAFETY_MANAGER", "WORKER"],
   report_incident: ["ADMIN", "SAFETY_MANAGER", "WORKER"],
   acknowledge_meeting: ["ADMIN", "SAFETY_MANAGER", "WORKER"],
   manage_org: ["ADMIN"],
@@ -35,6 +37,7 @@ const matrix: Record<Permission, MembershipRole[]> = {
 /** Permissions that only make sense on one side of the platform. Deny by default on the other side. */
 const sideOnly: Partial<Record<Permission, OrgKind>> = {
   write_operations: "CONTRACTOR",
+  capture_field: "CONTRACTOR",
   report_incident: "CONTRACTOR",
   acknowledge_meeting: "CONTRACTOR",
   flag_source: "CONTRACTOR",
@@ -51,7 +54,7 @@ const sideOnly: Partial<Record<Permission, OrgKind>> = {
  * stop, a contractor can always revoke what it shares, and an admin must be able
  * to fix billing.
  */
-const needsWritablePlan = new Set<Permission>(["write_operations", "flag_source", "respond_solicitations", "manage_solicitations"]);
+const needsWritablePlan = new Set<Permission>(["write_operations", "capture_field", "flag_source", "respond_solicitations", "manage_solicitations"]);
 
 export function can(actor: Actor, permission: Permission) {
   if (!matrix[permission].includes(actor.role)) return false;

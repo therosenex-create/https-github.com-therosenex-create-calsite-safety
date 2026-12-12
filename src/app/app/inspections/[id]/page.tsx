@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
+import { can } from "@/lib/authz";
 import { promptsFor } from "@/lib/checklists";
 import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import {
   archiveInspectionAction,
   checklistAction,
   correctiveActionCreate,
+  inspectionPhotoAction,
   correctiveActionUpdate,
   findingAction,
   findingStatusAction,
@@ -30,7 +32,8 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
     if (isAppError(error) && error.code === "not_found") notFound();
     throw error;
   });
-  const canWrite = actor.role !== "WORKER";
+  const canWrite = can(actor, "write_operations");
+  const canCapture = can(actor, "capture_field") && actor.access.writable;
   const projects = canWrite ? await listProjectOptions(actor) : [];
   const prompts = promptsFor(inspection.category);
   const saved = Array.isArray(inspection.checklist) ? (inspection.checklist as Answer[]) : [];
@@ -49,30 +52,60 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.checklist")}</h2>
         <p className="hint">{t(locale, "hints.checklist")}</p>
-        {canWrite ? (
-          <div className="mt-4">
-            <ActionForm action={checklistAction.bind(null, inspection.id)} submitLabel={t(locale, "actions.save")}>
+        {canCapture ? (
+          <div className="mt-4 w-full">
+            <ActionForm action={checklistAction.bind(null, inspection.id)} submitLabel={t(locale, "actions.save")} wide>
               {prompts.map((prompt) => {
                 const current = byKey.get(prompt.key);
                 return (
-                  <fieldset key={prompt.key} className="rounded-md border border-line p-3">
+                  <fieldset key={prompt.key} className="w-full rounded-md border border-line p-3">
                     <legend className="px-1 text-sm font-semibold">{locale === "es" ? prompt.es : prompt.en}</legend>
-                    <select className="input" name={`result_${prompt.key}`} defaultValue={current?.result ?? "UNANSWERED"}>
+                    <select className="input mt-2 w-full min-h-12 text-base" name={`result_${prompt.key}`} defaultValue={current?.result ?? "UNANSWERED"}>
                       <EnumOptions locale={locale} group="check" values={["UNANSWERED", "YES", "NO", "NA"]} />
                     </select>
-                    <input className="input" name={`note_${prompt.key}`} defaultValue={current?.note ?? ""} />
+                    <input className="input mt-2 w-full min-h-12 text-base" name={`note_${prompt.key}`} aria-label={t(locale, "fields.note")} defaultValue={current?.note ?? ""} />
                   </fieldset>
                 );
               })}
             </ActionForm>
           </div>
         ) : (
-          <ul className="mt-3 space-y-2 text-sm">
-            {prompts.map((prompt) => (
-              <li key={prompt.key}>{locale === "es" ? prompt.es : prompt.en} — {byKey.get(prompt.key)?.result ?? "UNANSWERED"}</li>
-            ))}
+          <ul className="mt-3 space-y-3 text-sm">
+            {prompts.map((prompt) => {
+              const current = byKey.get(prompt.key);
+              const result = current?.result ?? "UNANSWERED";
+              return (
+                <li key={prompt.key} className="rounded-md border border-line p-3">
+                  <p className="font-semibold">{locale === "es" ? prompt.es : prompt.en}</p>
+                  <p>{t(locale, `enum.check.${result}`)}</p>
+                  {current?.note ? <p className="mt-1">{current.note}</p> : null}
+                </li>
+              );
+            })}
           </ul>
         )}
+      </section>
+      <section className="card">
+        <h2 className="font-serif text-2xl">{t(locale, "section.photos")}</h2>
+        <p className="hint">{t(locale, "hints.photo")}</p>
+        <ul className="mt-3 space-y-2 text-sm">
+          {inspection.photos.length === 0 ? <li className="text-muted">{t(locale, "empty.photos")}</li> : null}
+          {inspection.photos.map((photo) => (
+            <li key={photo.id}>
+              <a className="underline" href={`/api/documents/${photo.id}`}>{photo.fileName}</a>
+            </li>
+          ))}
+        </ul>
+        {canCapture ? (
+          <div className="mt-4">
+            <ActionForm action={inspectionPhotoAction.bind(null, inspection.id)} submitLabel={t(locale, "actions.addPhoto")} multipart wide>
+              <label className="block">
+                <span className="label">{t(locale, "fields.file")}</span>
+                <input className="input w-full min-h-12 text-base" type="file" name="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required />
+              </label>
+            </ActionForm>
+          </div>
+        ) : null}
       </section>
       <section className="space-y-4">
         <h2 className="font-serif text-2xl">{t(locale, "section.findings")}</h2>

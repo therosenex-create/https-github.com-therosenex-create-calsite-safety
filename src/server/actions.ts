@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
-import { isAppError } from "@/lib/errors";
+import { AppError, isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
@@ -28,6 +28,7 @@ import {
 import {
   acknowledgeOwnAttendance,
   addCorrectiveAction,
+  attachInspectionPhoto,
   addFinding,
   archiveDocument,
   archiveEmployee,
@@ -425,6 +426,22 @@ export async function checklistAction(id: string, _prev: ActionState, formData: 
       answers.push({ key: itemKey, result: String(value), note: String(formData.get(`note_${itemKey}`) ?? "") });
     }
     await saveChecklist(await getActor(), id, answers);
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath(`/app/inspections/${id}`);
+  return {};
+}
+
+export async function inspectionPhotoAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) return fail(new AppError("photo_type"));
+    await attachInspectionPhoto(await getActor(), id, {
+      name: file.name,
+      mimeType: file.type || "application/octet-stream",
+      bytes: Buffer.from(await file.arrayBuffer()),
+    });
   } catch (error) {
     return fail(error);
   }
