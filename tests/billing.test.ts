@@ -51,6 +51,7 @@ function fakeGateway() {
       retrieve: async () => subscriptionObject("sub_1", "cus_test_1", "active", "price_pro_month"),
       list: async () => ({ data: calls.stripeSubs }),
       update: async (id, params) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }),
+      cancel: async (id) => ({ id, status: "canceled" }),
     },
   };
   return { gateway, calls };
@@ -287,6 +288,9 @@ describe("webhooks", () => {
         update: async () => {
           throw new Error("should not update an ended subscription");
         },
+        cancel: async () => {
+          throw new Error("should not cancel an ended subscription");
+        },
       },
     };
     expect(await cancelLiveSubscription("sub_done", ended)).toMatchObject({ id: "sub_done", status: "canceled", cancelAtPeriodEnd: false });
@@ -297,6 +301,9 @@ describe("webhooks", () => {
         list: async () => ({ data: [] }),
         update: async () => {
           throw new Error("should not schedule twice");
+        },
+        cancel: async () => {
+          throw new Error("should not cancel a scheduled subscription");
         },
       },
     };
@@ -311,10 +318,82 @@ describe("webhooks", () => {
           updates.push({ id, cancel_at_period_end: params.cancel_at_period_end });
           return { id, status: "active", cancel_at_period_end: true };
         },
+        cancel: async () => {
+          throw new Error("a paid subscription is not canceled immediately");
+        },
       },
     };
     expect(await cancelLiveSubscription("sub_live", live)).toMatchObject({ id: "sub_live", status: "active", cancelAtPeriodEnd: true });
     expect(updates).toEqual([{ id: "sub_live", cancel_at_period_end: true }]);
+  });
+
+  it("cancels an incomplete subscription now because it has no paid period", async () => {
+    const canceled: string[] = [];
+    const gateway = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_incomplete", status: "incomplete", cancel_at_period_end: false }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        update: async () => {
+          throw new Error("Stripe rejects cancel_at_period_end while incomplete");
+        },
+        cancel: async (id: string) => {
+          canceled.push(id);
+          return { id, status: "canceled" };
+        },
+      },
+    };
+    expect(await cancelLiveSubscription("sub_incomplete", gateway)).toMatchObject({
+      id: "sub_incomplete",
+      status: "canceled",
+      cancelAtPeriodEnd: false,
+    });
+    expect(canceled).toEqual(["sub_incomplete"]);
+  });
+
+  it("does not bind a different live subscription to a closed workspace", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await prisma.subscription.update({
+      where: { organizationId: admin.organizationId },
+      data: {
+        status: "UNPAID",
+        cancelAtPeriodEnd: true,
+        stripeCustomerId: "cus_closed_unpaid",
+        stripeSubscriptionId: "sub_old",
+        lastEventAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const outcome = await handleStripeEvent(
+      eventOf("evt_other_live", "customer.subscription.updated", subscriptionObject("sub_new", "cus_closed_unpaid", "active", "price_pro_month")),
+      fakeGateway().gateway,
+    );
+    expect(outcome).toBe("duplicate_live_subscription");
+    const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
+    expect(sub).toMatchObject({ status: "UNPAID", stripeSubscriptionId: "sub_old", cancelAtPeriodEnd: true });
+  });
+
+  it("records a later past-due event on a closed workspace that is still in its paid period", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await prisma.subscription.update({
+      where: { organizationId: admin.organizationId },
+      data: {
+        status: "ACTIVE",
+        cancelAtPeriodEnd: true,
+        stripeCustomerId: "cus_period",
+        stripeSubscriptionId: "sub_period",
+        lastEventAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const outcome = await handleStripeEvent(
+      eventOf("evt_past_due", "customer.subscription.updated", subscriptionObject("sub_period", "cus_period", "past_due", "price_pro_month", { cancel_at_period_end: false })),
+      fakeGateway().gateway,
+    );
+    expect(outcome).toBe("synced");
+    const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
+    expect(sub.status).toBe("PAST_DUE");
+    expect(sub.cancelAtPeriodEnd).toBe(true);
+    expect((await prisma.organization.findUniqueOrThrow({ where: { id: admin.organizationId } })).closedAt).not.toBeNull();
   });
 
   it("syncs a completed checkout and a cancellation into read-only access", async () => {

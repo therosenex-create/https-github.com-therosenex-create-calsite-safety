@@ -158,14 +158,20 @@ async function findSubscriptionFor(subscription: Stripe.Subscription) {
 const ENDED_IN_STRIPE = new Set(["canceled", "incomplete_expired"]);
 
 /**
- * Stops renewal at the end of the current paid period. An already ended
- * subscription, or one that already has cancel_at_period_end set, counts as
- * success so a retry can finish the local sign-in removal after a database rollback.
+ * Stops renewal at the end of the current paid period. An incomplete
+ * subscription has not been paid, and Stripe rejects cancel_at_period_end on
+ * it, so that status is canceled now. An already ended subscription, or one
+ * that already will not renew, counts as success so a retry can finish after
+ * a database rollback.
  */
 export async function cancelLiveSubscription(id: string, gateway: Pick<BillingGateway, "subscriptions">) {
   const current = await gateway.subscriptions.retrieve(id);
   if (ENDED_IN_STRIPE.has(current.status)) {
     return { id: current.id, status: current.status, cancelAtPeriodEnd: false };
+  }
+  if (current.status === "incomplete") {
+    const canceled = await gateway.subscriptions.cancel(id);
+    return { id: canceled.id, status: canceled.status, cancelAtPeriodEnd: false };
   }
   if (current.cancel_at_period_end) {
     return { id: current.id, status: current.status, cancelAtPeriodEnd: true };
@@ -177,9 +183,26 @@ export async function cancelLiveSubscription(id: string, gateway: Pick<BillingGa
 export async function syncStripeSubscription(subscription: Stripe.Subscription, eventCreated: Date) {
   const row = await findSubscriptionFor(subscription);
   if (!row) return "unmatched";
-  if (row.organization.closedAt && !ENDED_IN_STRIPE.has(subscription.status)) {
-    logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
-    return "workspace_closed";
+  // A closed workspace keeps status updates for the subscription it already
+  // has. It does not take on a different live subscription, and a row already
+  // recorded as canceled is not marked live again. closedAt is not cleared.
+  if (row.organization.closedAt) {
+    const sameSubscription = row.stripeSubscriptionId === subscription.id;
+    if (!sameSubscription) {
+      // Do not adopt it. A second live subscription still needs the same
+      // operator alert as an open workspace, or it can keep renewing unnoticed.
+      const incomingIsLive = ["active", "trialing", "past_due"].includes(subscription.status);
+      if (incomingIsLive) {
+        logServerEvent("billing_duplicate_live_subscription", { organizationId: row.organizationId });
+        return "duplicate_live_subscription";
+      }
+      logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
+      return "workspace_closed";
+    }
+    if (row.status === "CANCELED" && !ENDED_IN_STRIPE.has(subscription.status)) {
+      logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
+      return "workspace_closed";
+    }
   }
   const customerId = idOf(subscription.customer);
   if (row.stripeCustomerId && customerId && row.stripeCustomerId !== customerId) return "customer_mismatch";
@@ -213,7 +236,7 @@ export async function syncStripeSubscription(subscription: Stripe.Subscription, 
       ...(planChange ? { plan: planChange.plan, interval: planChange.interval } : {}),
       trialEndsAt: subscription.trial_end ? new Date(subscription.trial_end * 1000) : subscription.status === "trialing" ? row.trialEndsAt : null,
       currentPeriodEnd: periodEnd(subscription),
-      cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+      cancelAtPeriodEnd: row.organization.closedAt && row.cancelAtPeriodEnd ? true : Boolean(subscription.cancel_at_period_end),
       lastEventAt: eventCreated,
     },
   });
