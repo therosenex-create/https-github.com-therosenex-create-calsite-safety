@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { postQueue, remember } from "@/lib/offline-queue";
+import { postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
 
 export function QueueAttendance({
   meetingId,
@@ -41,12 +41,15 @@ export function QueueAttendance({
     if (online) {
       try {
         const body = await postQueue([item]);
-        if (body.results[0]?.ok) {
+        const result = body.results[0];
+        if (result?.ok) {
           setMessage(sentLabel);
           return;
         }
-        setMessage(failedLabel);
-        return;
+        if (!shouldKeepDraft(result?.error)) {
+          setMessage(failedLabel);
+          return;
+        }
       } catch {
         // Fall through and keep it on the phone.
       }

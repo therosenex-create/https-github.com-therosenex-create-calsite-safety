@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { postQueue, remember } from "@/lib/offline-queue";
+import { useRef, useState, type FormEvent } from "react";
+import { postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
 
 type Prompt = { key: string; label: string; result: string; note: string };
 type Option = { value: string; label: string };
@@ -33,41 +33,48 @@ export function OfflineChecklist({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  async function onSubmit(formData: FormData) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    const form = event.currentTarget;
     try {
-    const answers = prompts.map((prompt) => ({
-      key: prompt.key,
-      result: String(formData.get(`result_${prompt.key}`) ?? "UNANSWERED"),
-      note: String(formData.get(`note_${prompt.key}`) ?? ""),
-    }));
-    const item = {
-      id: crypto.randomUUID(),
-      organizationId,
-      userId,
-      kind: "checklist" as const,
-      savedAt: Date.now(),
-      payload: { inspectionId, answers },
-    };
-    const online = typeof navigator === "undefined" || navigator.onLine;
-    if (online) {
-      try {
-        const body = await postQueue([item]);
-        const result = body.results[0];
-        if (result?.ok) {
-          setMessage(sentLabel);
-          return;
+      const formData = new FormData(form);
+      const answers = prompts.map((prompt) => ({
+        key: prompt.key,
+        result: String(formData.get(`result_${prompt.key}`) ?? "UNANSWERED"),
+        note: String(formData.get(`note_${prompt.key}`) ?? ""),
+      }));
+      const item = {
+        id: crypto.randomUUID(),
+        organizationId,
+        userId,
+        kind: "checklist" as const,
+        savedAt: Date.now(),
+        payload: { inspectionId, answers },
+      };
+      const online = typeof navigator === "undefined" || navigator.onLine;
+      if (online) {
+        try {
+          const body = await postQueue([item]);
+          const result = body.results[0];
+          if (result?.ok) {
+            setMessage(sentLabel);
+            form.reset();
+            return;
+          }
+          if (!shouldKeepDraft(result?.error)) {
+            setMessage(failedLabel);
+            return;
+          }
+        } catch {
+          // The network dropped. Keep the answers on this phone.
         }
-        setMessage(failedLabel);
-        return;
-      } catch {
-        // The network dropped. Keep the answers on this phone.
       }
-    }
-    await remember(item);
-    setMessage(queuedLabel);
+      await remember(item);
+      setMessage(queuedLabel);
+      form.reset();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -75,7 +82,7 @@ export function OfflineChecklist({
   }
 
   return (
-    <form action={onSubmit} className="w-full space-y-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="w-full space-y-4">
       {prompts.map((prompt) => (
         <fieldset key={prompt.key} className="w-full rounded-md border border-line p-3">
           <legend className="px-1 text-sm font-semibold">{prompt.label}</legend>

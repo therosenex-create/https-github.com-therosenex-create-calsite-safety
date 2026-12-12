@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
-import { keepLatestChecklists, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
+import { keepLatestChecklists, shouldKeepDraft, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
 import { syncFieldBatch } from "../src/lib/services/field-sync";
 import { createEmployee, createInspection, createMeeting, createProject, getInspection } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
@@ -40,6 +40,14 @@ describe("field sync queue", () => {
     const { keep, drop } = keepLatestChecklists([newer, older]);
     expect(drop).toEqual([sampleId]);
     expect(keep.map((item) => item.id)).toEqual([otherId]);
+  });
+
+  it("keeps a draft the server may accept later", () => {
+    expect(shouldKeepDraft("subscription_inactive")).toBe(true);
+    expect(shouldKeepDraft("generic")).toBe(true);
+    expect(shouldKeepDraft(undefined)).toBe(true);
+    expect(shouldKeepDraft("invalid")).toBe(false);
+    expect(shouldKeepDraft("not_found")).toBe(false);
   });
 
   it("applies a checklist, an incident, and attendance once, and hides them from another company", async () => {

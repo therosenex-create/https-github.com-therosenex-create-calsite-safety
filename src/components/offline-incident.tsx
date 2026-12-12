@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { postQueue, remember } from "@/lib/offline-queue";
+import { useRef, useState, type FormEvent } from "react";
+import { postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
 
 export function OfflineIncident({
   organizationId,
@@ -26,45 +26,53 @@ export function OfflineIncident({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  async function onSubmit(formData: FormData) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    const form = event.currentTarget;
     try {
-    const item = {
-      id: crypto.randomUUID(),
-      organizationId,
-      userId,
-      kind: "incident" as const,
-      savedAt: Date.now(),
-      payload: {
-        projectId: "",
-        type: "NEAR_MISS",
-        severity: "LOW",
-        occurredAt: String(formData.get("occurredAt") ?? ""),
-        location: "",
-        description: String(formData.get("description") ?? ""),
-        immediateActions: "",
-        peopleInvolved: "",
-        status: "OPEN",
-      },
-    };
-    const online = typeof navigator === "undefined" || navigator.onLine;
-    if (online) {
-      try {
-        const body = await postQueue([item]);
-        if (body.results[0]?.ok) {
-          setMessage(sentLabel);
-          return;
+      const formData = new FormData(form);
+      const item = {
+        id: crypto.randomUUID(),
+        organizationId,
+        userId,
+        kind: "incident" as const,
+        savedAt: Date.now(),
+        payload: {
+          projectId: "",
+          type: "NEAR_MISS",
+          severity: "LOW",
+          occurredAt: String(formData.get("occurredAt") ?? ""),
+          location: "",
+          description: String(formData.get("description") ?? ""),
+          immediateActions: "",
+          peopleInvolved: "",
+          status: "OPEN",
+        },
+      };
+      const online = typeof navigator === "undefined" || navigator.onLine;
+      if (online) {
+        try {
+          const body = await postQueue([item]);
+          const result = body.results[0];
+          if (result?.ok) {
+            setMessage(sentLabel);
+            form.reset();
+            return;
+          }
+          if (!shouldKeepDraft(result?.error)) {
+            setMessage(failedLabel);
+            return;
+          }
+        } catch {
+          // Keep the draft on the phone.
         }
-        setMessage(failedLabel);
-        return;
-      } catch {
-        // Keep the draft on the phone.
       }
-    }
-    await remember(item);
-    setMessage(queuedLabel);
+      await remember(item);
+      setMessage(queuedLabel);
+      form.reset();
     } finally {
       lock.current = false;
       setBusy(false);
@@ -72,7 +80,7 @@ export function OfflineIncident({
   }
 
   return (
-    <form action={onSubmit} className="mt-4 space-y-4">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-4 space-y-4">
       <label className="block">
         <span className="label">{whenLabel}</span>
         <input className="input w-full min-h-12" name="occurredAt" type="datetime-local" required />

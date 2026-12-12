@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  DROPPED_SYNC_ERRORS,
   PAYLOAD_LIMIT,
   QUEUE_BATCH,
   QUEUE_EVENT,
@@ -12,19 +13,6 @@ import {
   visibleToCompany,
   type FieldQueueItem,
 } from "@/lib/offline-queue";
-
-const PERMANENT = new Set([
-  "not_found",
-  "forbidden",
-  "invalid",
-  "subscription_inactive",
-  "evidence_required",
-  "open_actions",
-  "open_findings",
-  "file_type",
-  "photo_type",
-  "file_too_large",
-]);
 
 export function FieldOutbox({
   organizationId,
@@ -44,11 +32,17 @@ export function FieldOutbox({
   const [count, setCount] = useState(0);
   const [phase, setPhase] = useState<"idle" | "pending" | "synced" | "failed">("idle");
   const busy = useRef(false);
+  const again = useRef(false);
 
   const flush = useCallback(async () => {
-    if (busy.current) return;
+    if (busy.current) {
+      again.current = true;
+      return;
+    }
     busy.current = true;
     try {
+      do {
+      again.current = false;
       const mine = visibleToCompany(await readQueue(), organizationId, userId);
       const { keep, drop } = keepLatestChecklists(mine);
       for (const id of drop) await removeQueue(id);
@@ -56,24 +50,27 @@ export function FieldOutbox({
       for (const item of oversized) await removeQueue(item.id);
       const ready = keep.filter((item) => JSON.stringify(item.payload).length <= PAYLOAD_LIMIT);
       setCount(ready.length);
+      const online = typeof navigator === "undefined" || navigator.onLine !== false;
       if (ready.length === 0) {
         if (oversized.length > 0) setPhase("failed");
-        return;
-      }
-      setPhase("pending");
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-      let failed = oversized.length > 0;
-      for (let index = 0; index < ready.length; index += QUEUE_BATCH) {
-        const chunk = ready.slice(index, index + QUEUE_BATCH);
-        const body = await postQueue(chunk.map(toRequest));
-        for (const result of body.results) {
-          if (result.ok || (result.error && PERMANENT.has(result.error))) await removeQueue(result.id);
-          if (!result.ok) failed = true;
+      } else if (!online) {
+        setPhase("pending");
+      } else {
+        setPhase("pending");
+        let failed = oversized.length > 0;
+        for (let index = 0; index < ready.length; index += QUEUE_BATCH) {
+          const chunk = ready.slice(index, index + QUEUE_BATCH);
+          const body = await postQueue(chunk.map(toRequest));
+          for (const result of body.results) {
+            if (result.ok || (result.error && DROPPED_SYNC_ERRORS.has(result.error))) await removeQueue(result.id);
+            if (!result.ok) failed = true;
+          }
         }
+        const left = visibleToCompany(await readQueue(), organizationId, userId);
+        setCount(left.length);
+        setPhase(failed ? "failed" : left.length === 0 ? "synced" : "pending");
       }
-      const left = visibleToCompany(await readQueue(), organizationId, userId);
-      setCount(left.length);
-      setPhase(failed ? "failed" : "synced");
+      } while (again.current);
     } catch {
       setPhase("failed");
     } finally {
@@ -100,7 +97,7 @@ export function FieldOutbox({
   return (
     <div className="mb-4" role="status">
       <p className={phase === "failed" ? "alert" : "note"}>{text}</p>
-      {phase === "failed" ? (
+      {phase === "failed" && count > 0 ? (
         <button className="btn mt-2 min-h-14 w-full text-base" type="button" onClick={() => void flush()}>
           {retryLabel}
         </button>
