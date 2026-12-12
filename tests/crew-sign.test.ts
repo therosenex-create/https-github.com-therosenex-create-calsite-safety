@@ -312,6 +312,9 @@ describe("crew sign", () => {
       expect(spanish.length).toBeGreaterThan(3);
       expect(spanish).not.toBe(english);
     }
+    expect(t("en", "kiosk.signingOnly")).toMatch(/not a safety passport/i);
+    expect(t("es", "kiosk.signingOnly")).toMatch(/no es un pasaporte de seguridad/i);
+    expect(t("en", "kiosk.fieldEntrance")).toMatch(/signing/i);
     expect(tailgateAttestation("en", "2026-11-24")).toBe("I attended this meeting on 2026-11-24 and understood the topics.");
     expect(tailgateAttestation("es", "2026-11-24")).not.toBe(tailgateAttestation("en", "2026-11-24"));
     const png = Buffer.from(PNG.split(",")[1] ?? "", "base64");
