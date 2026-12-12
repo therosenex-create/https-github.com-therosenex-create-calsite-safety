@@ -24,6 +24,15 @@ export function bindTenant(actor: { organizationId: string; userId: string }) {
   tenantStore.enterWith({ organizationId: actor.organizationId, userId: actor.userId });
 }
 
+/** A kiosk request presents a token before the company is known. The app role may read only that token's link and attempt rows. */
+export function withKioskToken<T>(tokenHash: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return base.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.kiosk_token', ${tokenHash}, true)`;
+    await tx.$executeRawUnsafe("SET LOCAL ROLE calsite_app");
+    return txStore.run(tx, () => fn(tx));
+  });
+}
+
 async function applyTenant(tx: Prisma.TransactionClient, tenant: TenantScope) {
   await tx.$executeRaw`SELECT set_config('app.organization_id', ${tenant.organizationId}, true)`;
   await tx.$executeRaw`SELECT set_config('app.user_id', ${tenant.userId}, true)`;

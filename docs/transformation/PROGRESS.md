@@ -4,23 +4,20 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 ## Completed and tested
 
-- **Phase 1 docs** — this pull request. Inventory, schema, security findings, roles, design tokens, phased plan, and pricing. No application behavior.
-- **PR 25** — cross-company account takeover blocked. Merged to `main` as `dc70cfb`. An invite for an email that already belongs to another company is refused (`shared_account`). Admin password set, admin reset links, and admin session revoke require every membership to be in the acting admin's company. Production health on 12 Dec 2026 reported commit `dc70cfb5403a`, `db: up`.
+- **Phase 1 docs** — merged in PR 24. Inventory, schema, security findings, roles, design tokens, phased plan, and pricing.
+- **PR 25** — cross-company account takeover blocked. Merged to `main` as `dc70cfb`. An invite for an email that already belongs to another company is refused (`shared_account`). Admin password set, admin reset links, and admin session revoke require every membership to be in the acting admin's company.
+- **PR 26** — database tenant isolation and an append-only audit log. Merged to `main` as `b69e02c`. Production health on 12 Dec 2026 reported commit `b69e02c29c27`, `db: up`. Signed-out app routes redirect to sign-in. Under `calsite_app`, the existing contractor admin's company reads 1 project, 0 incidents, 1 meeting, and 2 inspections. The browser sign-in was not repeated: the production password was not available, and it was not reset.
 
 ## In development
 
-This pull request: database tenant isolation and an append-only audit log.
+This pull request: kiosk and signature writes run as `calsite_app`.
 
-- Company service queries run as the `calsite_app` role with `app.organization_id` set for that transaction. Row-level security hides other companies' rows.
-- Another contractor cannot read a bid amount or note. Plan-holder names and the public count come from `plan_holder_names` and `plan_holder_count`. Tested in `tests/platform.test.ts`.
-- The table-owner role used by migrations, sign-in, throttles, and webhooks still bypasses row-level security. Production's `calsite_owner` has `BYPASSRLS`, so the role switch is what enforces isolation.
-- `audit_events` reject `UPDATE` and `DELETE`.
-- A summary of a contractor is allowed only after `assert_active_share` confirms an active ComplianceShare. The summary is still counts, not narratives.
+- A presented kiosk token can read only that active link, and can read or insert attempt rows for that token.
+- Signed-in signature and kiosk administration uses the company tenant, the same role as the rest of the company data.
 - Admin TOTP is not in this pull request.
 
 ## Outstanding issues
 
-- Kiosk and signature writes still use the table-owner connection. The kiosk token is the credential. Moving those writes onto `calsite_app` is remaining work.
 - Password reset, login throttles, and Stripe webhooks use the table-owner connection.
 - No admin MFA yet.
 - Organization access is still one company-wide summary share, not a per-category grant. The database now refuses an agency role from selecting contractor incidents directly.
@@ -33,7 +30,7 @@ This pull request: database tenant isolation and an append-only audit log.
 | Id | Severity | Status |
 | --- | --- | --- |
 | S1 Cross-company password | Critical | Fixed in PR 25. Tested in `tests/cross-company-account.test.ts`. |
-| S2 No database tenant isolation | High | Fixed in this pull request for company service queries. Tested in `tests/tenant-rls.test.ts`. Owner-role bypass remains for sign-in, kiosk, and webhooks. |
+| S2 No database tenant isolation | High | Fixed for company queries in PR 26, and for kiosk and signature writes in this pull request. Owner-role bypass remains for sign-in and webhooks. |
 | S3 No admin MFA | High | Open. |
 | S4 Audit events are mutable | Medium | Fixed in this pull request. Update and delete raise `audit_events are append-only`. |
 | S5 Plaintext file bytes, 8 MB cap | Medium | Open. Adapter planned. No new storage vendor. |
@@ -43,9 +40,15 @@ This pull request: database tenant isolation and an append-only audit log.
 
 ## Database changes
 
-Backup branch before this migration: `backup-2026-12-12-rls-audit`, id `br-fragrant-dust-bf7plb8m`, parent `br-proud-heart-bfif2lz1` (production `main`). No compute endpoint. Not deleted.
+Backup branch before the kiosk migration: `backup-2026-12-12-kiosk-app-role`, id `br-flat-leaf-bfm7eqkp`, parent `br-proud-heart-bfif2lz1` (production `main`). No compute endpoint. Not deleted.
 
-Migrations:
+Earlier backup for PR 26: `backup-2026-12-12-rls-audit`, id `br-fragrant-dust-bf7plb8m`. Not deleted.
+
+Migrations in this pull request:
+
+- `20261213070000_kiosk_token_rls`
+
+PR 26 migrations already on production:
 
 - `20261213060000_tenant_rls_audit_append_only`
 - `20261213061000_rls_published_solicitation_read`
@@ -60,7 +63,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-Local on this branch: 21 files, 139 tests passed. Lint and typecheck passed after renaming the tenant helper to `bindTenant`.
+Local on this branch: 21 files, 140 tests passed. Lint and typecheck passed. The new test shows another company cannot read a kiosk link, its signature events, or its attempt rows, while the presented token can.
 
 ## Remaining work
 

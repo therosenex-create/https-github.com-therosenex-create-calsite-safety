@@ -3,7 +3,7 @@ import { inflateSync } from "zlib";
 import { tmpdir } from "os";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
-import { prisma } from "../src/lib/db";
+import { bindTenant, prisma, tenantPrisma, withKioskToken } from "../src/lib/db";
 import { sha256 } from "../src/lib/fingerprint";
 import { t } from "../src/lib/i18n";
 import { verifyChain, type ChainEvent } from "../src/lib/sign/chain";
@@ -279,6 +279,29 @@ describe("crew sign", () => {
     const unchanged = await prisma.safetyMeeting.findUniqueOrThrow({ where: { id: first.id } });
     expect(unchanged.signRevision).toBe(1);
     expect(unchanged.signLockedAt).toBeTruthy();
+  });
+
+  it("hides another company's kiosk link, signatures, and attempt rows from the app role", async () => {
+    const alpha = await createCompany("Alpha Kiosk");
+    const beta = await createCompany("Beta Kiosk");
+    const project = await createProject(alpha, projectInput({ code: "KISO" }));
+    const foreman = await person(alpha, "Ada", "Crew");
+    await assignCrew(alpha, project.id, foreman.id);
+    await enrollSigner(alpha, enrollInput(foreman.id, "Ada Crew", "4444"), ctx);
+    const { token } = await rotateKiosk(alpha, project.id);
+    const tokenHash = sha256(token);
+
+    bindTenant(beta);
+    expect(await tenantPrisma.kioskLink.findMany({ where: { tokenHash } })).toEqual([]);
+    expect(await tenantPrisma.signatureEvent.findMany({ where: { organizationId: alpha.organizationId } })).toEqual([]);
+    expect(await tenantPrisma.kioskAttempt.count()).toBe(0);
+
+    const visible = await withKioskToken(tokenHash, (tx) => tx.kioskLink.findFirst({ where: { tokenHash, active: true } }));
+    expect(visible?.organizationId).toBe(alpha.organizationId);
+    await withKioskToken(tokenHash, (tx) => tx.kioskAttempt.create({ data: { tokenHash, ip: "203.0.113.9", success: true } }));
+    await expect(
+      withKioskToken(sha256("not-the-token"), (tx) => tx.kioskAttempt.create({ data: { tokenHash, ip: "203.0.113.9", success: false } })),
+    ).rejects.toThrow();
   });
 
   it("has English and Spanish copy for every kiosk screen", async () => {
