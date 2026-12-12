@@ -15,9 +15,9 @@ export default async function AuditPage() {
   });
   return (
     <div>
-      <p className="text-sm"><Link href="/app/settings">{t(locale, "nav.settings")}</Link></p>
-      <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.audit")}</h1>
-      <p className="mt-2 text-sm text-muted">Admins can read this log. They cannot edit past events in the app.</p>
+      <p className="text-sm"><Link href="/app/settings">{t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : "nav.settings")}</Link></p>
+      <h1 className="font-serif text-3xl text-navy">{t(locale, actor.orgKind === "AGENCY" ? "agency.audit" : "nav.audit")}</h1>
+      <p className="mt-2 text-sm text-muted">{t(locale, "audit.readOnly")}</p>
       <ul className="mt-4 space-y-2 text-sm">
         {events.map((event) => (
           <li key={event.id} className="card">

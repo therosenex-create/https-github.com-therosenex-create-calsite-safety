@@ -20,7 +20,7 @@ export default async function SettingsPage() {
   const admin = actor.role === "ADMIN";
   return (
     <div className="space-y-6">
-      <PageHeader title={t(locale, "nav.settings")} />
+      <PageHeader title={t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : "nav.settings")} />
       {actor.role !== "WORKER" ? (
       <p className="text-sm">
         <Link className="underline" href="/app/audit">{t(locale, "nav.audit")}</Link>

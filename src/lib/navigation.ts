@@ -41,14 +41,15 @@ const contractorMore = [
 
 const agencyPrimary = [
   ["/app", "agency.dashboard"],
-  ["/app/solicitations", "nav.solicitations"],
   ["/app/contractors", "nav.contractors"],
-  ["/app/audit", "nav.audit"],
+  ["/app/audit", "agency.audit"],
+  ["/app/settings", "agency.settings"],
 ] as const satisfies readonly NavItem[];
+
+const agencyLegacy = [["/app/solicitations", "nav.solicitations"]] as const satisfies readonly NavItem[];
 
 const agencyMore = [
   ["/app/billing", "nav.billing"],
-  ["/app/settings", "nav.settings"],
   ["/app/guidance", "nav.guidance"],
 ] as const satisfies readonly NavItem[];
 
@@ -69,8 +70,8 @@ export function navFor(
   role: "ADMIN" | "SAFETY_MANAGER" | "WORKER" = "ADMIN",
 ): { primary: readonly NavItem[]; more: readonly NavItem[] } {
   if (kind === "AGENCY") {
-    const primary = agencyPrimary.filter(([href]) => legacyEnabled || !isLegacyNonSafetyPath(href));
-    return { primary, more: agencyMore };
+    const more = legacyEnabled ? [...agencyLegacy, ...agencyMore] : agencyMore;
+    return { primary: agencyPrimary, more };
   }
   if (role === "WORKER") return { primary: fieldPrimary, more: fieldMore };
   const more = contractorMore.filter(([href]) => href !== MEETINGS_HREF && (legacyEnabled || !isLegacyNonSafetyPath(href)));

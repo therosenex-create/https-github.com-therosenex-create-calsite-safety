@@ -26,16 +26,15 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 - **PR 37** — field photo resize and a signed-in project code. Merged to `main` as `2057c1e`. A photo is resized on the phone to 1600 pixels and saved as JPEG at quality 0.7. `/go/{project}` asks a signed-out person to sign in. Not live until a production publish runs.
 
+- **PR 34** — offline field queue. Checklist answers, an incident draft, and attendance wait on the phone for that company only, then send once. Photos are not queued. App pages are still not cached.
+
 ## In development
 
-This pull request: offline field queue.
+This pull request: organization navigation.
 
-- Checklist answers, an incident draft, and tailgate attendance can be saved on the phone and sent when the network returns.
-- The phone shows only the signed-in person's company. Another company's draft stays stored and is not displayed.
-- Sending the same client id again does not create a second record. Attendance time is the server time.
-- Photos are not queued. The service worker still does not cache `/app` HTML.
-- A browser test signs up, saves an incident while offline, reconnects, and finds that one incident. It runs on iPhone SE, iPhone 14, iPhone 15, Pixel 7, iPad, and desktop, in Chromium. These are not physical devices.
-- Deploy previews build. Netlify requires a team sign-in for non-production deploys, so this machine receives 401 before the app. The browser test runs in CI against the local server.
+- An organization sees Organization dashboard, Contractors, Audit history, and Organization settings.
+- Solicitation admin stays behind the legacy switch.
+- An organization still cannot open a contractor project or download a contractor file.
 
 ## Publishing one batch at a time
 
@@ -75,7 +74,9 @@ Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqw
 
 Backup branch before the field-sync migration: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
 
-Migration in this pull request:
+No database change in this pull request.
+
+The field-sync migration is in the parent pull request:
 
 - `20261213110000_field_sync` — `field_sync_receipts`, company-scoped, so a replay does not write a second record.
 
@@ -100,7 +101,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The field-sync test checks one replay, server time for attendance, and a second company that cannot read or reuse the first company's receipt. The queue filter hides the other company's text.
+The organization menu test checks the four items and that solicitations appear only when the legacy switch is on. The tenant test checks that an organization cannot open the contractor's project or file.
 
 ## Remaining work
 
