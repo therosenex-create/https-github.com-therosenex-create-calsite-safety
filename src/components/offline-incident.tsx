@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
+import { PAYLOAD_LIMIT, postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
 
 export function OfflineIncident({
   organizationId,
@@ -69,6 +69,10 @@ export function OfflineIncident({
         } catch {
           // Keep the draft on the phone.
         }
+      }
+      if (JSON.stringify(item.payload).length > PAYLOAD_LIMIT) {
+        setMessage(failedLabel);
+        return;
       }
       await remember(item);
       setMessage(queuedLabel);

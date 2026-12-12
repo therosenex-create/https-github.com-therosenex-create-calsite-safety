@@ -47,6 +47,8 @@ describe("field sync queue", () => {
     expect(shouldKeepDraft("generic")).toBe(true);
     expect(shouldKeepDraft(undefined)).toBe(true);
     expect(shouldKeepDraft("invalid")).toBe(false);
+    expect(shouldKeepDraft("too_big")).toBe(false);
+    expect(shouldKeepDraft("too_small")).toBe(false);
     expect(shouldKeepDraft("not_found")).toBe(false);
   });
 

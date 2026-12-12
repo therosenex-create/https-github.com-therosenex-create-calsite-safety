@@ -14,21 +14,16 @@ export const QUEUE_EVENT = "calsite-queue";
 export const QUEUE_BATCH = 20;
 export const PAYLOAD_LIMIT = 20_000;
 
-/** The server will reject these the same way on every retry. A lapsed plan is not in this set: it can become writable again. */
-export const DROPPED_SYNC_ERRORS = new Set([
-  "not_found",
-  "forbidden",
-  "invalid",
-  "evidence_required",
-  "open_actions",
-  "open_findings",
-  "file_type",
-  "photo_type",
-  "file_too_large",
-]);
+/** These can succeed on a later try. Any other server code is a lasting rejection of this payload. */
+const RETRYABLE_SYNC_ERRORS = new Set(["generic", "subscription_inactive"]);
 
 export function shouldKeepDraft(error: string | undefined) {
-  return error === undefined || !DROPPED_SYNC_ERRORS.has(error);
+  if (error === undefined) return true;
+  return RETRYABLE_SYNC_ERRORS.has(error);
+}
+
+export function isLastingSyncError(error: string | undefined) {
+  return error !== undefined && !shouldKeepDraft(error);
 }
 
 export function notifyQueue() {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  DROPPED_SYNC_ERRORS,
+  isLastingSyncError,
   PAYLOAD_LIMIT,
   QUEUE_BATCH,
   QUEUE_EVENT,
@@ -62,7 +62,7 @@ export function FieldOutbox({
           const chunk = ready.slice(index, index + QUEUE_BATCH);
           const body = await postQueue(chunk.map(toRequest));
           for (const result of body.results) {
-            if (result.ok || (result.error && DROPPED_SYNC_ERRORS.has(result.error))) await removeQueue(result.id);
+            if (result.ok || isLastingSyncError(result.error)) await removeQueue(result.id);
             if (!result.ok) failed = true;
           }
         }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
+import { PAYLOAD_LIMIT, postQueue, remember, shouldKeepDraft } from "@/lib/offline-queue";
 
 type Prompt = { key: string; label: string; result: string; note: string };
 type Option = { value: string; label: string };
@@ -61,7 +61,6 @@ export function OfflineChecklist({
           const result = body.results[0];
           if (result?.ok) {
             setMessage(sentLabel);
-            form.reset();
             return;
           }
           if (!shouldKeepDraft(result?.error)) {
@@ -72,9 +71,12 @@ export function OfflineChecklist({
           // The network dropped. Keep the answers on this phone.
         }
       }
+      if (JSON.stringify(item.payload).length > PAYLOAD_LIMIT) {
+        setMessage(failedLabel);
+        return;
+      }
       await remember(item);
       setMessage(queuedLabel);
-      form.reset();
     } finally {
       lock.current = false;
       setBusy(false);
