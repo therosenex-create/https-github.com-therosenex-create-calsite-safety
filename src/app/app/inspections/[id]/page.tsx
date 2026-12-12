@@ -61,6 +61,7 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
               saveLabel={t(locale, "actions.save")}
               sentLabel={t(locale, "offline.sent")}
               queuedLabel={t(locale, "offline.queued")}
+              failedLabel={t(locale, "offline.failed")}
               noteLabel={t(locale, "fields.note")}
               options={["UNANSWERED", "YES", "NO", "NA"].map((value) => ({ value, label: t(locale, `enum.check.${value}`) }))}
               prompts={prompts.map((prompt) => ({

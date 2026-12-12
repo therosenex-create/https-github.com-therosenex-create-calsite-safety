@@ -7,7 +7,36 @@ export type FieldQueueItem = {
   userId: string;
   kind: FieldQueueKind;
   payload: Record<string, unknown>;
+  savedAt?: number;
 };
+
+export const QUEUE_EVENT = "calsite-queue";
+export const QUEUE_BATCH = 20;
+export const PAYLOAD_LIMIT = 20_000;
+
+export function notifyQueue() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(QUEUE_EVENT));
+}
+
+export function queueOrder(items: FieldQueueItem[]) {
+  return [...items].sort((a, b) => (a.savedAt ?? 0) - (b.savedAt ?? 0));
+}
+
+/** An older checklist for the same inspection must not overwrite a later one. */
+export function keepLatestChecklists(items: FieldQueueItem[]) {
+  const ordered = queueOrder(items);
+  const newest = new Map<string, string>();
+  for (const item of ordered) {
+    if (item.kind === "checklist") newest.set(String(item.payload.inspectionId ?? ""), item.id);
+  }
+  const drop: string[] = [];
+  const keep: FieldQueueItem[] = [];
+  for (const item of ordered) {
+    if (item.kind === "checklist" && newest.get(String(item.payload.inspectionId ?? "")) !== item.id) drop.push(item.id);
+    else keep.push(item);
+  }
+  return { keep, drop };
+}
 
 /** Rows for another company or another person stay on the phone and are not shown. */
 export function visibleToCompany(items: FieldQueueItem[], organizationId: string, userId: string) {
@@ -37,6 +66,11 @@ export async function readQueue(): Promise<FieldQueueItem[]> {
     request.onsuccess = () => resolve((request.result ?? []) as FieldQueueItem[]);
     request.onerror = () => reject(request.error);
   });
+}
+
+export async function remember(item: FieldQueueItem) {
+  await putQueue({ ...item, savedAt: item.savedAt ?? Date.now() });
+  notifyQueue();
 }
 
 export async function putQueue(item: FieldQueueItem) {

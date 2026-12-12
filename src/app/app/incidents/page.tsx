@@ -61,6 +61,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
             saveLabel={t(locale, "offline.saveIncident")}
             sentLabel={t(locale, "offline.sent")}
             queuedLabel={t(locale, "offline.queued")}
+            failedLabel={t(locale, "offline.failed")}
             descriptionLabel={t(locale, "fields.description")}
             whenLabel={t(locale, "fields.occurredAt")}
           />

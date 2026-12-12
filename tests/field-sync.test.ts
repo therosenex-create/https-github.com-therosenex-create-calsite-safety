@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
-import { visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
+import { keepLatestChecklists, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
 import { syncFieldBatch } from "../src/lib/services/field-sync";
 import { createEmployee, createInspection, createMeeting, createProject, getInspection } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
@@ -18,6 +18,28 @@ describe("field sync queue", () => {
     const visible = visibleToCompany(items, "alpha", "ada");
     expect(visible).toHaveLength(1);
     expect(JSON.stringify(visible)).not.toContain("BETA-SECRET");
+  });
+
+  it("keeps the later checklist when two saves of the same inspection are waiting", () => {
+    const older: FieldQueueItem = {
+      id: sampleId,
+      organizationId: "alpha",
+      userId: "ada",
+      kind: "checklist",
+      savedAt: 1,
+      payload: { inspectionId: "insp", answers: [{ key: "debris", result: "NO" }] },
+    };
+    const newer: FieldQueueItem = {
+      id: otherId,
+      organizationId: "alpha",
+      userId: "ada",
+      kind: "checklist",
+      savedAt: 2,
+      payload: { inspectionId: "insp", answers: [{ key: "debris", result: "YES" }] },
+    };
+    const { keep, drop } = keepLatestChecklists([newer, older]);
+    expect(drop).toEqual([sampleId]);
+    expect(keep.map((item) => item.id)).toEqual([otherId]);
   });
 
   it("applies a checklist, an incident, and attendance once, and hides them from another company", async () => {

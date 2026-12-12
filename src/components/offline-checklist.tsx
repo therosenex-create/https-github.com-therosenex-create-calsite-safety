@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { postQueue, putQueue } from "@/lib/offline-queue";
+import { useRef, useState } from "react";
+import { postQueue, remember } from "@/lib/offline-queue";
 
 type Prompt = { key: string; label: string; result: string; note: string };
 type Option = { value: string; label: string };
@@ -15,6 +15,7 @@ export function OfflineChecklist({
   saveLabel,
   sentLabel,
   queuedLabel,
+  failedLabel,
   noteLabel,
 }: {
   inspectionId: string;
@@ -25,11 +26,18 @@ export function OfflineChecklist({
   saveLabel: string;
   sentLabel: string;
   queuedLabel: string;
+  failedLabel: string;
   noteLabel: string;
 }) {
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
 
   async function onSubmit(formData: FormData) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
     const answers = prompts.map((prompt) => ({
       key: prompt.key,
       result: String(formData.get(`result_${prompt.key}`) ?? "UNANSWERED"),
@@ -40,6 +48,7 @@ export function OfflineChecklist({
       organizationId,
       userId,
       kind: "checklist" as const,
+      savedAt: Date.now(),
       payload: { inspectionId, answers },
     };
     const online = typeof navigator === "undefined" || navigator.onLine;
@@ -51,12 +60,18 @@ export function OfflineChecklist({
           setMessage(sentLabel);
           return;
         }
+        setMessage(failedLabel);
+        return;
       } catch {
         // The network dropped. Keep the answers on this phone.
       }
     }
-    await putQueue(item);
+    await remember(item);
     setMessage(queuedLabel);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -75,7 +90,7 @@ export function OfflineChecklist({
         </fieldset>
       ))}
       {message ? <p className="note" role="status">{message}</p> : null}
-      <button className="btn w-full min-h-14 text-base" type="submit">
+      <button className="btn w-full min-h-14 text-base" type="submit" disabled={busy}>
         {saveLabel}
       </button>
     </form>

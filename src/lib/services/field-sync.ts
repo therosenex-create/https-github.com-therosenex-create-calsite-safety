@@ -65,32 +65,34 @@ async function applyItem(actor: Actor, item: Incoming) {
 async function syncOne(actor: Actor, item: Incoming): Promise<SyncResult> {
   bindTenant(actor);
   try {
-    await prisma.fieldSyncReceipt.create({
-      data: {
-        id: item.id,
-        organizationId: actor.organizationId,
-        userId: actor.userId,
-        kind: item.kind,
-        resultId: null,
-      },
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.fieldSyncReceipt.findFirst({ where: { id: item.id } });
+      if (existing?.organizationId && existing.organizationId !== actor.organizationId) throw new AppError("not_found");
+      if (existing?.resultId) {
+        return { id: item.id, ok: true, resultId: existing.resultId, replayed: true };
+      }
+      if (existing) await tx.fieldSyncReceipt.delete({ where: { id: item.id } });
+      await tx.fieldSyncReceipt.create({
+        data: {
+          id: item.id,
+          organizationId: actor.organizationId,
+          userId: actor.userId,
+          kind: item.kind,
+          resultId: null,
+        },
+      });
+      const resultId = await applyItem(actor, item);
+      await tx.fieldSyncReceipt.update({ where: { id: item.id }, data: { resultId } });
+      return { id: item.id, ok: true, resultId, replayed: false };
     });
   } catch (error) {
     if (!isUnique(error)) throw error;
+    bindTenant(actor);
     const existing = await prisma.fieldSyncReceipt.findFirst({
       where: { id: item.id, organizationId: actor.organizationId },
     });
-    if (!existing) throw new AppError("not_found");
-    return { id: item.id, ok: true, resultId: existing.resultId, replayed: true };
-  }
-  try {
-    const resultId = await applyItem(actor, item);
-    bindTenant(actor);
-    await prisma.fieldSyncReceipt.update({ where: { id: item.id }, data: { resultId } });
-    return { id: item.id, ok: true, resultId, replayed: false };
-  } catch (error) {
-    bindTenant(actor);
-    await prisma.fieldSyncReceipt.delete({ where: { id: item.id } }).catch(() => undefined);
-    throw error;
+    if (existing?.resultId) return { id: item.id, ok: true, resultId: existing.resultId, replayed: true };
+    throw new AppError("not_found");
   }
 }
 

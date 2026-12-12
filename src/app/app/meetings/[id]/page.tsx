@@ -105,6 +105,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
           label={t(locale, "offline.saveAttendance")}
           sentLabel={t(locale, "offline.sent")}
           queuedLabel={t(locale, "offline.queued")}
+          failedLabel={t(locale, "offline.failed")}
         />
         {canWrite ? (
           <div className="mt-4">

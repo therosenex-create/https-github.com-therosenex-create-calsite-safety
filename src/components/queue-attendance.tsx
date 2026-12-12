@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { postQueue, putQueue } from "@/lib/offline-queue";
+import { useRef, useState } from "react";
+import { postQueue, remember } from "@/lib/offline-queue";
 
 export function QueueAttendance({
   meetingId,
@@ -10,6 +10,7 @@ export function QueueAttendance({
   label,
   sentLabel,
   queuedLabel,
+  failedLabel,
 }: {
   meetingId: string;
   organizationId: string;
@@ -17,15 +18,23 @@ export function QueueAttendance({
   label: string;
   sentLabel: string;
   queuedLabel: string;
+  failedLabel: string;
 }) {
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
 
   async function save() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
     const item = {
       id: crypto.randomUUID(),
       organizationId,
       userId,
       kind: "attendance" as const,
+      savedAt: Date.now(),
       payload: { meetingId },
     };
     const online = typeof navigator === "undefined" || navigator.onLine;
@@ -36,17 +45,23 @@ export function QueueAttendance({
           setMessage(sentLabel);
           return;
         }
+        setMessage(failedLabel);
+        return;
       } catch {
         // Fall through and keep it on the phone.
       }
     }
-    await putQueue(item);
+    await remember(item);
     setMessage(queuedLabel);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
 
   return (
     <div className="mt-3">
-      <button className="btn-secondary min-h-12" type="button" onClick={() => void save()}>
+      <button className="btn-secondary min-h-12" type="button" disabled={busy} onClick={() => void save()}>
         {label}
       </button>
       {message ? <p className="note mt-2" role="status">{message}</p> : null}

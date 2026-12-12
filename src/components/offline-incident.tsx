@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { postQueue, putQueue } from "@/lib/offline-queue";
+import { useRef, useState } from "react";
+import { postQueue, remember } from "@/lib/offline-queue";
 
 export function OfflineIncident({
   organizationId,
@@ -9,6 +9,7 @@ export function OfflineIncident({
   saveLabel,
   sentLabel,
   queuedLabel,
+  failedLabel,
   descriptionLabel,
   whenLabel,
 }: {
@@ -17,17 +18,25 @@ export function OfflineIncident({
   saveLabel: string;
   sentLabel: string;
   queuedLabel: string;
+  failedLabel: string;
   descriptionLabel: string;
   whenLabel: string;
 }) {
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
 
   async function onSubmit(formData: FormData) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
     const item = {
       id: crypto.randomUUID(),
       organizationId,
       userId,
       kind: "incident" as const,
+      savedAt: Date.now(),
       payload: {
         projectId: "",
         type: "NEAR_MISS",
@@ -48,12 +57,18 @@ export function OfflineIncident({
           setMessage(sentLabel);
           return;
         }
+        setMessage(failedLabel);
+        return;
       } catch {
         // Keep the draft on the phone.
       }
     }
-    await putQueue(item);
+    await remember(item);
     setMessage(queuedLabel);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -67,7 +82,7 @@ export function OfflineIncident({
         <textarea className="input min-h-24 w-full" name="description" required minLength={2} />
       </label>
       {message ? <p className="note" role="status">{message}</p> : null}
-      <button className="btn w-full min-h-14" type="submit">
+      <button className="btn w-full min-h-14" type="submit" disabled={busy}>
         {saveLabel}
       </button>
     </form>
