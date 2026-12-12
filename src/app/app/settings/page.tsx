@@ -18,10 +18,14 @@ export default async function SettingsPage() {
     accountDeletionState(actor.userId),
   ]);
   const admin = actor.role === "ADMIN";
+  const companyView = actor.role === "ADMIN" || actor.role === "SAFETY_MANAGER";
+  const roleChoices = actor.orgKind === "AGENCY"
+    ? (["ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"] as const)
+    : (["ADMIN", "SAFETY_MANAGER", "WORKER"] as const);
   return (
     <div className="space-y-6">
       <PageHeader title={t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : "nav.settings")} />
-      {actor.role !== "WORKER" ? (
+      {companyView ? (
       <p className="text-sm">
         <Link className="underline" href="/app/audit">{t(locale, "nav.audit")}</Link>
         {legacyNonSafetyFeaturesEnabled() ? (
@@ -68,7 +72,7 @@ export default async function SettingsPage() {
           </div>
         </div>
       </section>
-      {actor.role !== "WORKER" ? (
+      {companyView ? (
       <>
       {actor.orgKind === "CONTRACTOR" ? (
         <section className="card">
@@ -136,7 +140,7 @@ export default async function SettingsPage() {
               {admin ? (
                 <form action={roleAction.bind(null, member.id)} className="flex gap-2">
                   <select className="input mt-0" name="role" defaultValue={member.role}>
-                    <EnumOptions locale={locale} group="MembershipRole" values={["ADMIN", "SAFETY_MANAGER", "WORKER"]} />
+                    <EnumOptions locale={locale} group="MembershipRole" values={roleChoices} />
                   </select>
                   <button className="btn-secondary" type="submit">{t(locale, "actions.save")}</button>
                 </form>
@@ -159,8 +163,8 @@ export default async function SettingsPage() {
               <TextField label={t(locale, "fields.name")} name="name" required />
               <TextField label={t(locale, "fields.email")} name="email" type="email" required />
               <TextField label={t(locale, "fields.password")} name="password" type="password" required hint={t(locale, "hints.password")} />
-              <SelectField label={t(locale, "fields.role")} name="role" defaultValue="WORKER">
-                <EnumOptions locale={locale} group="MembershipRole" values={["ADMIN", "SAFETY_MANAGER", "WORKER"]} />
+              <SelectField label={t(locale, "fields.role")} name="role" defaultValue={actor.orgKind === "AGENCY" ? "ORG_REVIEWER" : "WORKER"}>
+                <EnumOptions locale={locale} group="MembershipRole" values={roleChoices} />
               </SelectField>
             </ActionForm>
           </div>

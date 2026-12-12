@@ -28,13 +28,15 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 - **PR 34** — offline field queue. Checklist answers, an incident draft, and attendance wait on the phone for that company only, then send once. Photos are not queued. App pages are still not cached.
 
+- **PR 35** — organization navigation. Dashboard, Contractors, Audit history, and Organization settings. Solicitations stay behind the legacy switch.
+
 ## In development
 
-This pull request: organization navigation.
+This pull request: organization reviewer.
 
-- An organization sees Organization dashboard, Contractors, Audit history, and Organization settings.
-- Solicitation admin stays behind the legacy switch.
-- An organization still cannot open a contractor project or download a contractor file.
+- A new membership role, `ORG_REVIEWER`, can open the shared view.
+- A reviewer cannot invite, cannot open billing, and cannot request a grant.
+- A reviewer does not see audit history. A contractor cannot be given this role, and an organization cannot be given a worker role.
 
 ## Publishing one batch at a time
 
@@ -74,7 +76,11 @@ Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqw
 
 Backup branch before the field-sync migration: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
 
-No database change in this pull request.
+Backup branch before the reviewer migration: `backup-2026-12-12-org-reviewer`, id `br-flat-resonance-bf7n1vj8`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+
+Migration in this pull request:
+
+- `20261213120000_org_reviewer` — adds enum value `ORG_REVIEWER`. Existing memberships are unchanged.
 
 The field-sync migration is in the parent pull request:
 
@@ -101,7 +107,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The organization menu test checks the four items and that solicitations appear only when the legacy switch is on. The tenant test checks that an organization cannot open the contractor's project or file.
+The reviewer test checks monitoring access, a refused invite, a refused grant request, and a refused billing permission.
 
 ## Remaining work
 

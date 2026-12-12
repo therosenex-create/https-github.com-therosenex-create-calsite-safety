@@ -67,11 +67,12 @@ const MEETINGS_HREF = "/app/meetings";
 export function navFor(
   kind: "AGENCY" | "CONTRACTOR",
   legacyEnabled: boolean,
-  role: "ADMIN" | "SAFETY_MANAGER" | "WORKER" = "ADMIN",
+  role: "ADMIN" | "SAFETY_MANAGER" | "WORKER" | "ORG_REVIEWER" = "ADMIN",
 ): { primary: readonly NavItem[]; more: readonly NavItem[] } {
   if (kind === "AGENCY") {
+    const primary = role === "ORG_REVIEWER" ? agencyPrimary.filter(([href]) => href !== "/app/audit") : agencyPrimary;
     const more = legacyEnabled ? [...agencyLegacy, ...agencyMore] : agencyMore;
-    return { primary: agencyPrimary, more };
+    return { primary, more };
   }
   if (role === "WORKER") return { primary: fieldPrimary, more: fieldMore };
   const more = contractorMore.filter(([href]) => href !== MEETINGS_HREF && (legacyEnabled || !isLegacyNonSafetyPath(href)));

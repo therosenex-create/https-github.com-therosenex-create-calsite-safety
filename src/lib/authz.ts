@@ -31,7 +31,7 @@ const matrix: Record<Permission, MembershipRole[]> = {
   respond_solicitations: ["ADMIN", "SAFETY_MANAGER"],
   manage_sharing: ["ADMIN"],
   manage_solicitations: ["ADMIN", "SAFETY_MANAGER"],
-  view_monitoring: ["ADMIN", "SAFETY_MANAGER", "WORKER"],
+  view_monitoring: ["ADMIN", "SAFETY_MANAGER", "WORKER", "ORG_REVIEWER"],
 };
 
 /** Permissions that only make sense on one side of the platform. Deny by default on the other side. */

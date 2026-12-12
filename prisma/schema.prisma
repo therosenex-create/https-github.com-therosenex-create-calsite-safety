@@ -15,6 +15,7 @@ enum MembershipRole {
   ADMIN
   SAFETY_MANAGER
   WORKER
+  ORG_REVIEWER
 }
 
 enum ProjectStatus {
