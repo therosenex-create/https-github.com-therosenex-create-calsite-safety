@@ -188,7 +188,18 @@ export async function syncStripeSubscription(subscription: Stripe.Subscription, 
   // recorded as canceled is not marked live again. closedAt is not cleared.
   if (row.organization.closedAt) {
     const sameSubscription = row.stripeSubscriptionId === subscription.id;
-    if (!sameSubscription || (row.status === "CANCELED" && !ENDED_IN_STRIPE.has(subscription.status))) {
+    if (!sameSubscription) {
+      // Do not adopt it. A second live subscription still needs the same
+      // operator alert as an open workspace, or it can keep renewing unnoticed.
+      const incomingIsLive = ["active", "trialing", "past_due"].includes(subscription.status);
+      if (incomingIsLive) {
+        logServerEvent("billing_duplicate_live_subscription", { organizationId: row.organizationId });
+        return "duplicate_live_subscription";
+      }
+      logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
+      return "workspace_closed";
+    }
+    if (row.status === "CANCELED" && !ENDED_IN_STRIPE.has(subscription.status)) {
       logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
       return "workspace_closed";
     }

@@ -367,7 +367,7 @@ describe("webhooks", () => {
       eventOf("evt_other_live", "customer.subscription.updated", subscriptionObject("sub_new", "cus_closed_unpaid", "active", "price_pro_month")),
       fakeGateway().gateway,
     );
-    expect(outcome).toBe("workspace_closed");
+    expect(outcome).toBe("duplicate_live_subscription");
     const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
     expect(sub).toMatchObject({ status: "UNPAID", stripeSubscriptionId: "sub_old", cancelAtPeriodEnd: true });
   });
