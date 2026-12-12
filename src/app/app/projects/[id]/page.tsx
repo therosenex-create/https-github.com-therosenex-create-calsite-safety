@@ -172,7 +172,8 @@ export default async function ProjectDetail({
       </section>
       {canWrite ? (
         <section className="card">
-          <h2 className="font-serif text-2xl">{t(locale, "kiosk.openLink")}</h2>
+          <h2 className="font-serif text-2xl">{t(locale, "kiosk.fieldEntrance")}</h2>
+          <p className="mt-2 text-sm">{t(locale, "kiosk.signingOnly")}</p>
           <p className="mt-2 text-sm">{t(locale, "sign.intro")}</p>
           <p className="note mt-3">{t(locale, "kiosk.paperOption")}</p>
           {issued && query.kiosk ? (

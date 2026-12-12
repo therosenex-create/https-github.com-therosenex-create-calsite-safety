@@ -516,6 +516,8 @@ const rows = [
   ["kiosk.rotate", "Rotate kiosk link", "Rotar enlace del quiosco"],
   ["kiosk.disable", "Disable kiosk link", "Desactivar enlace del quiosco"],
   ["kiosk.openLink", "Open kiosk", "Abrir quiosco"],
+  ["kiosk.fieldEntrance", "Field entrance for signing", "Entrada de campo para firmar"],
+  ["kiosk.signingOnly", "This code is for signing today's tailgate on this project. It is not a read-only view of the job, and it is not a safety passport.", "Este código es para firmar la charla de hoy en este proyecto. No es una vista de solo lectura del trabajo, y no es un pasaporte de seguridad."],
   ["kiosk.projectCode", "Project code", "Código del proyecto"],
   ["fields.workerType", "Worker type", "Tipo de trabajador"],
   ["fields.companyNameWorker", "Company, if not on W-2 payroll", "Empresa, si no está en nómina W-2"],

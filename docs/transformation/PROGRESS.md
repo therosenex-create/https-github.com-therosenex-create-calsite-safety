@@ -14,7 +14,15 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 29** — revocable category share grants. Merged to `main` as `b2a5fc7`. Production health on 12 Dec 2026 reported commit `b2a5fc717485`, `db: up`. Accepting a share starts with summary counts. Incident rows and narratives stay hidden until those categories are granted.
 
-- **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. At 22:43 UTC on 12 Dec 2026, production health still reported `b2a5fc717485` and `db: up`. The Netlify check suite was created at merge time and never updated, which is the same GitHub record the previous successful publish left behind. No migration was in progress on the production database. This pull request is the next production build, so publishing it also publishes the field navigation.
+- **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. Production deploy `6b1dcb9de6dbbe4ba240e21a` was created for it and skipped. It is not live.
+
+- **PR 31** — inspection checklists and photos. Merged to `main` as `4e6fd76`. A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection. Photos over 8 MB are refused. Another company cannot download the file. GitHub CI on `4e6fd76` passed. Production deploy `6b1dd36496e673393b2743ac` was skipped. Health still reports `b2a5fc717485` and `db: up`.
+
+Production publishing is not a GitHub Actions step. Netlify's Git integration creates the production deploy, and the Free plan charges 15 credits for each one (300 credits a month, hard limit). Deploy previews cost nothing and are still building. After the 22:11 UTC publish of `b2a5fc7` (deploy `6b1dc62c0f957b741e627a91`), further production deploys were skipped with "Skipped due to account credit usage exceeded": `79620ec` (`6b1dcb9de6dbbe4ba240e21a`), `4e6fd76` (`6b1dd36496e673393b2743ac`), an upload of that commit (`6b1dd82be7c5ae7a67b49c43` and `6b1ddab2a3252421016fb61f`), and `040fc1f` (`6b1ddae654f7e62dbb045ca4`). A skipped deploy does not replace the live site. GitHub's Netlify check stays queued because no completed status is posted. No paid plan was added. Health still reports `b2a5fc717485` and `db: up`.
+
+The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still serves the 8 Dec 2026 copy (`40e6f172`, deploy `6b17c307efa6db6b1be1b716`). It is not deleted. Builds skip when `SITE_NAME` is that site. Its production deploy of `040fc1f` was also skipped for credits before that skip script ran.
+
+- **PR 32** — kiosk signing copy, and the duplicate-site build skip. Merged to `main` as `040fc1f`. The project page and the printed poster say the code is for signing today's tailgate, not a read-only job view or a safety passport. Not live, for the same credit skip.
 
 ## In development
 
@@ -24,11 +32,6 @@ This pull request: field photo resize and a signed-in project code.
 - If the phone is offline, the photo stays on the screen with a retry. It is not stored in a queue.
 - `/go/{project}` asks a signed-out person to sign in. A signed-in person from another company gets not found.
 - Worker-facing screens used by this change have English and Spanish, and a test fails when a key is missing.
-
-- The checklist on an inspection is full width, with large controls, in English and Spanish.
-- A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection, stored through the existing database adapter. Object storage stays off until its variables are set.
-- A photo over 8 MB is refused and is not saved. Another company cannot download it.
-- Workers still cannot create general company documents.
 
 ## Outstanding issues
 
@@ -58,7 +61,9 @@ Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants
 
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
-Migrations in this pull request:
+No database change in this pull request.
+
+The inspection-photo migration is in the parent pull request:
 
 - `20261213100000_inspection_photos` — nullable `safety_documents.inspection_id`. Existing documents are unchanged.
 
@@ -77,7 +82,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-Local on this branch: 23 files, 144 tests passed. Lint, typecheck, and `prisma migrate diff` passed. The new test covers a worker checklist save, an 8 MB refusal, a non-image refusal, and a second company that cannot download the file.
+The kiosk copy test checks the English and Spanish signing-only wording. The existing crew-sign test still checks that rotating the link rejects the old token.
 
 ## Remaining work
 
