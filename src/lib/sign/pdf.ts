@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
+import { PRODUCT_NAME } from "../brand";
 import { methodLabel, pacificStamp, utcStamp } from "./format";
 
 export type PdfSignature = {
@@ -169,7 +170,7 @@ export async function buildPosterPdf(input: { projectName: string; projectCode: 
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const page = doc.addPage([612, 792]);
   const qr = await doc.embedPng(input.qrPng);
-  page.drawText("Site Safety", { x: 48, y: 740, size: 14, font, color: rgb(0.08, 0.12, 0.2) });
+  page.drawText(PRODUCT_NAME, { x: 48, y: 740, size: 14, font, color: rgb(0.08, 0.12, 0.2) });
   page.drawText("Crew Sign kiosk", { x: 48, y: 710, size: 22, font: bold, color: rgb(0.08, 0.12, 0.2) });
   page.drawText(winAnsi(input.projectName).slice(0, 60), {
     x: 48,

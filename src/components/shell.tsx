@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requestNow } from "@/lib/time";
 import type { Actor } from "@/lib/actor";
+import { PRIVACY_EMAIL } from "@/lib/brand";
 import { t, type Locale } from "@/lib/i18n";
 import { setLocaleAction, signOutAction } from "@/server/actions";
 
@@ -183,6 +184,22 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
         </ul>
       </nav>
     </div>
+  );
+}
+
+export function PublicFooter({ locale }: { locale: Locale }) {
+  return (
+    <footer className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-2 px-4 py-8 text-sm text-muted">
+      <Link className="underline" href="/privacy">
+        {t(locale, "footer.privacy")}
+      </Link>
+      <Link className="underline" href="/terms">
+        {t(locale, "footer.terms")}
+      </Link>
+      <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
+        {PRIVACY_EMAIL}
+      </a>
+    </footer>
   );
 }
 

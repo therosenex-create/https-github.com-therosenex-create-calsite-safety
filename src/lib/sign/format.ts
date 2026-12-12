@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../brand";
 import { sha256 } from "../fingerprint";
 import { canonicalJson } from "./canonical";
 import { pacificTodayInput } from "../time";
@@ -70,11 +71,11 @@ export function ownerAttestation(language: string) {
   return "I adopt this revision as the company's record. This is my signature.";
 }
 
-export const CONSENT_VERSION = "2026-12-10";
+export const CONSENT_VERSION = "2026-12-12";
 
 export const CONSENT_BODY: Record<"en" | "es", string> = {
-  en: `I agree to sign safety records electronically in Site Safety. This electronic signature is my own act. I understand I may sign on paper instead. A paper signature sheet is always available, and choosing paper does not change my job. Consent version ${CONSENT_VERSION}.`,
-  es: `Acepto firmar los registros de seguridad de forma electrónica en Site Safety. Esta firma electrónica es mi propio acto. Entiendo que puedo firmar en papel. Siempre hay una hoja de firma en papel, y elegir papel no cambia mi trabajo. Versión del consentimiento ${CONSENT_VERSION}.`,
+  en: `I agree to sign safety records electronically in ${PRODUCT_NAME}. This electronic signature is my own act. I understand I may sign on paper instead. A paper signature sheet is always available, and choosing paper does not change my job. Consent version ${CONSENT_VERSION}.`,
+  es: `Acepto firmar los registros de seguridad de forma electrónica en ${PRODUCT_NAME}. Esta firma electrónica es mi propio acto. Entiendo que puedo firmar en papel. Siempre hay una hoja de firma en papel, y elegir papel no cambia mi trabajo. Versión del consentimiento ${CONSENT_VERSION}.`,
 };
 
 export function methodLabel(method: string) {

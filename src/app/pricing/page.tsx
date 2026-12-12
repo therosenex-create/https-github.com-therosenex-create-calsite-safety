@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { PlanCard } from "@/components/plan-card";
-import { PublicHeader, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { TRIAL_DAYS, plansFor } from "@/lib/billing/plans";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 
 export const metadata = {
   title: "Pricing",
-  description: "Site Safety plans for contractors and public agencies, with a 14-day free trial.",
+  description: "CalSite plans for contractors and public agencies, with a 14-day free trial.",
 };
 
 export default async function PricingPage() {
@@ -40,6 +40,7 @@ export default async function PricingPage() {
         ))}
         <p className="mt-10 text-xs text-muted">{t(locale, "pricing.note")}</p>
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }

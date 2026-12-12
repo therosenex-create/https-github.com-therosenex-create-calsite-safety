@@ -5,7 +5,7 @@ import { accessFor } from "../src/lib/billing/entitlements";
 import { PLANS, planForPriceId, plansFor, priceIdFor } from "../src/lib/billing/plans";
 import { stripeKeyProblem, type BillingGateway } from "../src/lib/billing/stripe";
 import { prisma } from "../src/lib/db";
-import { handleStripeEvent, openBillingPortal, startCheckout } from "../src/lib/services/billing";
+import { cancelLiveSubscription, handleStripeEvent, openBillingPortal, startCheckout } from "../src/lib/services/billing";
 import { addWorker, createAgency, createCompany } from "./helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,6 +50,7 @@ function fakeGateway() {
     subscriptions: {
       retrieve: async () => subscriptionObject("sub_1", "cus_test_1", "active", "price_pro_month"),
       list: async () => ({ data: calls.stripeSubs }),
+      update: async (id, params) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }),
     },
   };
   return { gateway, calls };
@@ -256,6 +257,64 @@ describe("webhooks", () => {
     expect(second).toBe("duplicate_live_subscription");
     const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
     expect(sub).toMatchObject({ stripeSubscriptionId: "sub_live", status: "ACTIVE" });
+  });
+
+  it("does not let a late active webhook reopen a closed workspace", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await prisma.subscription.update({
+      where: { organizationId: admin.organizationId },
+      data: {
+        status: "CANCELED",
+        stripeCustomerId: "cus_closed",
+        stripeSubscriptionId: "sub_closed",
+        lastEventAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const outcome = await handleStripeEvent(
+      eventOf("evt_late_active", "customer.subscription.updated", subscriptionObject("sub_closed", "cus_closed", "active", "price_pro_month")),
+      fakeGateway().gateway,
+    );
+    expect(outcome).toBe("workspace_closed");
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } })).status).toBe("CANCELED");
+  });
+
+  it("stops renewal at the end of the paid period and does not cancel twice", async () => {
+    const ended = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_done", status: "canceled", cancel_at_period_end: false }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        update: async () => {
+          throw new Error("should not update an ended subscription");
+        },
+      },
+    };
+    expect(await cancelLiveSubscription("sub_done", ended)).toMatchObject({ id: "sub_done", status: "canceled", cancelAtPeriodEnd: false });
+
+    const already = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_scheduled", status: "active", cancel_at_period_end: true }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        update: async () => {
+          throw new Error("should not schedule twice");
+        },
+      },
+    };
+    expect(await cancelLiveSubscription("sub_scheduled", already)).toMatchObject({ id: "sub_scheduled", status: "active", cancelAtPeriodEnd: true });
+
+    const updates: { id: string; cancel_at_period_end: true }[] = [];
+    const live = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_live", status: "active", cancel_at_period_end: false }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        update: async (id: string, params: { cancel_at_period_end: true }) => {
+          updates.push({ id, cancel_at_period_end: params.cancel_at_period_end });
+          return { id, status: "active", cancel_at_period_end: true };
+        },
+      },
+    };
+    expect(await cancelLiveSubscription("sub_live", live)).toMatchObject({ id: "sub_live", status: "active", cancelAtPeriodEnd: true });
+    expect(updates).toEqual([{ id: "sub_live", cancel_at_period_end: true }]);
   });
 
   it("syncs a completed checkout and a cancellation into read-only access", async () => {

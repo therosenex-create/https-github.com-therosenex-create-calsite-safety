@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, SelectField, TextField } from "@/components/fields";
-import { PublicHeader, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
@@ -20,6 +21,9 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       <main id="content" className="mx-auto max-w-md px-4 py-10">
         <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
         <p className="mt-2 text-sm text-muted">{t(locale, "signup.trial")}</p>
+        <p className="mt-3 text-sm">
+          <Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link>
+        </p>
         <div className="card mt-6">
           <ActionForm action={signUpAction} submitLabel={t(locale, "nav.signUp")}>
             <SelectField label={t(locale, "signup.accountType")} name="accountType" defaultValue={defaultType}>
@@ -38,6 +42,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
           </ActionForm>
         </div>
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }

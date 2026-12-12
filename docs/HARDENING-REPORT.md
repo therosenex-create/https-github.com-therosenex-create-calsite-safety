@@ -46,7 +46,7 @@ This is an engineering inventory, not legal advice.
 - **No competitor names or copied assets.** A search of `src`, `docs`, `tests` and `README` found no PlanetBids, BidNet, Procore, SafetyCulture, Avetta, ISNetworld or similar names. Bid workflow screens are original layouts.
 - **Regulatory content** is summarized with citations and links; no Title 8 text is reproduced wholesale.
 - **Repository has no LICENSE file.** For a proprietary SaaS that means all rights reserved by default. Recommend adding a short proprietary notice and a `THIRD_PARTY_NOTICES` file before distributing the PWA.
-- **"Site Safety" name:** it is a descriptive phrase in a crowded field (for example "Site Safe NZ", "SiteDocs", "SiteConnect"). Descriptive marks are hard to register and easy to collide with. Before spending on branding, run a USPTO knockout search (classes 9 and 42) and have a trademark attorney clear it, or choose a more distinctive name or stylized mark.
+- **Product name:** the app's user-facing name is CalSite. "Site Safety" was not adopted. It is a descriptive phrase in a crowded field (for example "Site Safe NZ", "SiteDocs", "SiteConnect"), and a registered U.S. mark uses those words for construction consulting. Have a trademark attorney clear CalSite in classes 9, 35, and 42 before an App Store or Play listing or a filing. This note is not a clearance opinion.
 - **Patents:** nothing in the code implements a known patented method that I can identify, but a freedom-to-operate opinion needs a patent attorney. Patenting this app's own workflows is unlikely to be worth the cost; trade secret plus trademark is the usual route for a product like this.
 
 ## Control checks added

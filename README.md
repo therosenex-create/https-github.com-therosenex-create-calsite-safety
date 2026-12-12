@@ -1,8 +1,8 @@
-# Site Safety
+# CalSite
 
 Safer Sites. Smarter Compliance.
 
-Site Safety is a multi-tenant workspace for California contractors to keep jobsite safety records and a source-linked requirement register. It is operational software, not a legal opinion, a Cal/OSHA filing service, or a compliance score.
+CalSite is a multi-tenant workspace for California contractors to keep jobsite safety records and a source-linked requirement register. It is operational software, not a legal opinion, a Cal/OSHA filing service, or a compliance score.
 
 Guidance in the product is labeled as guidance. A license number stored in the app is not treated as a valid license. Requirements stay `potentially applicable` or `pending qualified review` until someone at the company records a reason.
 
@@ -34,6 +34,7 @@ Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this 
 - Company or project applicability determinations, evidence links, and a manual review flag that does not download a page
 - Audit log for admins
 - Demonstration company seed
+- Public privacy policy at `/privacy` and terms at `/terms`. A signed-in person can delete that sign-in from Settings. A person who cannot sign in can use the form on `/privacy` or email info@rosenex.co. Company safety records stay. The only admin cannot delete the sign-in while other people remain. The only member of a workspace with a live Stripe subscription types DELETE WORKSPACE, which stops renewal and cancels that subscription at the end of the paid period, then closes the workspace
 
 ## What this release does not do
 
@@ -127,7 +128,7 @@ Still deferred: live agency APIs, invitation email, object-storage uploads, bill
 ## Phase 2 additions
 
 - Company qualified-review notes for the partially read Title 8 entries. The note does not edit the catalog and is not a certification.
-- Manual CSLB and DIR checks can attach a company file. The timestamp is the server clock. No status means Site Safety verified the number.
+- Manual CSLB and DIR checks can attach a company file. The timestamp is the server clock. No status means CalSite verified the number.
 - Permit records and city-source notes start empty. A city name does not load an ordinance.
 - Password changes and "End sessions" increment a session version so older JWTs stop at the next request.
 - A content-security policy sets `frame-ancestors 'none'` and `object-src 'none'`. Phase 3 replaced the script policy with a per-request nonce.

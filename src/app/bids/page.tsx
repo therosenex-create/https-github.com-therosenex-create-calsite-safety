@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PublicHeader, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { formatMoney } from "@/lib/bid-math";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
@@ -9,7 +9,7 @@ import { formatPacific } from "@/lib/time";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Open public solicitations",
-  description: "Open public works solicitations posted by agencies on Site Safety.",
+  description: "Open public works solicitations posted by agencies on CalSite.",
 };
 
 export default async function PublicBidsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
@@ -73,6 +73,7 @@ export default async function PublicBidsPage({ searchParams }: { searchParams: P
           </Link>
         </p>
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }

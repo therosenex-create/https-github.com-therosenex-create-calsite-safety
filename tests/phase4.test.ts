@@ -66,7 +66,7 @@ describe("phase 4 local records", () => {
       status: "ISSUED",
       appliedOn: "2026-11-01",
       issuedOn: "2026-11-02",
-      notes: "Company reports the counter issued this. Site Safety did not file it.",
+      notes: "Company reports the counter issued this. CalSite did not file it.",
       officialUrl: "",
     });
     expect(issued.status).toBe("ISSUED");

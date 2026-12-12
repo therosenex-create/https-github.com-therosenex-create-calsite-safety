@@ -566,6 +566,21 @@ export const inviteSchema = z.object({
   role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER"]),
 });
 
+const blankText = z.string().trim().max(80, "too_big").optional().or(z.literal(""));
+
+export const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1, "too_small").max(200, "password_too_long"),
+  confirmDeletion: blankText,
+  confirmWorkspace: blankText,
+});
+
+export const deletionRequestSchema = z.object({
+  name: text(2, 120),
+  email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
+  message: optionalText(2000),
+  confirmRequest: blankText,
+});
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
 });

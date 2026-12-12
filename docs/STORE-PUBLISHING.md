@@ -1,6 +1,6 @@
 # Store publishing plan
 
-This is the January 2027 plan for listing Site Safety on the Apple App Store and Google Play. The November home-screen install is the web app (manifest, icons, service worker, `/install`). This document does not add Capacitor, a Trusted Web Activity, or store accounts.
+This is the January 2027 plan for listing CalSite on the Apple App Store and Google Play. The November home-screen install is the web app (manifest, icons, service worker, `/install`). This document does not add Capacitor, a Trusted Web Activity, or store accounts.
 
 The web app stays the product. A store build should load the production site and add a few native capabilities. Do not statically export Next.js for the stores. Sign-in, server actions, and Prisma need the server.
 
@@ -51,7 +51,7 @@ Do not add these for the home-screen release. They pull in Xcode and Android SDK
 - `@capacitor/camera` for jobsite photos and a drawn signature
 - `@capacitor/push-notifications` for a tailgate due today or a new incident assignment
 - `@capacitor/preferences` (or filesystem) for offline drafts on the device
-- `capacitor.config.ts` with `appId: "co.rosenex.calsite"`, `appName: "Site Safety"`, and `server.url` set to the production origin. `webDir` can be a tiny local shell. This app cannot be a static `out/` folder.
+- `capacitor.config.ts` with `appId: "co.rosenex.calsite"`, `appName: "CalSite"`, and `server.url` set to the production origin. `webDir` can be a tiny local shell. This app cannot be a static `out/` folder.
 - `ios/` and `android/` generated projects, committed so CI and a second machine can archive without regenerating blindly
 - App icons generated from `public/icons/icon-1024.png` (already in the repo, full-bleed navy, same mark as the favicon)
 - iOS privacy manifest `PrivacyInfo.xcprivacy`, camera and photo usage strings, and a push entitlement
@@ -96,7 +96,7 @@ December, accounts:
 - [ ] Create the Google Play Console organization account (25 USD) and finish identity verification
 - [ ] Register bundle id `co.rosenex.calsite` on Apple and as the Play application id
 - [ ] Set `AUTH_URL` on Netlify site `calsite-safety` to the public origin
-- [ ] Publish the privacy policy and the deletion instructions at a public URL
+- [ ] Publish the privacy policy and the deletion instructions at a public URL. The page in this repo is `/privacy`, including `#deletion`. It is public. Account deletion is in Settings after sign-in. People who cannot sign in use the form on that page or info@rosenex.co
 - [ ] Create a demonstration company for reviewers
 
 January, product:

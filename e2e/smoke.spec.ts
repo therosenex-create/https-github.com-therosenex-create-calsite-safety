@@ -74,6 +74,21 @@ test("public pages send security headers with a per-request CSP nonce", async ({
   expect(first.headers()["x-powered-by"]).toBeUndefined();
 });
 
+test("privacy and terms are public, including the deletion request", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/privacy");
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  await expect(page.locator("#content")).toContainText("CalSite");
+  await expect(page.locator("#deletion")).toContainText("info@rosenex.co");
+  await expect(page.locator("#categories")).toContainText("injury or illness");
+  await expect(page.getByLabel("Your name")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send deletion request" })).toBeVisible();
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible();
+  await expect(page.locator("#content")).toContainText("CalSite");
+});
+
 test("signed-out visitors are sent to sign-in and files need a session", async ({ page, request }) => {
   await page.goto("/app/projects");
   await expect(page).toHaveURL(/\/sign-in/);
@@ -124,6 +139,10 @@ test("every app section renders for an admin without errors", async ({ page }) =
     expect(response?.status(), route).toBeLessThan(400);
     await expect(page.locator("h1").first(), route).toBeVisible();
     await expect(page.getByText(/Application error|Internal Server Error/i), route).toHaveCount(0);
+    if (route === "/app/settings") {
+      await expect(page.getByRole("heading", { name: "Delete sign-in" }), route).toBeVisible();
+      await expect(page.getByLabel("Type DELETE WORKSPACE"), route).toHaveCount(0);
+    }
   }
   expect(problems.filter((text) => /Content Security Policy|Hydration|Minified React error/i.test(text))).toEqual([]);
 });

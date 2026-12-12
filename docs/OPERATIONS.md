@@ -16,7 +16,7 @@ This is the runbook for a host the Owner controls. The repository does not conta
 
 1. Set `DATABASE_URL` and `AUTH_SECRET` on the host.
 2. Build with `npm run build`.
-3. From a trusted machine, run `npx prisma migrate deploy` against that database before sending traffic.
+3. From a trusted machine, run `npx prisma migrate deploy` against that database before sending traffic. `20261212060000_account_closure_deletion_requests` adds `organizations.closed_at` and `deletion_requests`. It does not rewrite existing rows. Apply it before the privacy release serves traffic. Do not run it until the Owner approves the release.
 4. Do not run `npm run db:seed` on a database that holds real companies. The seed writes the demonstration company, demo users, and sample records. `NODE_ENV=production` refuses the seed unless `ALLOW_DEMO_SEED=true`. Leave that unset.
 
 ## Backup and restore
@@ -70,6 +70,7 @@ Use a company you created with sign-up, not the demonstration seed, unless you a
 - [ ] Create an evidence packet and open its print view. Confirm the footer says it is not a Cal/OSHA filing
 - [ ] Attach a contract file, type a clause quote, and accept it with a reason. Confirm a task appears and the quote stayed the sentence you typed
 - [ ] Open `GET /api/health` and confirm `ok` is true
+- [ ] Open `/privacy` without signing in. Confirm the contact address is info@rosenex.co and the page is not a sign-in wall
 - [ ] Enroll one worker for Crew Sign on a phone, then revoke it if this was only a trial
 - [ ] Open a project kiosk, run one tailgate where each person signs, and download the PDF
 
