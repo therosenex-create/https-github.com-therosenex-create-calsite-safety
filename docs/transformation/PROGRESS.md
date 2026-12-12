@@ -14,13 +14,17 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 29** — revocable category share grants. Merged to `main` as `b2a5fc7`. Production health on 12 Dec 2026 reported commit `b2a5fc717485`, `db: up`. Accepting a share starts with summary counts. Incident rows and narratives stay hidden until those categories are granted.
 
-- **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. At 22:43 UTC on 12 Dec 2026, production health still reported `b2a5fc717485` and `db: up`. The Netlify check suite was created at merge time and never updated, which is the same GitHub record the previous successful publish left behind. No migration was in progress on the production database. This pull request is the next production build, so publishing it also publishes the field navigation.
+- **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. Production deploy `6b1dcb9de6dbbe4ba240e21a` was created for it and skipped. It is not live.
 
-- **PR 31** — inspection checklists and photos. A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection. Photos over 8 MB are refused. Another company cannot download the file.
+- **PR 31** — inspection checklists and photos. Merged to `main` as `4e6fd76`. A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection. Photos over 8 MB are refused. Another company cannot download the file. GitHub CI on `4e6fd76` passed. Production deploy `6b1dd36496e673393b2743ac` was skipped. Health still reports `b2a5fc717485` and `db: up`.
+
+Production publishing is not a GitHub Actions step. Netlify's Git integration creates the production deploy, and the Free plan charges 15 credits for each one (300 credits a month, hard limit). Deploy previews cost nothing and are still building. After the 22:11 UTC publish of `b2a5fc7` (deploy `6b1dc62c0f957b741e627a91`), further production deploys, including an upload of `4e6fd76` (deploy `6b1dd82be7c5ae7a67b49c43`), were skipped with "Skipped due to account credit usage exceeded". A skipped deploy does not replace the live site. No paid plan was added.
+
+The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still serves the 8 Dec 2026 copy (`40e6f172`, deploy `6b17c307efa6db6b1be1b716`) and it builds every pull request as well. This pull request tells Netlify to skip builds when `SITE_NAME` is that site. The site is not deleted, so that old copy stays up.
 
 ## In development
 
-This pull request: kiosk QR copy.
+This pull request: kiosk QR copy, and skip builds on the duplicate Netlify site.
 
 - The project page calls the existing kiosk QR the field entrance for signing.
 - The copy says it is not a read-only job view and not a safety passport. English and Spanish.
