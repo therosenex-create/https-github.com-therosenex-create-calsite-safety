@@ -55,18 +55,21 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
               <EnumOptions locale={locale} group="IncidentStatus" values={elevated ? ["OPEN", "UNDER_REVIEW", "CLOSED"] : ["OPEN", "UNDER_REVIEW"]} />
             </SelectField>
           </ActionForm>
-          <OfflineIncident
-            organizationId={actor.organizationId}
-            userId={actor.userId}
-            saveLabel={t(locale, "offline.saveIncident")}
-            sentLabel={t(locale, "offline.sent")}
-            queuedLabel={t(locale, "offline.queued")}
-            failedLabel={t(locale, "offline.failed")}
-            descriptionLabel={t(locale, "fields.description")}
-            whenLabel={t(locale, "fields.occurredAt")}
-          />
         </div>
       </details>
+      <section className="card mt-6">
+        <h2 className="font-serif text-2xl">{t(locale, "offline.saveIncident")}</h2>
+        <OfflineIncident
+          organizationId={actor.organizationId}
+          userId={actor.userId}
+          saveLabel={t(locale, "offline.saveIncident")}
+          sentLabel={t(locale, "offline.sent")}
+          queuedLabel={t(locale, "offline.queued")}
+          failedLabel={t(locale, "offline.failed")}
+          descriptionLabel={t(locale, "fields.description")}
+          whenLabel={t(locale, "fields.occurredAt")}
+        />
+      </section>
     </div>
   );
 }
