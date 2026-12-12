@@ -59,9 +59,10 @@ async function signIn(page: Page, user = email, pass = password) {
 
 async function enrollAdmin(page: Page) {
   await expect(page).toHaveURL(/\/app\/mfa$/);
-  adminSecret = (await page.locator(".font-mono").innerText()).trim();
+  await expect(page.getByRole("heading", { name: "Admin authenticator" })).toBeVisible();
+  adminSecret = (await page.locator("#content .font-mono").innerText()).trim();
   await page.locator("#field-code").fill(totpCode(adminSecret));
-  await page.locator("form button[type=submit]").click();
+  await page.getByRole("button", { name: "Turn on authenticator" }).click();
   await expect(page.getByText("Save these recovery codes")).toBeVisible();
 }
 
