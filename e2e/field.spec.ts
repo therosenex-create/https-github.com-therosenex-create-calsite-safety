@@ -1,3 +1,4 @@
+import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { totpCode } from "../src/lib/totp";
 
@@ -37,6 +38,12 @@ async function enroll(page: Page) {
 }
 
 test("offline photo retry, project code, and a missing code @field", async ({ page }) => {
+  const prisma = new PrismaClient();
+  try {
+    await prisma.rateLimitEvent.deleteMany({ where: { bucket: "sign_up_ip" } });
+  } finally {
+    await prisma.$disconnect();
+  }
   const email = `e2e-field-${test.info().project.name}-${Date.now()}@example.com`;
   const projectName = `Field lot ${test.info().project.name}`;
   await page.context().clearCookies();

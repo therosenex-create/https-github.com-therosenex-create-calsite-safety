@@ -13,6 +13,8 @@ async function compressPhoto(file: File) {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", PHOTO_JPEG_QUALITY));
@@ -44,8 +46,12 @@ export function InspectionPhoto({
   const [retryFile, setRetryFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [message, setMessage] = useState("");
+  const sending = useRef(false);
 
   async function send(file: File) {
+    if (sending.current) return;
+    sending.current = true;
+    try {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       setRetryFile(file);
       setStatus("failed");
@@ -82,6 +88,9 @@ export function InspectionPhoto({
       setStatus("failed");
       setMessage(failedLabel);
     }
+    } finally {
+      sending.current = false;
+    }
   }
 
   return (
@@ -93,6 +102,7 @@ export function InspectionPhoto({
           className="input w-full min-h-12 text-base"
           type="file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          disabled={status === "sending"}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void send(file);
@@ -105,7 +115,7 @@ export function InspectionPhoto({
         </p>
       ) : null}
       {status === "failed" && retryFile ? (
-        <button className="btn min-h-14 w-full text-base" type="button" onClick={() => void send(retryFile)}>
+        <button className="btn min-h-14 w-full text-base" type="button" disabled={status === "sending"} onClick={() => void send(retryFile)}>
           {retryLabel}
         </button>
       ) : (
