@@ -15,8 +15,10 @@ export type BillingGateway = {
   subscriptions: {
     retrieve(id: string): Promise<Stripe.Subscription>;
     list(params: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
-    /** Schedules cancellation at the end of the paid period. Used when the only member closes a billed workspace. */
+    /** Schedules cancellation at the end of the paid period. */
     update(id: string, params: { cancel_at_period_end: true }): Promise<{ id: string; status: string; cancel_at_period_end?: boolean | null }>;
+    /** Ends a subscription that has no paid period. Stripe rejects cancel_at_period_end while status is incomplete. */
+    cancel(id: string): Promise<{ id: string; status: string }>;
   };
 };
 
