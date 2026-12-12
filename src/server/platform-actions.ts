@@ -9,7 +9,7 @@ import { errorText } from "@/lib/i18n";
 import { logServerEvent } from "@/lib/log";
 import { getActor, getLocale } from "@/lib/session";
 import { openBillingPortal, startCheckout } from "@/lib/services/billing";
-import { requestMonitoring, respondToShare, revokeShare, stopMonitoring } from "@/lib/services/monitoring";
+import { requestMonitoring, respondToShare, revokeShare, setShareScopes, stopMonitoring } from "@/lib/services/monitoring";
 import {
   addSolicitationAddendum,
   awardSolicitation,
@@ -208,4 +208,8 @@ export async function shareRespondAction(_prev: ActionState, formData: FormData)
 
 export async function shareRevokeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return run(["/app/sharing"], async () => revokeShare(await getActor(), field(formData, "shareId")));
+}
+
+export async function shareScopesAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return run(["/app/sharing"], async () => setShareScopes(await getActor(), field(formData, "shareId"), formData.getAll("scope").map(String)));
 }

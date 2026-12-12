@@ -4,7 +4,7 @@ import { assertCan, can } from "../src/lib/authz";
 import { routeAllowed } from "../src/lib/route-policy";
 import { bindTenant, prisma, tenantPrisma } from "../src/lib/db";
 import { createBid } from "../src/lib/services/bids";
-import { getContractorSummary, listMonitoredContractors, listSharesForContractor, requestMonitoring, respondToShare, revokeShare } from "../src/lib/services/monitoring";
+import { getContractorSummary, listMonitoredContractors, listSharedIncidents, listSharesForContractor, readSharedIncidentNarrative, requestMonitoring, respondToShare, revokeShare, setShareScopes } from "../src/lib/services/monitoring";
 import {
   addSolicitationAddendum,
   awardSolicitation,
@@ -213,7 +213,7 @@ describe("consent-based monitoring", () => {
     const contractor = await createCompany("Sierra Grading");
     const worker = await addWorker(contractor);
     await createEmployee(contractor, { firstName: "Rosa", lastName: "Quintero", email: "", phone: "", jobTitle: "Operator", trade: "Grading", preferredLanguage: "es", hireDate: "", status: "ACTIVE" });
-    await createIncident(worker, {
+    const incident = await createIncident(worker, {
       projectId: "",
       type: "INJURY",
       severity: "MEDIUM",
@@ -246,6 +246,21 @@ describe("consent-based monitoring", () => {
     const serialized = JSON.stringify(summary);
     expect(serialized).not.toContain("Rosa");
     expect(serialized).not.toContain("rebar");
+
+    bindTenant(agency);
+    expect(await tenantPrisma.incidentReport.findMany({ where: { organizationId: contractor.organizationId } })).toEqual([]);
+    await expect(listSharedIncidents(agency, contractor.organizationId)).rejects.toMatchObject({ code: "not_found" });
+    await expect(setShareScopes(other, share.id, ["SUMMARY", "INCIDENTS"])).rejects.toMatchObject({ code: "not_found" });
+    await setShareScopes(contractor, share.id, ["SUMMARY", "INCIDENTS"]);
+    const shared = await listSharedIncidents(agency, contractor.organizationId);
+    expect(shared.map((row) => row.id)).toContain(incident.id);
+    expect(JSON.stringify(shared)).not.toContain("rebar");
+    await expect(readSharedIncidentNarrative(agency, incident.id)).rejects.toMatchObject({ code: "not_found" });
+    await setShareScopes(contractor, share.id, ["SUMMARY", "INCIDENTS", "INCIDENT_NARRATIVE"]);
+    expect(await readSharedIncidentNarrative(agency, incident.id)).toContain("rebar");
+    await setShareScopes(contractor, share.id, ["SUMMARY"]);
+    await expect(listSharedIncidents(agency, contractor.organizationId)).rejects.toMatchObject({ code: "not_found" });
+    expect(await prisma.auditEvent.count({ where: { entityId: share.id, action: { in: ["grant_scope", "revoke_scope"] } } })).toBeGreaterThan(0);
 
     await expect(getContractorSummary(stranger, contractor.organizationId)).rejects.toMatchObject({ code: "not_found" });
     await listMonitoredContractors(agency);
