@@ -157,6 +157,16 @@ const rows = [
   ["section.photos", "Photos", "Fotos"],
   ["empty.photos", "No photos on this inspection.", "No hay fotos en esta inspección."],
   ["actions.addPhoto", "Add photo", "Agregar foto"],
+  ["photo.sent", "Sent.", "Enviada."],
+  ["photo.failed", "The photo was not sent. Try again.", "La foto no se envió. Inténtelo de nuevo."],
+  ["photo.offline", "You are offline. The photo stays on this screen until you try again.", "Está sin conexión. La foto se queda en esta pantalla hasta que lo intente de nuevo."],
+  ["photo.retry", "Try again", "Intentar de nuevo"],
+  ["photo.tooLarge", "That photo is still over 8 MB after resizing, so it was not saved.", "Esa foto sigue por encima de 8 MB después de reducirla, así que no se guardó."],
+  ["qr.projectTitle", "Project code", "Código del proyecto"],
+  ["qr.projectHint", "Scanning opens this project for a person signed in to this company. Anyone else is asked to sign in. Another company does not see this job.", "Escanear abre este proyecto para una persona que haya entrado en esta empresa. A cualquier otra se le pide que entre. Otra empresa no ve este trabajo."],
+  ["notFound.title", "Not found", "No encontrado"],
+  ["notFound.body", "That record is not in this company, or the page does not exist.", "Ese registro no está en esta empresa, o la página no existe."],
+  ["notFound.back", "Back", "Volver"],
   ["hints.attendanceSelf", "Your attendance uses the employee record with this same email.", "Su asistencia usa el registro de empleado con este mismo correo."],
   ["review.intro", "Record that a person at this company read the official page. The catalog text does not change, and the review is not a legal certification.", "Registre que una persona de esta empresa leyó la página oficial. El texto del catálogo no cambia, y la revisión no es una certificación legal."],
   ["review.notCertification", "I understand this note is not a certification and does not make the requirement legally settled.", "Entiendo que esta nota no es una certificación y no deja el requisito legalmente resuelto."],
@@ -1045,6 +1055,16 @@ export function t(locale: Locale, key: string): string {
   }
   const table = locale === "es" ? es : en;
   return table[key as Key] ?? en[key as Key] ?? key;
+}
+
+/** True when both languages have a non-empty string. A missing key makes t() return the key. */
+export function hasTranslation(key: string) {
+  if (key.startsWith("enum.")) {
+    const pair = enums[key.slice(5)];
+    return Boolean(pair && pair[0].trim() && pair[1].trim());
+  }
+  if (!(key in en) || !(key in es)) return false;
+  return en[key as Key].trim().length > 0 && es[key as Key].trim().length > 0;
 }
 
 export function errorText(locale: Locale, code: string, field?: string): string {

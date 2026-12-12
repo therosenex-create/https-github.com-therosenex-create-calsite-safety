@@ -20,7 +20,10 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
+    { name: "iphone-se", use: { ...devices["iPhone SE"] }, grep: /@field/ },
+    { name: "iphone-14", use: { ...devices["iPhone 14"] }, grep: /@field/ },
+    { name: "pixel-7", use: { ...devices["Pixel 7"] }, grep: /@field|@mobile/ },
+    { name: "ipad", use: { ...devices["iPad (gen 7)"] }, grep: /@field/ },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

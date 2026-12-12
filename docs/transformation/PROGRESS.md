@@ -18,7 +18,12 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 ## In development
 
-This pull request: inspection checklists and photos.
+This pull request: field photo resize and a signed-in project code.
+
+- A field photo is resized on the phone to a 1600 pixel longest edge and saved as JPEG at quality 0.7 before upload. Object storage stays off.
+- If the phone is offline, the photo stays on the screen with a retry. It is not stored in a queue.
+- `/go/{project}` asks a signed-out person to sign in. A signed-in person from another company gets not found.
+- Worker-facing screens used by this change have English and Spanish, and a test fails when a key is missing.
 
 - The checklist on an inspection is full width, with large controls, in English and Spanish.
 - A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection, stored through the existing database adapter. Object storage stays off until its variables are set.
