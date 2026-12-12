@@ -112,6 +112,7 @@ export async function archiveProject(actor: Actor, id: string) {
 }
 
 export async function listProjects(actor: Actor, opts: { page?: string; q?: string; archived?: boolean } = {}): Promise<Page<Awaited<ReturnType<typeof prisma.project.findMany>>[number]>> {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const q = search(opts.q);
   const where = {
