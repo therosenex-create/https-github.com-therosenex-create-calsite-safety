@@ -10,7 +10,7 @@ publish = ".next"
 # serves an old copy and repeats every build. Exit 0 skips that site. Exit 1
 # builds calsite-safety. A production publish costs 15 of the 300 free monthly
 # credits, so the duplicate must not publish. SITE_NAME is set by Netlify.
-ignore = "if [ \"$SITE_NAME\" = \"stellular-meerkat-c8f2ae\" ]; then exit 0; else exit 1; fi"
+ignore = 'if [ "$SITE_NAME" = "stellular-meerkat-c8f2ae" ]; then exit 0; else exit 1; fi'
 
 [build.environment]
 NODE_VERSION = "22"
