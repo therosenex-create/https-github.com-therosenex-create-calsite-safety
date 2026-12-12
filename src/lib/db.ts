@@ -30,15 +30,23 @@ async function applyTenant(tx: Prisma.TransactionClient, tenant: TenantScope) {
   await tx.$executeRawUnsafe("SET LOCAL ROLE calsite_app");
 }
 
-function runTenant<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>, options?: { timeout?: number; maxWait?: number; isolationLevel?: Prisma.TransactionIsolationLevel }): Promise<T> {
+function runTenantWith<T>(
+  captured: TenantScope | undefined,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeout?: number; maxWait?: number; isolationLevel?: Prisma.TransactionIsolationLevel },
+): Promise<T> {
   const existing = txStore.getStore();
   if (existing) return fn(existing);
-  const tenant = tenantStore.getStore();
+  const tenant = captured ?? tenantStore.getStore();
   if (!tenant) throw new Error("tenant_required");
   return base.$transaction(async (tx) => {
     await applyTenant(tx, tenant);
     return txStore.run(tx, () => fn(tx));
   }, options);
+}
+
+function runTenant<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>, options?: { timeout?: number; maxWait?: number; isolationLevel?: Prisma.TransactionIsolationLevel }): Promise<T> {
+  return runTenantWith(tenantStore.getStore(), fn, options);
 }
 
 function wrapDelegate(model: string) {
@@ -47,10 +55,11 @@ function wrapDelegate(model: string) {
     get(_target, prop) {
       if (typeof prop !== "string") return undefined;
       return (...args: unknown[]) => {
+        const captured = tenantStore.getStore();
         let started: Promise<unknown> | undefined;
         const run = () => {
           if (!started) {
-            started = runTenant((tx) => {
+            started = runTenantWith(captured, (tx) => {
               const delegate = (tx as unknown as Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>)[key];
               const fn = delegate?.[prop];
               if (typeof fn !== "function") throw new Error(`tenant_required:${key}.${prop}`);
