@@ -20,7 +20,13 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
+    // Phone and tablet profiles keep the device viewport, touch, and user agent,
+    // and run in Chromium because that is the browser CI installs.
+    { name: "iphone-se", use: { ...devices["iPhone SE"], defaultBrowserType: "chromium" }, grep: /@field/ },
+    { name: "iphone-14", use: { ...devices["iPhone 14"], defaultBrowserType: "chromium" }, grep: /@field/ },
+    { name: "iphone-15", use: { ...devices["iPhone 15"], defaultBrowserType: "chromium" }, grep: /@field/ },
+    { name: "pixel-7", use: { ...devices["Pixel 7"], defaultBrowserType: "chromium" }, grep: /@field|@mobile/ },
+    { name: "ipad", use: { ...devices["iPad (gen 7)"], defaultBrowserType: "chromium" }, grep: /@field/ },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

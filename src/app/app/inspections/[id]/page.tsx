@@ -3,6 +3,7 @@ import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { InspectionPhoto } from "@/components/inspection-photo";
 import { OfflineChecklist } from "@/components/offline-checklist";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
 import { can } from "@/lib/authz";
@@ -16,7 +17,6 @@ import { INSPECTION_CATEGORIES } from "@/lib/checklists";
 import {
   archiveInspectionAction,
   correctiveActionCreate,
-  inspectionPhotoAction,
   correctiveActionUpdate,
   findingAction,
   findingStatusAction,
@@ -101,14 +101,16 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
           ))}
         </ul>
         {canCapture ? (
-          <div className="mt-4">
-            <ActionForm action={inspectionPhotoAction.bind(null, inspection.id)} submitLabel={t(locale, "actions.addPhoto")} multipart wide>
-              <label className="block">
-                <span className="label">{t(locale, "fields.file")}</span>
-                <input className="input w-full min-h-12 text-base" type="file" name="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required />
-              </label>
-            </ActionForm>
-          </div>
+          <InspectionPhoto
+            inspectionId={inspection.id}
+            addLabel={t(locale, "actions.addPhoto")}
+            retryLabel={t(locale, "photo.retry")}
+            sentLabel={t(locale, "photo.sent")}
+            failedLabel={t(locale, "photo.failed")}
+            offlineLabel={t(locale, "photo.offline")}
+            tooLargeLabel={t(locale, "photo.tooLarge")}
+            fileLabel={t(locale, "fields.file")}
+          />
         ) : null}
       </section>
       <section className="space-y-4">

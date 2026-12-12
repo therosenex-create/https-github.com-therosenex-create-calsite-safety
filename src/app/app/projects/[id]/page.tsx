@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { qrSvg } from "@/lib/qr-svg";
+import { siteUrl } from "@/lib/site-url";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
@@ -40,6 +42,8 @@ export default async function ProjectDetail({
     actor.role === "WORKER" ? Promise.resolve(false) : issuedKioskMatches(actor, project.id, query.kiosk ?? ""),
   ]);
   const canWrite = actor.role !== "WORKER";
+  const origin = await siteUrl({ allowRequestHost: true });
+  const projectGate = origin ? `${origin}/go/${project.id}` : "";
   const legacy = legacyNonSafetyFeaturesEnabled();
   return (
     <div className="space-y-6">
@@ -58,6 +62,17 @@ export default async function ProjectDetail({
         <p className="mt-3 text-sm">{t(locale, `enum.PublicWorksStatus.${project.publicWorksStatus}`)}</p>
         {project.publicWorksRationale ? <p className="text-sm text-muted">{project.publicWorksRationale}</p> : null}
       </div>
+      {projectGate ? (
+        <section className="card">
+          <h2 className="font-serif text-2xl">{t(locale, "qr.projectTitle")}</h2>
+          <p className="hint mt-2">{t(locale, "qr.projectHint")}</p>
+          <div
+            className="qr-print mt-4 inline-block bg-white p-2"
+            dangerouslySetInnerHTML={{ __html: qrSvg(projectGate, t(locale, "qr.projectTitle")) }}
+          />
+          <p className="mt-2 break-all font-mono text-sm">{projectGate}</p>
+        </section>
+      ) : null}
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "dash.intro")}</h2>
         <ul className="mt-4 space-y-4 text-sm">
