@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import {
   contractAcceptSchema,
@@ -20,6 +20,7 @@ export async function createContractDocument(
   input: unknown,
   file?: { name: string; mimeType: string; bytes: Buffer } | null,
 ) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(contractDocumentSchema, input);
   const project = await prisma.project.findFirst({ where: { id: data.projectId, organizationId: actor.organizationId } });
@@ -58,6 +59,7 @@ export async function createContractDocument(
 }
 
 export async function listContractFileOptions(actor: Actor) {
+  bindTenant(actor);
   return prisma.safetyDocument.findMany({
     where: { organizationId: actor.organizationId, archived: false },
     orderBy: { createdAt: "desc" },
@@ -67,6 +69,7 @@ export async function listContractFileOptions(actor: Actor) {
 }
 
 export async function listContractDocuments(actor: Actor) {
+  bindTenant(actor);
   const [documents, reviews, openTasks] = await Promise.all([
     prisma.contractDocument.findMany({
       where: { organizationId: actor.organizationId },
@@ -104,6 +107,7 @@ export async function listContractDocuments(actor: Actor) {
 }
 
 export async function getContractDocument(actor: Actor, id: string) {
+  bindTenant(actor);
   const row = await prisma.contractDocument.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: {
@@ -126,6 +130,7 @@ export async function getContractDocument(actor: Actor, id: string) {
 }
 
 export async function createContractDraft(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(contractDraftSchema, input);
   const document = await prisma.contractDocument.findFirst({
@@ -159,6 +164,7 @@ export async function createContractDraft(actor: Actor, input: unknown) {
 }
 
 export async function acceptContractDraft(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(contractAcceptSchema, input);
   const draft = await prisma.contractDraft.findFirst({
@@ -238,6 +244,7 @@ export async function acceptContractDraft(actor: Actor, input: unknown) {
 }
 
 export async function updateContractTask(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(contractTaskSchema, input);
   const task = await prisma.complianceTask.findFirst({
@@ -259,6 +266,7 @@ export async function updateContractTask(actor: Actor, input: unknown) {
 }
 
 export async function recordAddendumReview(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(contractImpactSchema, input);
   const document = await prisma.contractDocument.findFirst({

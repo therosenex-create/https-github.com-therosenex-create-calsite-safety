@@ -245,8 +245,7 @@ describe("consent-based monitoring", () => {
     await getContractorSummary(agency, contractor.organizationId);
     const contractorAudit = await prisma.auditEvent.findMany({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } });
     expect(contractorAudit).toHaveLength(1);
-    await prisma.auditEvent.updateMany({ where: { id: contractorAudit[0].id }, data: { createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) } });
-    const listed = await listMonitoredContractors(agency);
+    const listed = await listMonitoredContractors(agency, new Date(Date.now() + 2 * 60 * 60 * 1000));
     expect(listed[0].summary?.workers).toBe(1);
     expect(await prisma.auditEvent.count({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } })).toBe(2);
 

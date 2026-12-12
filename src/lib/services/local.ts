@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { closeoutSchema, localRuleSchema, parseInput } from "../validation";
 import { audit, requireProject } from "./common";
@@ -26,6 +26,7 @@ async function ownDocument(actor: Actor, documentId: string | null) {
 }
 
 export async function createLocalRule(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(localRuleSchema, input);
   if (data.projectId) await requireProject(actor, data.projectId);
@@ -59,6 +60,7 @@ export async function createLocalRule(actor: Actor, input: unknown) {
 }
 
 export async function listLocalRules(actor: Actor) {
+  bindTenant(actor);
   return prisma.localRuleNote.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { updatedAt: "desc" },
@@ -72,6 +74,7 @@ function satisfied(note: string | null | undefined, documentId: string | null | 
 }
 
 export async function getCloseout(actor: Actor, projectId: string) {
+  bindTenant(actor);
   const project = await prisma.project.findFirst({
     where: { id: projectId, organizationId: actor.organizationId },
   });
@@ -110,6 +113,7 @@ export async function getCloseout(actor: Actor, projectId: string) {
 }
 
 export async function saveCloseoutItem(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(closeoutSchema, input);
   await requireProject(actor, data.projectId);

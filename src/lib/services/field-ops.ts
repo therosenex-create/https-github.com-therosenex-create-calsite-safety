@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { heatPlanSchema, parseInput, payrollDraftSchema, publicWorksSchema, smokePlanSchema } from "../validation";
 import { audit, requireProject } from "./common";
@@ -11,6 +11,7 @@ async function optionalProject(actor: Actor, projectId: string | null) {
 }
 
 export async function createHeatPlan(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(heatPlanSchema, input);
   await optionalProject(actor, data.projectId);
@@ -32,6 +33,7 @@ export async function createHeatPlan(actor: Actor, input: unknown) {
 }
 
 export async function listHeatPlans(actor: Actor) {
+  bindTenant(actor);
   return prisma.heatIllnessPlan.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { updatedAt: "desc" },
@@ -41,6 +43,7 @@ export async function listHeatPlans(actor: Actor) {
 }
 
 export async function createSmokePlan(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(smokePlanSchema, input);
   await optionalProject(actor, data.projectId);
@@ -60,6 +63,7 @@ export async function createSmokePlan(actor: Actor, input: unknown) {
 }
 
 export async function listSmokePlans(actor: Actor) {
+  bindTenant(actor);
   return prisma.wildfireSmokePlan.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { updatedAt: "desc" },
@@ -69,6 +73,7 @@ export async function listSmokePlans(actor: Actor) {
 }
 
 export async function createPublicWorksRecord(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(publicWorksSchema, input);
   await requireProject(actor, data.projectId);
@@ -98,6 +103,7 @@ export async function createPublicWorksRecord(actor: Actor, input: unknown) {
 }
 
 export async function listPublicWorks(actor: Actor) {
+  bindTenant(actor);
   return prisma.publicWorksRecord.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { createdAt: "desc" },
@@ -107,6 +113,7 @@ export async function listPublicWorks(actor: Actor) {
 }
 
 export async function createPayrollDraft(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(payrollDraftSchema, input);
   await requireProject(actor, data.projectId);
@@ -126,6 +133,7 @@ export async function createPayrollDraft(actor: Actor, input: unknown) {
 }
 
 export async function listPayrollDrafts(actor: Actor) {
+  bindTenant(actor);
   return prisma.certifiedPayrollDraft.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { weekEnding: "desc" },
