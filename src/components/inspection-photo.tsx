@@ -115,7 +115,7 @@ export function InspectionPhoto({
         </p>
       ) : null}
       {status === "failed" && retryFile ? (
-        <button className="btn min-h-14 w-full text-base" type="button" disabled={status === "sending"} onClick={() => void send(retryFile)}>
+        <button className="btn min-h-14 w-full text-base" type="button" onClick={() => void send(retryFile)}>
           {retryLabel}
         </button>
       ) : (
