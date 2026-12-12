@@ -59,6 +59,8 @@ const fieldPrimary = [
   ["/app/incidents", "nav.incidents"],
 ] as const satisfies readonly NavItem[];
 
+const fieldMore = [["/app/settings", "nav.settings"]] as const satisfies readonly NavItem[];
+
 const MEETINGS_HREF = "/app/meetings";
 
 export function navFor(
@@ -70,7 +72,7 @@ export function navFor(
     const primary = agencyPrimary.filter(([href]) => legacyEnabled || !isLegacyNonSafetyPath(href));
     return { primary, more: agencyMore };
   }
-  if (role === "WORKER") return { primary: fieldPrimary, more: [] };
+  if (role === "WORKER") return { primary: fieldPrimary, more: fieldMore };
   const more = contractorMore.filter(([href]) => href !== MEETINGS_HREF && (legacyEnabled || !isLegacyNonSafetyPath(href)));
   return { primary: contractorPrimary, more };
 }
