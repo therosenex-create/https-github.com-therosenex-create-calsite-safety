@@ -70,10 +70,18 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
             </ActionForm>
           </div>
         ) : (
-          <ul className="mt-3 space-y-2 text-sm">
-            {prompts.map((prompt) => (
-              <li key={prompt.key}>{locale === "es" ? prompt.es : prompt.en} — {byKey.get(prompt.key)?.result ?? "UNANSWERED"}</li>
-            ))}
+          <ul className="mt-3 space-y-3 text-sm">
+            {prompts.map((prompt) => {
+              const current = byKey.get(prompt.key);
+              const result = current?.result ?? "UNANSWERED";
+              return (
+                <li key={prompt.key} className="rounded-md border border-line p-3">
+                  <p className="font-semibold">{locale === "es" ? prompt.es : prompt.en}</p>
+                  <p>{t(locale, `enum.check.${result}`)}</p>
+                  {current?.note ? <p className="mt-1">{current.note}</p> : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
