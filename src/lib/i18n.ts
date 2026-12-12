@@ -290,6 +290,7 @@ const rows = [
   ["errors.forbidden", "You do not have permission to do that.", "No tiene permiso para hacer eso."],
   ["errors.not_found", "That record was not found in this company.", "Ese registro no se encontró en esta empresa."],
   ["errors.email_taken", "An account with that email already exists.", "Ya existe una cuenta con ese correo."],
+  ["errors.shared_account", "That person already belongs to another company. They were not added, and this company cannot change their password or end their sessions. They keep their own sign-in.", "Esa persona ya pertenece a otra empresa. No se agregó, y esta empresa no puede cambiar su contraseña ni cerrar sus sesiones. Conserva su propio acceso."],
   ["errors.invalid", "Check the form and try again.", "Revise el formulario e inténtelo de nuevo."],
   ["errors.too_small", "This entry is too short.", "Esta entrada es demasiado corta."],
   ["errors.too_big", "This entry is too long.", "Esta entrada es demasiado larga."],
