@@ -436,7 +436,7 @@ export async function checklistAction(id: string, _prev: ActionState, formData: 
 export async function inspectionPhotoAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
     const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) return fail(new AppError("file_type"));
+    if (!(file instanceof File) || file.size === 0) return fail(new AppError("photo_type"));
     await attachInspectionPhoto(await getActor(), id, {
       name: file.name,
       mimeType: file.type || "application/octet-stream",

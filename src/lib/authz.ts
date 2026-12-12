@@ -54,7 +54,7 @@ const sideOnly: Partial<Record<Permission, OrgKind>> = {
  * stop, a contractor can always revoke what it shares, and an admin must be able
  * to fix billing.
  */
-const needsWritablePlan = new Set<Permission>(["write_operations", "flag_source", "respond_solicitations", "manage_solicitations"]);
+const needsWritablePlan = new Set<Permission>(["write_operations", "capture_field", "flag_source", "respond_solicitations", "manage_solicitations"]);
 
 export function can(actor: Actor, permission: Permission) {
   if (!matrix[permission].includes(actor.role)) return false;

@@ -316,6 +316,7 @@ const rows = [
   ["errors.file_too_large", "That file is larger than the active storage limit.", "Ese archivo supera el límite de almacenamiento activo."],
   ["errors.storage_unconfigured", "Object storage is not configured, so the file was not stored.", "El almacenamiento de objetos no está configurado, así que el archivo no se guardó."],
   ["errors.file_type", "Use a PDF, JPEG, PNG, WEBP, or plain-text file.", "Use un archivo PDF, JPEG, PNG, WEBP o de texto plano."],
+  ["errors.photo_type", "Use a JPEG, PNG, or WEBP photo.", "Use una foto JPEG, PNG o WEBP."],
   ["errors.rationale_required", "Explain the status in at least a short sentence.", "Explique el estado en al menos una oración breve."],
   ["errors.generic", "Something went wrong. Nothing was changed if the save failed.", "Algo salió mal. Si el guardado falló, no se cambió nada."],
   ["errors.rate_limited", "Too many attempts. Wait a while and try again (up to one hour).", "Demasiados intentos. Espere un rato e inténtelo de nuevo (hasta una hora)."],

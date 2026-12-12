@@ -33,7 +33,7 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
     throw error;
   });
   const canWrite = can(actor, "write_operations");
-  const canCapture = can(actor, "capture_field");
+  const canCapture = can(actor, "capture_field") && actor.access.writable;
   const projects = canWrite ? await listProjectOptions(actor) : [];
   const prompts = promptsFor(inspection.category);
   const saved = Array.isArray(inspection.checklist) ? (inspection.checklist as Answer[]) : [];

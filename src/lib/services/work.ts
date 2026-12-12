@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { assertProjectCapacity, assertWorkerCapacity } from "./billing";
 import type { Actor } from "../actor";
-import { assertCan, can } from "../authz";
+import { assertCan } from "../authz";
 import { promptsFor } from "../checklists";
 import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
@@ -737,7 +737,7 @@ export async function saveChecklist(
   answers: { key: string; result: string; note: string }[],
 ) {
   bindTenant(actor);
-  if (!can(actor, "capture_field")) throw new AppError("forbidden");
+  assertCan(actor, "capture_field");
   const inspection = await requireInspection(actor, inspectionId);
   const allowed = new Set(promptsFor(inspection.category).map((prompt) => prompt.key));
   const checklist = answers
@@ -1031,9 +1031,9 @@ export async function attachInspectionPhoto(
   file: { name: string; mimeType: string; bytes: Buffer },
 ) {
   bindTenant(actor);
-  if (!can(actor, "capture_field")) throw new AppError("forbidden");
+  assertCan(actor, "capture_field");
   const inspection = await requireInspection(actor, inspectionId);
-  if (!PHOTO_TYPES.has(file.mimeType)) throw new AppError("file_type");
+  if (!PHOTO_TYPES.has(file.mimeType)) throw new AppError("photo_type");
   return writeDocument(
     actor,
     {

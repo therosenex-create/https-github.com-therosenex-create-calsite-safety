@@ -49,6 +49,10 @@ describe("inspection photos", () => {
     ).rejects.toMatchObject({ code: "file_too_large" });
     await expect(
       attachInspectionPhoto(worker, inspection.id, { name: "note.pdf", mimeType: "application/pdf", bytes: Buffer.from("%PDF-1.4") }),
-    ).rejects.toMatchObject({ code: "file_type" });
+    ).rejects.toMatchObject({ code: "photo_type" });
+    const lapsed = { ...worker, access: { ...worker.access, writable: false } };
+    await expect(
+      attachInspectionPhoto(lapsed, inspection.id, { name: "walk.jpg", mimeType: "image/jpeg", bytes: jpeg }),
+    ).rejects.toMatchObject({ code: "subscription_inactive" });
   });
 });
