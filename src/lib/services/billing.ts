@@ -183,13 +183,15 @@ export async function cancelLiveSubscription(id: string, gateway: Pick<BillingGa
 export async function syncStripeSubscription(subscription: Stripe.Subscription, eventCreated: Date) {
   const row = await findSubscriptionFor(subscription);
   if (!row) return "unmatched";
-  // A closed workspace that is already recorded as canceled must not be marked
-  // live again. While the paid period is still running, later status events
-  // (past_due, unpaid, canceled) are applied so the ledger stays current.
-  // closedAt itself is not cleared here, so the sign-in stays closed.
-  if (row.organization.closedAt && row.status === "CANCELED" && !ENDED_IN_STRIPE.has(subscription.status)) {
-    logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
-    return "workspace_closed";
+  // A closed workspace keeps status updates for the subscription it already
+  // has. It does not take on a different live subscription, and a row already
+  // recorded as canceled is not marked live again. closedAt is not cleared.
+  if (row.organization.closedAt) {
+    const sameSubscription = row.stripeSubscriptionId === subscription.id;
+    if (!sameSubscription || (row.status === "CANCELED" && !ENDED_IN_STRIPE.has(subscription.status))) {
+      logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
+      return "workspace_closed";
+    }
   }
   const customerId = idOf(subscription.customer);
   if (row.stripeCustomerId && customerId && row.stripeCustomerId !== customerId) return "customer_mismatch";

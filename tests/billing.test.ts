@@ -350,6 +350,28 @@ describe("webhooks", () => {
     expect(canceled).toEqual(["sub_incomplete"]);
   });
 
+  it("does not bind a different live subscription to a closed workspace", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await prisma.subscription.update({
+      where: { organizationId: admin.organizationId },
+      data: {
+        status: "UNPAID",
+        cancelAtPeriodEnd: true,
+        stripeCustomerId: "cus_closed_unpaid",
+        stripeSubscriptionId: "sub_old",
+        lastEventAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const outcome = await handleStripeEvent(
+      eventOf("evt_other_live", "customer.subscription.updated", subscriptionObject("sub_new", "cus_closed_unpaid", "active", "price_pro_month")),
+      fakeGateway().gateway,
+    );
+    expect(outcome).toBe("workspace_closed");
+    const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
+    expect(sub).toMatchObject({ status: "UNPAID", stripeSubscriptionId: "sub_old", cancelAtPeriodEnd: true });
+  });
+
   it("records a later past-due event on a closed workspace that is still in its paid period", async () => {
     const admin = await createCompany();
     await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
