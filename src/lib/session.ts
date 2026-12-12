@@ -20,10 +20,11 @@ export const getActor = cache(async (): Promise<Actor> => {
     include: { organization: { include: { subscription: true } }, user: true },
     orderBy: { createdAt: "asc" },
   });
-  if (memberships.length === 0) redirect("/sign-in?revoked=1");
+  const open = memberships.filter((item) => !item.organization.closedAt);
+  if (open.length === 0) redirect("/sign-in?revoked=1");
   const jar = await cookies();
   const preferred = jar.get("calsite_org")?.value;
-  const membership = memberships.find((item) => item.organizationId === preferred) ?? memberships[0];
+  const membership = open.find((item) => item.organizationId === preferred) ?? open[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) redirect("/sign-in?revoked=1");
   return buildActor({
     user: membership.user,
@@ -41,10 +42,11 @@ export async function getActorOrNull(): Promise<Actor | null> {
     include: { organization: { include: { subscription: true } }, user: true },
     orderBy: { createdAt: "asc" },
   });
-  if (memberships.length === 0) return null;
+  const open = memberships.filter((item) => !item.organization.closedAt);
+  if (open.length === 0) return null;
   const jar = await cookies();
   const preferred = jar.get("calsite_org")?.value;
-  const membership = memberships.find((item) => item.organizationId === preferred) ?? memberships[0];
+  const membership = open.find((item) => item.organizationId === preferred) ?? open[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) return null;
   return buildActor({
     user: membership.user,

@@ -3,8 +3,8 @@ import { Prisma } from "@prisma/client";
 import { buildActor, type Actor } from "../actor";
 import { TRIAL_DAYS, defaultPlanFor } from "../billing/plans";
 import { WORKSPACE_DELETE_PHRASE } from "../brand";
-import type { BillingGateway } from "../billing/stripe";
 import { getStripe } from "../billing/stripe";
+import { cancelLiveSubscription } from "./billing";
 import { assertCan } from "../authz";
 import { prisma } from "../db";
 import { AppError } from "../errors";
@@ -128,11 +128,19 @@ export async function authenticate(email: string, password: string, ip?: string)
   return user;
 }
 
+function lockWorkspace(tx: Prisma.TransactionClient, organizationId: string) {
+  return tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`account-delete:${organizationId}`}))) AS locked`;
+}
+
 export async function inviteMember(actor: Actor, input: unknown) {
   assertCan(actor, "manage_members");
   const data = parseInput(inviteSchema, input);
   const passwordHash = await hashPassword(data.password);
   return prisma.$transaction(async (tx) => {
+    await lockWorkspace(tx, actor.organizationId);
+    const organization = await tx.organization.findUnique({ where: { id: actor.organizationId } });
+    if (!organization) throw new AppError("not_found");
+    if (organization.closedAt) throw new AppError("workspace_closed");
     let user = await tx.user.findUnique({ where: { email: data.email } });
     if (!user) {
       user = await tx.user.create({
@@ -202,7 +210,7 @@ function isBilled(sub: { stripeSubscriptionId: string | null; status: string } |
 }
 
 export type AccountDeletionDeps = {
-  cancelSubscription?: BillingGateway["subscriptions"]["cancel"];
+  cancelSubscription?: (id: string) => Promise<{ id: string; status: string }>;
 };
 
 /** What Settings should show before the person submits Delete sign-in. */
@@ -227,16 +235,22 @@ export async function accountDeletionState(userId: string) {
 }
 
 async function defaultCancelSubscription(id: string) {
-  return getStripe().subscriptions.cancel(id);
+  return cancelLiveSubscription(id, getStripe());
 }
+
+/** Stripe waits 20s and retries twice. The workspace lock stays held for that call. */
+const DELETE_TX_TIMEOUT_MS = 90_000;
 
 /**
  * Deletes the signed-in person's account.
  * The user row is anonymized, not removed: audit, signature, and review rows
  * reference it, and signature events are append-only.
  * A sole member of a workspace with a live Stripe subscription must type
- * DELETE WORKSPACE. The subscription is canceled immediately before the
- * sign-in is removed. If Stripe refuses, nothing in the database changes.
+ * DELETE WORKSPACE. Stripe is canceled immediately, and a subscription Stripe
+ * already canceled counts as success so a retry can finish after a rollback.
+ * If Stripe refuses, nothing in the database changes. The same lock blocks
+ * an invite until this finishes, and the member count is read again after
+ * the cancel. A closed workspace rejects new members.
  * Safety records stay. See the privacy policy for the retention reasons.
  */
 export async function deleteOwnAccount(actor: Actor, input: unknown, deps: AccountDeletionDeps = {}) {
@@ -262,7 +276,7 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
       });
       const closing: { organizationId: string; subscriptionId: string | null; stripeSubscriptionId: string | null }[] = [];
       for (const membership of memberships) {
-        await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`account-delete:${membership.organizationId}`}))) AS locked`;
+        await lockWorkspace(tx, membership.organizationId);
         const people = await tx.membership.count({ where: { organizationId: membership.organizationId } });
         if (membership.role === "ADMIN" && people > 1) {
           const otherAdmins = await tx.membership.count({
@@ -286,6 +300,19 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
           throw new AppError("billing_cancel_failed");
         }
       }
+      const stillClosing: typeof closing = [];
+      for (const row of closing) {
+        const people = await tx.membership.count({ where: { organizationId: row.organizationId } });
+        if (people === 1) {
+          stillClosing.push(row);
+          continue;
+        }
+        if (row.stripeSubscriptionId) logServerEvent("billing_canceled_membership_changed", { organizationId: row.organizationId });
+        const otherAdmins = await tx.membership.count({
+          where: { organizationId: row.organizationId, role: "ADMIN", userId: { not: user.id } },
+        });
+        if (otherAdmins === 0) throw new AppError("last_admin");
+      }
 
       for (const membership of memberships) {
         await tx.auditEvent.create({
@@ -296,7 +323,7 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
             action: "delete_account",
             entityType: "User",
             entityId: user.id,
-            metadata: { closedWorkspace: closing.some((row) => row.organizationId === membership.organizationId) },
+            metadata: { closedWorkspace: stillClosing.some((row) => row.organizationId === membership.organizationId) },
           },
         });
       }
@@ -308,12 +335,12 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
         });
       }
       const now = new Date();
-      for (const row of closing) {
+      for (const row of stillClosing) {
         await tx.organization.update({ where: { id: row.organizationId }, data: { closedAt: now } });
         if (row.subscriptionId) {
           await tx.subscription.update({
             where: { id: row.subscriptionId },
-            data: { status: "CANCELED", cancelAtPeriodEnd: false },
+            data: { status: "CANCELED", cancelAtPeriodEnd: false, lastEventAt: now },
           });
         }
       }
@@ -330,7 +357,7 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
         },
       });
     },
-    { timeout: 30_000 },
+    { timeout: DELETE_TX_TIMEOUT_MS },
   );
 }
 

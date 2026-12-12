@@ -5,7 +5,7 @@ import { accessFor } from "../src/lib/billing/entitlements";
 import { PLANS, planForPriceId, plansFor, priceIdFor } from "../src/lib/billing/plans";
 import { stripeKeyProblem, type BillingGateway } from "../src/lib/billing/stripe";
 import { prisma } from "../src/lib/db";
-import { handleStripeEvent, openBillingPortal, startCheckout } from "../src/lib/services/billing";
+import { cancelLiveSubscription, handleStripeEvent, openBillingPortal, startCheckout } from "../src/lib/services/billing";
 import { addWorker, createAgency, createCompany } from "./helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -257,6 +257,51 @@ describe("webhooks", () => {
     expect(second).toBe("duplicate_live_subscription");
     const sub = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
     expect(sub).toMatchObject({ stripeSubscriptionId: "sub_live", status: "ACTIVE" });
+  });
+
+  it("does not let a late active webhook reopen a closed workspace", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await prisma.subscription.update({
+      where: { organizationId: admin.organizationId },
+      data: {
+        status: "CANCELED",
+        stripeCustomerId: "cus_closed",
+        stripeSubscriptionId: "sub_closed",
+        lastEventAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    const outcome = await handleStripeEvent(
+      eventOf("evt_late_active", "customer.subscription.updated", subscriptionObject("sub_closed", "cus_closed", "active", "price_pro_month")),
+      fakeGateway().gateway,
+    );
+    expect(outcome).toBe("workspace_closed");
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } })).status).toBe("CANCELED");
+  });
+
+  it("treats an already canceled Stripe subscription as a successful cancel", async () => {
+    let cancelCalls = 0;
+    const gateway = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_done", status: "canceled" }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        cancel: async () => {
+          cancelCalls += 1;
+          throw new Error("already canceled");
+        },
+      },
+    };
+    const result = await cancelLiveSubscription("sub_done", gateway);
+    expect(result).toMatchObject({ id: "sub_done", status: "canceled" });
+    expect(cancelCalls).toBe(0);
+    const live = {
+      subscriptions: {
+        retrieve: async () => ({ id: "sub_live", status: "active" }) as Stripe.Subscription,
+        list: async () => ({ data: [] }),
+        cancel: async (id: string) => ({ id, status: "canceled" }),
+      },
+    };
+    expect(await cancelLiveSubscription("sub_live", live)).toMatchObject({ id: "sub_live", status: "canceled" });
   });
 
   it("syncs a completed checkout and a cancellation into read-only access", async () => {

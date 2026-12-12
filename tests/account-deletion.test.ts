@@ -5,7 +5,7 @@ import { sha256 } from "../src/lib/fingerprint";
 import { t } from "../src/lib/i18n";
 import { privacySections } from "../src/lib/privacy-copy";
 import { webManifest } from "../src/lib/pwa-manifest";
-import { authenticate, deleteOwnAccount } from "../src/lib/services/accounts";
+import { authenticate, deleteOwnAccount, inviteMember } from "../src/lib/services/accounts";
 import { receiveDeletionRequest, submitDeletionRequest } from "../src/lib/services/privacy";
 import { acknowledgeOwnAttendance, createEmployee, createIncident, createMeeting, createProject, setAttendance } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
@@ -163,6 +163,7 @@ describe("account deletion", () => {
     const subscription = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
     expect(subscription.status).toBe("CANCELED");
     expect(subscription.cancelAtPeriodEnd).toBe(false);
+    expect(subscription.lastEventAt).not.toBeNull();
     const org = await prisma.organization.findUniqueOrThrow({ where: { id: admin.organizationId } });
     expect(org.closedAt).not.toBeNull();
     const kept = await prisma.incidentReport.findUniqueOrThrow({ where: { id: incident.id } });
@@ -251,6 +252,17 @@ describe("account deletion", () => {
     expect(roster.lastName).toBe("Martinez");
     expect(roster.email).toBeNull();
     expect(roster.phone).toBeNull();
+  });
+});
+
+describe("closed workspace", () => {
+  it("refuses a new member after the workspace is closed", async () => {
+    const admin = await createCompany();
+    await prisma.organization.update({ where: { id: admin.organizationId }, data: { closedAt: new Date() } });
+    await expect(
+      inviteMember(admin, { name: "New Person", email: `new-${Date.now()}@example.com`, password: "Correct-Horse-3", role: "WORKER" }),
+    ).rejects.toMatchObject({ code: "workspace_closed" });
+    expect(await prisma.membership.count({ where: { organizationId: admin.organizationId } })).toBe(1);
   });
 });
 

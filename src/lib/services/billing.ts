@@ -155,9 +155,26 @@ async function findSubscriptionFor(subscription: Stripe.Subscription) {
   return null;
 }
 
+const ENDED_IN_STRIPE = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Cancels a Stripe subscription immediately. If Stripe already canceled it, that
+ * counts as success so a retry can finish the local sign-in removal after a
+ * database rollback.
+ */
+export async function cancelLiveSubscription(id: string, gateway: Pick<BillingGateway, "subscriptions">) {
+  const current = await gateway.subscriptions.retrieve(id);
+  if (ENDED_IN_STRIPE.has(current.status)) return { id: current.id, status: current.status };
+  return gateway.subscriptions.cancel(id);
+}
+
 export async function syncStripeSubscription(subscription: Stripe.Subscription, eventCreated: Date) {
   const row = await findSubscriptionFor(subscription);
   if (!row) return "unmatched";
+  if (row.organization.closedAt && !ENDED_IN_STRIPE.has(subscription.status)) {
+    logServerEvent("billing_closed_workspace_event", { organizationId: row.organizationId });
+    return "workspace_closed";
+  }
   const customerId = idOf(subscription.customer);
   if (row.stripeCustomerId && customerId && row.stripeCustomerId !== customerId) return "customer_mismatch";
   if (row.stripeSubscriptionId && row.stripeSubscriptionId !== subscription.id) {
