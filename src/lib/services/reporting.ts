@@ -1,5 +1,5 @@
 import type { Actor } from "../actor";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { getCloseout } from "./local";
 
@@ -12,6 +12,7 @@ export function containsScoreKey(value: unknown): boolean {
 }
 
 export async function getProjectDashboard(actor: Actor, projectId: string) {
+  bindTenant(actor);
   const project = await prisma.project.findFirst({
     where: { id: projectId, organizationId: actor.organizationId },
     select: { id: true, name: true },

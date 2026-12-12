@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { PARTIALLY_READ_CODES } from "../review-queue";
 import { permitNeedsEvidence } from "../permit-gaps";
@@ -8,6 +8,7 @@ import { citySourceSchema, parseInput, permitSchema, reviewSchema } from "../val
 import { audit } from "./common";
 
 export async function listReviewQueue(actor: Actor) {
+  bindTenant(actor);
   const requirements = await prisma.regulatoryRequirement.findMany({
     where: { code: { in: [...PARTIALLY_READ_CODES] } },
     orderBy: { citation: "asc" },
@@ -23,6 +24,7 @@ export async function listReviewQueue(actor: Actor) {
 }
 
 export async function recordQualifiedReview(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(reviewSchema, input);
   const requirement = await prisma.regulatoryRequirement.findUnique({ where: { id: data.requirementId } });
@@ -54,6 +56,7 @@ export async function recordQualifiedReview(actor: Actor, input: unknown) {
 }
 
 export async function createPermit(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(permitSchema, input);
   const project = await prisma.project.findFirst({
@@ -96,6 +99,7 @@ export async function createPermit(actor: Actor, input: unknown) {
 }
 
 export async function getPermit(actor: Actor, id: string) {
+  bindTenant(actor);
   const permit = await prisma.permitRecord.findFirst({
     where: { id, organizationId: actor.organizationId },
   });
@@ -104,6 +108,7 @@ export async function getPermit(actor: Actor, id: string) {
 }
 
 export async function listPermits(actor: Actor) {
+  bindTenant(actor);
   return prisma.permitRecord.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { updatedAt: "desc" },
@@ -113,6 +118,7 @@ export async function listPermits(actor: Actor) {
 }
 
 export async function createCitySource(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(citySourceSchema, input);
   const before = await prisma.regulatoryRequirement.count();
@@ -140,6 +146,7 @@ export async function createCitySource(actor: Actor, input: unknown) {
 }
 
 export async function listCitySources(actor: Actor) {
+  bindTenant(actor);
   return prisma.citySource.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { createdAt: "desc" },

@@ -3,7 +3,7 @@ import { assertProjectCapacity, assertWorkerCapacity } from "./billing";
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
 import { promptsFor } from "../checklists";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { assertAllowedFile, safeFileName } from "../files";
 import { sha256 } from "../fingerprint";
@@ -36,6 +36,7 @@ function search(q?: string) {
 }
 
 export async function createProject(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(projectSchema, input);
   if (["PLANNED", "ACTIVE", "ON_HOLD"].includes(data.status)) await assertProjectCapacity(actor);
@@ -67,6 +68,7 @@ export async function createProject(actor: Actor, input: unknown) {
 }
 
 export async function updateProject(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const current = await requireProject(actor, id);
   const data = parseInput(projectSchema, input);
@@ -101,6 +103,7 @@ export async function updateProject(actor: Actor, id: string, input: unknown) {
 }
 
 export async function archiveProject(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireProject(actor, id);
   const project = await prisma.project.update({ where: { id }, data: { status: "ARCHIVED" } });
@@ -109,6 +112,7 @@ export async function archiveProject(actor: Actor, id: string) {
 }
 
 export async function listProjects(actor: Actor, opts: { page?: string; q?: string; archived?: boolean } = {}): Promise<Page<Awaited<ReturnType<typeof prisma.project.findMany>>[number]>> {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const q = search(opts.q);
   const where = {
@@ -124,6 +128,7 @@ export async function listProjects(actor: Actor, opts: { page?: string; q?: stri
 }
 
 export async function getProject(actor: Actor, id: string) {
+  bindTenant(actor);
   const project = await prisma.project.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: {
@@ -136,6 +141,7 @@ export async function getProject(actor: Actor, id: string) {
 }
 
 export async function assignCrew(actor: Actor, projectId: string, employeeId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireProject(actor, projectId);
   await requireEmployee(actor, employeeId);
@@ -149,6 +155,7 @@ export async function assignCrew(actor: Actor, projectId: string, employeeId: st
 }
 
 export async function removeCrew(actor: Actor, projectId: string, employeeId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireProject(actor, projectId);
   const row = await prisma.projectAssignment.findFirst({
@@ -180,6 +187,7 @@ export function toEmployeeView<T extends { email: string | null; phone: string |
 }
 
 export async function createEmployee(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(employeeSchema, input);
   await assertWorkerCapacity(actor);
@@ -192,6 +200,7 @@ export async function createEmployee(actor: Actor, input: unknown) {
 }
 
 export async function updateEmployee(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireEmployee(actor, id);
   const data = parseInput(employeeSchema, input);
@@ -202,6 +211,7 @@ export async function updateEmployee(actor: Actor, id: string, input: unknown) {
 }
 
 export async function archiveEmployee(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireEmployee(actor, id);
   const employee = await prisma.employee.update({ where: { id }, data: { status: "ARCHIVED" } });
@@ -210,6 +220,7 @@ export async function archiveEmployee(actor: Actor, id: string) {
 }
 
 export async function listEmployees(actor: Actor, opts: { page?: string; q?: string; archived?: boolean } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const q = search(opts.q);
   const where = {
@@ -233,6 +244,7 @@ export async function listEmployees(actor: Actor, opts: { page?: string; q?: str
 }
 
 export async function listProjectOptions(actor: Actor) {
+  bindTenant(actor);
   return prisma.project.findMany({
     where: { organizationId: actor.organizationId, status: { not: "ARCHIVED" } },
     orderBy: { name: "asc" },
@@ -242,6 +254,7 @@ export async function listProjectOptions(actor: Actor) {
 }
 
 export async function listEmployeeOptions(actor: Actor) {
+  bindTenant(actor);
   const rows = await prisma.employee.findMany({
     where: { organizationId: actor.organizationId, status: "ACTIVE" },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
@@ -252,6 +265,7 @@ export async function listEmployeeOptions(actor: Actor) {
 }
 
 export async function getEmployee(actor: Actor, id: string) {
+  bindTenant(actor);
   const employee = await requireEmployee(actor, id);
   return toEmployeeView(actor, employee);
 }
@@ -274,6 +288,7 @@ async function createUserTask(
 }
 
 export async function createMeeting(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(meetingSchema, input);
   if (data.projectId) await requireProject(actor, data.projectId);
@@ -304,12 +319,14 @@ export async function createMeeting(actor: Actor, input: unknown) {
 }
 
 export async function createTailgate(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   void input;
   throw new AppError("use_kiosk");
 }
 
 export async function listTailgates(actor: Actor, opts: { page?: string; projectId?: string } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const projectId = opts.projectId?.trim() || "";
   if (projectId) {
@@ -352,6 +369,7 @@ export async function listTailgates(actor: Actor, opts: { page?: string; project
 }
 
 export async function projectTailgateStatus(actor: Actor, projectId: string) {
+  bindTenant(actor);
   await requireProject(actor, projectId);
   const last = await prisma.safetyMeeting.findFirst({
     where: { organizationId: actor.organizationId, projectId, meetingKind: "TAILGATE", status: "COMPLETE" },
@@ -362,6 +380,7 @@ export async function projectTailgateStatus(actor: Actor, projectId: string) {
 }
 
 export async function listTailgateCadence(actor: Actor) {
+  bindTenant(actor);
   const projects = await prisma.project.findMany({
     where: { organizationId: actor.organizationId, status: "ACTIVE" },
     orderBy: { name: "asc" },
@@ -390,6 +409,7 @@ export async function listTailgateCadence(actor: Actor) {
 }
 
 export async function updateMeeting(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const existing = await requireMeeting(actor, id);
   const data = parseInput(meetingSchema, input);
@@ -428,6 +448,7 @@ export async function updateMeeting(actor: Actor, id: string, input: unknown) {
 }
 
 export async function archiveMeeting(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireMeeting(actor, id);
   await prisma.safetyMeeting.update({ where: { id }, data: { status: "ARCHIVED" } });
@@ -435,6 +456,7 @@ export async function archiveMeeting(actor: Actor, id: string) {
 }
 
 export async function listMeetings(actor: Actor, opts: { page?: string; archived?: boolean } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const where = {
     organizationId: actor.organizationId,
@@ -454,6 +476,7 @@ export async function listMeetings(actor: Actor, opts: { page?: string; archived
 }
 
 export async function getMeeting(actor: Actor, id: string) {
+  bindTenant(actor);
   const meeting = await prisma.safetyMeeting.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: {
@@ -467,6 +490,7 @@ export async function getMeeting(actor: Actor, id: string) {
 }
 
 export async function setAttendance(actor: Actor, meetingId: string, employeeIds: string[]) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireMeeting(actor, meetingId);
   const unique = [...new Set(employeeIds.filter(Boolean))];
@@ -493,6 +517,7 @@ export async function setAttendance(actor: Actor, meetingId: string, employeeIds
 }
 
 export async function acknowledgeOwnAttendance(actor: Actor, meetingId: string) {
+  bindTenant(actor);
   assertCan(actor, "acknowledge_meeting");
   await requireMeeting(actor, meetingId);
   const employee = await prisma.employee.findFirst({
@@ -516,6 +541,7 @@ export async function acknowledgeOwnAttendance(actor: Actor, meetingId: string) 
 }
 
 export async function createTraining(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(trainingSchema, input);
   await requireEmployee(actor, data.employeeId);
@@ -538,6 +564,7 @@ export async function createTraining(actor: Actor, input: unknown) {
 }
 
 export async function updateTraining(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const existing = await prisma.trainingRecord.findFirst({ where: { id, organizationId: actor.organizationId } });
   if (!existing) throw new AppError("not_found");
@@ -561,6 +588,7 @@ export async function updateTraining(actor: Actor, id: string, input: unknown) {
 }
 
 export async function archiveTraining(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const existing = await prisma.trainingRecord.findFirst({ where: { id, organizationId: actor.organizationId } });
   if (!existing) throw new AppError("not_found");
@@ -569,6 +597,7 @@ export async function archiveTraining(actor: Actor, id: string) {
 }
 
 export async function listTraining(actor: Actor, opts: { page?: string; archived?: boolean } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const where = {
     organizationId: actor.organizationId,
@@ -589,6 +618,7 @@ export async function listTraining(actor: Actor, opts: { page?: string; archived
 }
 
 export async function getTraining(actor: Actor, id: string) {
+  bindTenant(actor);
   const record = await prisma.trainingRecord.findFirst({
     where: {
       id,
@@ -602,6 +632,7 @@ export async function getTraining(actor: Actor, id: string) {
 }
 
 export async function createInspection(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(inspectionSchema, input);
   await requireProject(actor, data.projectId);
@@ -628,6 +659,7 @@ export async function createInspection(actor: Actor, input: unknown) {
 }
 
 export async function updateInspection(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireInspection(actor, id);
   const data = parseInput(inspectionSchema, input);
@@ -654,6 +686,7 @@ export async function updateInspection(actor: Actor, id: string, input: unknown)
 }
 
 export async function archiveInspection(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireInspection(actor, id);
   await prisma.inspection.update({ where: { id }, data: { status: "ARCHIVED" } });
@@ -661,6 +694,7 @@ export async function archiveInspection(actor: Actor, id: string) {
 }
 
 export async function listInspections(actor: Actor, opts: { page?: string; archived?: boolean } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const where = {
     organizationId: actor.organizationId,
@@ -680,6 +714,7 @@ export async function listInspections(actor: Actor, opts: { page?: string; archi
 }
 
 export async function getInspection(actor: Actor, id: string) {
+  bindTenant(actor);
   const inspection = await prisma.inspection.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: {
@@ -696,6 +731,7 @@ export async function saveChecklist(
   inspectionId: string,
   answers: { key: string; result: string; note: string }[],
 ) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const inspection = await requireInspection(actor, inspectionId);
   const allowed = new Set(promptsFor(inspection.category).map((prompt) => prompt.key));
@@ -711,6 +747,7 @@ export async function saveChecklist(
 }
 
 export async function addFinding(actor: Actor, inspectionId: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   await requireInspection(actor, inspectionId);
   const data = parseInput(findingSchema, input);
@@ -728,6 +765,7 @@ export async function addFinding(actor: Actor, inspectionId: string, input: unkn
 }
 
 export async function setFindingStatus(actor: Actor, findingId: string, status: "OPEN" | "CORRECTED") {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const finding = await prisma.finding.findFirst({
     where: { id: findingId, organizationId: actor.organizationId },
@@ -786,6 +824,7 @@ async function writeCorrective(actor: Actor, findingId: string, data: Corrective
 }
 
 export async function addCorrectiveAction(actor: Actor, findingId: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const finding = await prisma.finding.findFirst({ where: { id: findingId, organizationId: actor.organizationId } });
   if (!finding) throw new AppError("not_found");
@@ -794,12 +833,14 @@ export async function addCorrectiveAction(actor: Actor, findingId: string, input
 }
 
 export async function updateCorrectiveAction(actor: Actor, findingId: string, actionId: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(correctiveActionSchema, input);
   return writeCorrective(actor, findingId, data, actionId);
 }
 
 export async function createIncident(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "report_incident");
   const data = parseInput(incidentSchema, input);
   if (data.projectId) await requireProject(actor, data.projectId);
@@ -830,6 +871,7 @@ export async function createIncident(actor: Actor, input: unknown) {
 }
 
 export async function updateIncident(actor: Actor, id: string, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "report_incident");
   const existing = await prisma.incidentReport.findFirst({
     where: {
@@ -867,6 +909,7 @@ export async function updateIncident(actor: Actor, id: string, input: unknown) {
 }
 
 export async function listIncidents(actor: Actor, opts: { page?: string } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const where = {
     organizationId: actor.organizationId,
@@ -895,6 +938,7 @@ export async function listIncidents(actor: Actor, opts: { page?: string } = {}) 
 }
 
 export async function getIncident(actor: Actor, id: string) {
+  bindTenant(actor);
   const incident = await prisma.incidentReport.findFirst({
     where: {
       id,
@@ -920,6 +964,7 @@ export async function createDocument(
   input: unknown,
   file?: { name: string; mimeType: string; bytes: Buffer } | null,
 ) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(documentSchema, input);
   if (data.projectId) await requireProject(actor, data.projectId);
@@ -956,6 +1001,7 @@ export async function createDocument(
 }
 
 export async function archiveDocument(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const existing = await prisma.safetyDocument.findFirst({ where: { id, organizationId: actor.organizationId } });
   if (!existing) throw new AppError("not_found");
@@ -964,6 +1010,7 @@ export async function archiveDocument(actor: Actor, id: string) {
 }
 
 export async function listDocuments(actor: Actor, opts: { page?: string; archived?: boolean } = {}) {
+  bindTenant(actor);
   const paging = pageArgs(opts.page);
   const where = {
     organizationId: actor.organizationId,
@@ -993,6 +1040,7 @@ export async function listDocuments(actor: Actor, opts: { page?: string; archive
 }
 
 export async function getDocument(actor: Actor, id: string) {
+  bindTenant(actor);
   const document = await prisma.safetyDocument.findFirst({
     where: { id, organizationId: actor.organizationId },
     select: {
@@ -1014,6 +1062,7 @@ export async function getDocument(actor: Actor, id: string) {
 }
 
 export async function readDocumentFile(actor: Actor, id: string) {
+  bindTenant(actor);
   const document = await prisma.safetyDocument.findFirst({
     where: { id, organizationId: actor.organizationId, archived: false },
   });
@@ -1025,6 +1074,7 @@ export async function readDocumentFile(actor: Actor, id: string) {
 }
 
 export async function getDashboard(actor: Actor) {
+  bindTenant(actor);
   const organizationId = actor.organizationId;
   const worker = actor.role === "WORKER";
   const [activeProjects, unconfirmed, openActions, imminent, openIncidents, openTasks, meetings, trainings, iippProgram, cadence] = await Promise.all([
@@ -1085,6 +1135,7 @@ export async function getDashboard(actor: Actor) {
 }
 
 export async function listOpenTasks(actor: Actor) {
+  bindTenant(actor);
   return prisma.complianceTask.findMany({
     where: { organizationId: actor.organizationId, status: "OPEN" },
     orderBy: [{ dueAt: "asc" }, { createdAt: "desc" }],

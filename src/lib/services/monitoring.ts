@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan, assertFeature, assertKind } from "../authz";
-import { prisma } from "../db";
+import { prisma, tenantPrisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { parseInput, shareRequestSchema } from "../validation";
 import { assertMonitoringCapacity } from "./billing";
@@ -16,6 +16,7 @@ const DAY = 24 * 60 * 60 * 1000;
 // Agency side
 
 export async function requestMonitoring(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "monitoring");
   const data = parseInput(shareRequestSchema, input);
@@ -48,6 +49,7 @@ export async function requestMonitoring(actor: Actor, input: unknown) {
 }
 
 export async function stopMonitoring(actor: Actor, shareId: string) {
+  bindTenant(actor);
   assertKind(actor, "AGENCY");
   assertCan(actor, "manage_org");
   const share = await prisma.complianceShare.findFirst({ where: { id: shareId, agencyOrgId: actor.organizationId } });
@@ -56,7 +58,8 @@ export async function stopMonitoring(actor: Actor, shareId: string) {
   await audit(prisma, actor, "stop_monitoring", "ComplianceShare", share.id, {});
 }
 
-export async function listMonitoredContractors(actor: Actor) {
+export async function listMonitoredContractors(actor: Actor, now = new Date()) {
+  bindTenant(actor);
   assertCan(actor, "view_monitoring");
   const shares = await prisma.complianceShare.findMany({
     where: { agencyOrgId: actor.organizationId },
@@ -66,13 +69,14 @@ export async function listMonitoredContractors(actor: Actor) {
   const active = shares.filter((share) => share.status === "ACTIVE");
   const summaries = new Map<string, ComplianceSummary>();
   for (const share of active) {
-    summaries.set(share.contractorOrgId, await computeSummary(share.contractorOrgId));
-    await recordSummaryView(actor, share);
+    summaries.set(share.contractorOrgId, await computeSummary(share.contractorOrgId, now));
+    await recordSummaryView(actor, share, now);
   }
   return shares.map((share) => ({ ...share, summary: summaries.get(share.contractorOrgId) ?? null }));
 }
 
 export async function getContractorSummary(actor: Actor, contractorOrgId: string) {
+  bindTenant(actor);
   assertCan(actor, "view_monitoring");
   const share = await prisma.complianceShare.findUnique({
     where: { agencyOrgId_contractorOrgId: { agencyOrgId: actor.organizationId, contractorOrgId } },
@@ -91,14 +95,14 @@ const VIEW_LOG_WINDOW_MS = 60 * 60 * 1000;
  * views by the same person within an hour are folded into the first entry so
  * dashboards do not flood the contractor's log.
  */
-async function recordSummaryView(actor: Actor, share: { id: string; contractorOrgId: string }) {
+async function recordSummaryView(actor: Actor, share: { id: string; contractorOrgId: string }, now = new Date()) {
   const recent = await prisma.auditEvent.findFirst({
     where: {
       organizationId: share.contractorOrgId,
       actorUserId: actor.userId,
       action: "agency_viewed_summary",
       entityId: share.id,
-      createdAt: { gte: new Date(Date.now() - VIEW_LOG_WINDOW_MS) },
+      createdAt: { gte: new Date(now.getTime() - VIEW_LOG_WINDOW_MS) },
     },
     select: { id: true },
   });
@@ -122,6 +126,7 @@ async function recordSummaryView(actor: Actor, share: { id: string; contractorOr
 // Contractor side
 
 export async function listSharesForContractor(actor: Actor) {
+  bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   return prisma.complianceShare.findMany({
     where: { contractorOrgId: actor.organizationId },
@@ -131,6 +136,7 @@ export async function listSharesForContractor(actor: Actor) {
 }
 
 export async function respondToShare(actor: Actor, shareId: string, accept: boolean) {
+  bindTenant(actor);
   assertCan(actor, "manage_sharing");
   const share = await prisma.complianceShare.findFirst({ where: { id: shareId, contractorOrgId: actor.organizationId } });
   if (!share) throw new AppError("not_found");
@@ -144,6 +150,7 @@ export async function respondToShare(actor: Actor, shareId: string, accept: bool
 }
 
 export async function revokeShare(actor: Actor, shareId: string) {
+  bindTenant(actor);
   assertCan(actor, "manage_sharing");
   const share = await prisma.complianceShare.findFirst({ where: { id: shareId, contractorOrgId: actor.organizationId } });
   if (!share) throw new AppError("not_found");
@@ -162,6 +169,13 @@ export async function revokeShare(actor: Actor, shareId: string) {
 export type ComplianceSummary = Awaited<ReturnType<typeof computeSummary>>;
 
 export async function computeSummary(contractorOrgId: string, now = new Date()) {
+  try {
+    await tenantPrisma.$queryRaw`SELECT assert_active_share(${contractorOrgId}) AS ok`;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("not_found")) throw new AppError("not_found");
+    throw error;
+  }
   const since30 = new Date(now.getTime() - 30 * DAY);
   const since90 = new Date(now.getTime() - 90 * DAY);
   const since365 = new Date(now.getTime() - 365 * DAY);

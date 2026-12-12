@@ -1,7 +1,7 @@
-import type { Prisma, Solicitation, SolicitationStatus } from "@prisma/client";
+import { Prisma, type Solicitation, type SolicitationStatus } from "@prisma/client";
 import type { Actor } from "../actor";
 import { assertCan, assertFeature, assertKind } from "../authz";
-import { prisma } from "../db";
+import { prisma as unscoped, tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { parseInput, solicitationAddendumSchema, solicitationResponseSchema, solicitationSchema } from "../validation";
 import { assertMonitoringCapacity, assertSolicitationCapacity } from "./billing";
@@ -33,7 +33,7 @@ type Tx = Prisma.TransactionClient;
  * with a concurrent close, cancel, award, or bid.
  */
 async function lockSolicitation(tx: Tx, id: string) {
-  const rows = await tx.$queryRaw<{ status: SolicitationStatus; due_at: Date }[]>`SELECT status, due_at FROM solicitations WHERE id = ${id} FOR UPDATE`;
+  const rows = await tx.$queryRaw<{ status: SolicitationStatus; due_at: Date }[]>`SELECT status, due_at FROM lock_solicitation(${id})`;
   if (!rows[0]) throw new AppError("not_found");
   return { status: rows[0].status, dueAt: rows[0].due_at };
 }
@@ -58,6 +58,7 @@ async function requireVisibleSolicitation(id: string) {
 // Agency side
 
 export async function listAgencySolicitations(actor: Actor) {
+  bindTenant(actor);
   assertKind(actor, "AGENCY");
   const rows = await prisma.solicitation.findMany({
     where: { organizationId: actor.organizationId },
@@ -77,6 +78,7 @@ export async function listAgencySolicitations(actor: Actor) {
 }
 
 export async function createSolicitation(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "solicitations");
   const data = parseInput(solicitationSchema, input);
@@ -91,6 +93,7 @@ export async function createSolicitation(actor: Actor, input: unknown) {
 }
 
 export async function publishSolicitation(actor: Actor, id: string, now = new Date()) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "solicitations");
   const row = await requireOwnSolicitation(actor, id);
@@ -103,6 +106,7 @@ export async function publishSolicitation(actor: Actor, id: string, now = new Da
 }
 
 export async function addSolicitationAddendum(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const data = parseInput(solicitationAddendumSchema, input);
   const row = await requireOwnSolicitation(actor, data.solicitationId);
@@ -125,6 +129,7 @@ export async function addSolicitationAddendum(actor: Actor, input: unknown) {
 }
 
 export async function closeSolicitation(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
   if (row.status !== "OPEN") throw new AppError("invalid_state");
@@ -136,6 +141,7 @@ export async function closeSolicitation(actor: Actor, id: string) {
 }
 
 export async function cancelSolicitation(actor: Actor, id: string) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
   if (row.status === "AWARDED" || row.status === "CANCELLED") throw new AppError("invalid_state");
@@ -152,6 +158,7 @@ export async function cancelSolicitation(actor: Actor, id: string) {
  * compliance summary with the agency.
  */
 export async function awardSolicitation(actor: Actor, id: string, responseId: string, now = new Date()) {
+  bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
   // Award only after the due time, when bid amounts are unsealed for the agency.
@@ -202,6 +209,7 @@ export async function awardSolicitation(actor: Actor, id: string, responseId: st
 }
 
 export async function getAgencySolicitation(actor: Actor, id: string, now = new Date()) {
+  bindTenant(actor);
   const row = await requireOwnSolicitation(actor, id);
   const [addenda, responses] = await Promise.all([
     prisma.solicitationAddendum.findMany({ where: { solicitationId: row.id }, orderBy: { number: "asc" } }),
@@ -304,21 +312,32 @@ const publicSelect = {
 
 /** Open solicitations, safe for an unauthenticated public page. */
 export async function listPublicSolicitations(filters: OpportunityFilters = {}, now = new Date()) {
-  return prisma.solicitation.findMany({ where: opportunityWhere(filters, now), select: publicSelect, orderBy: { dueAt: "asc" }, take: 100 });
+  return unscoped.solicitation.findMany({ where: opportunityWhere(filters, now), select: publicSelect, orderBy: { dueAt: "asc" }, take: 100 });
 }
 
 export async function listOpportunities(actor: Actor, filters: OpportunityFilters = {}, now = new Date()) {
+  bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   const rows = await prisma.solicitation.findMany({ where: opportunityWhere(filters, now), select: publicSelect, orderBy: { dueAt: "asc" }, take: 100 });
+  bindTenant(actor);
+  const counts = rows.length
+    ? await prisma.$queryRaw<{ id: string; holders: number }[]>`SELECT id, plan_holder_count(id) AS holders FROM solicitations WHERE id IN (${Prisma.join(rows.map((row) => row.id))})`
+    : [];
+  const holdersById = new Map(counts.map((row) => [row.id, Number(row.holders)]));
   const mine = await prisma.solicitationResponse.findMany({
     where: { contractorOrgId: actor.organizationId, solicitationId: { in: rows.map((row) => row.id) } },
     select: { solicitationId: true, status: true },
   });
   const status = new Map(mine.map((row) => [row.solicitationId, row.status]));
-  return rows.map((row) => ({ ...row, myStatus: status.get(row.id) ?? null }));
+  return rows.map((row) => ({
+    ...row,
+    myStatus: status.get(row.id) ?? null,
+    _count: { ...row._count, responses: holdersById.get(row.id) ?? row._count.responses },
+  }));
 }
 
 export async function listMyResponses(actor: Actor) {
+  bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   return prisma.solicitationResponse.findMany({
     where: { contractorOrgId: actor.organizationId },
@@ -329,28 +348,26 @@ export async function listMyResponses(actor: Actor) {
 }
 
 export async function getOpportunity(actor: Actor, id: string) {
+  bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
   const row = await requireVisibleSolicitation(id);
-  const [addenda, mine, planHolders, imported] = await Promise.all([
+  const [addenda, mine, planHolderRows, imported] = await Promise.all([
     prisma.solicitationAddendum.findMany({ where: { solicitationId: row.id }, orderBy: { number: "asc" } }),
     prisma.solicitationResponse.findUnique({ where: { solicitationId_contractorOrgId: { solicitationId: row.id, contractorOrgId: actor.organizationId } } }),
-    prisma.solicitationResponse.findMany({
-      where: { solicitationId: row.id, status: { not: "WITHDRAWN" } },
-      select: { contractor: { select: { name: true } } },
-      orderBy: { createdAt: "asc" },
-    }),
+    prisma.$queryRaw<{ name: string }[]>`SELECT name FROM plan_holder_names(${row.id})`,
     prisma.bidOpportunity.findFirst({ where: { organizationId: actor.organizationId, solicitationId: row.id }, select: { id: true } }),
   ]);
   return {
     solicitation: { ...row, effective: effectiveStatus(row) },
     addenda,
     mine,
-    planHolders: planHolders.map((p) => p.contractor.name),
+    planHolders: planHolderRows.map((holder) => holder.name),
     importedBidId: imported?.id ?? null,
   };
 }
 
 export async function joinPlanHolders(actor: Actor, solicitationId: string) {
+  bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   assertFeature(actor, "opportunities");
   const row = await requireVisibleSolicitation(solicitationId);
@@ -365,6 +382,7 @@ export async function joinPlanHolders(actor: Actor, solicitationId: string) {
 }
 
 export async function submitBidResponse(actor: Actor, input: unknown, now = new Date()) {
+  bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   assertFeature(actor, "opportunities");
   const data = parseInput(solicitationResponseSchema, input);
@@ -395,6 +413,7 @@ export async function submitBidResponse(actor: Actor, input: unknown, now = new 
 }
 
 export async function withdrawBidResponse(actor: Actor, solicitationId: string, now = new Date()) {
+  bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   const row = await requireVisibleSolicitation(solicitationId);
   if (!isAcceptingBids(row, now)) throw new AppError("bids_closed");
@@ -411,6 +430,7 @@ export async function withdrawBidResponse(actor: Actor, solicitationId: string, 
 
 /** Copies a solicitation into the contractor's own bid desk for estimating. */
 export async function importToBidDesk(actor: Actor, solicitationId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_desk");
   const row = await requireVisibleSolicitation(solicitationId);
@@ -456,6 +476,7 @@ export async function importToBidDesk(actor: Actor, solicitationId: string) {
 }
 
 export async function getAgencyDashboard(actor: Actor, now = new Date()) {
+  bindTenant(actor);
   assertKind(actor, "AGENCY");
   const week = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const [open, dueSoon, responses, shares, upcoming] = await Promise.all([

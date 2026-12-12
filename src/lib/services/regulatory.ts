@@ -1,7 +1,7 @@
 import type { ApplicabilityState, Prisma, ReviewStatus } from "@prisma/client";
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { prisma as unscoped, tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { programShape, revisionShape, samePlan, snapshotElements } from "../iipp-plan";
 import { iippHeaderSchema, iippSubmittalSchema, parseInput, applicabilitySchema, catalogSearchSchema, evidenceLinkSchema } from "../validation";
@@ -9,7 +9,7 @@ import { audit, requireProject } from "./common";
 
 export async function listSources(q?: string) {
   const query = q?.trim().slice(0, 80);
-  return prisma.regulatorySource.findMany({
+  return unscoped.regulatorySource.findMany({
     where: query
       ? {
           OR: [
@@ -25,7 +25,7 @@ export async function listSources(q?: string) {
 }
 
 export async function getSource(id: string) {
-  const source = await prisma.regulatorySource.findUnique({
+  const source = await unscoped.regulatorySource.findUnique({
     where: { id },
     include: {
       agency: true,
@@ -41,7 +41,7 @@ export async function getSource(id: string) {
 
 export async function listRequirements(q?: string) {
   const query = q?.trim().slice(0, 80);
-  return prisma.regulatoryRequirement.findMany({
+  return unscoped.regulatoryRequirement.findMany({
     where: query
       ? {
           OR: [
@@ -64,6 +64,7 @@ export function catalogGuidance(requirement: { citation: string; reviewStatus: s
 }
 
 export async function searchCatalog(actor: Actor, input: unknown) {
+  bindTenant(actor);
   const filters = parseInput(catalogSearchSchema, input);
   const and: Prisma.RegulatoryRequirementWhereInput[] = [];
   const query = filters.q?.trim();
@@ -122,11 +123,11 @@ export async function searchCatalog(actor: Actor, input: unknown) {
 }
 
 export async function listJurisdictions() {
-  return prisma.jurisdiction.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true } });
+  return unscoped.jurisdiction.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true } });
 }
 
 export async function getRequirement(id: string) {
-  const requirement = await prisma.regulatoryRequirement.findUnique({
+  const requirement = await unscoped.regulatoryRequirement.findUnique({
     where: { id },
     include: {
       source: { include: { agency: true } },
@@ -141,6 +142,7 @@ export async function getRequirement(id: string) {
 }
 
 export async function flagSourceForManualReview(actor: Actor, sourceId: string, reason: string) {
+  bindTenant(actor);
   assertCan(actor, "flag_source");
   const note = reason.trim();
   if (note.length < 10) throw new AppError("too_small", "note");
@@ -163,6 +165,7 @@ export async function flagSourceForManualReview(actor: Actor, sourceId: string, 
 }
 
 export async function assignRequirement(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(applicabilitySchema, input);
   const requirement = await prisma.regulatoryRequirement.findUnique({ where: { id: data.requirementId } });
@@ -215,6 +218,7 @@ export async function assignRequirement(actor: Actor, input: unknown) {
 }
 
 export async function linkEvidence(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(evidenceLinkSchema, input);
   if (data.status === "COMPLETED" && data.note.trim().length < 15) throw new AppError("evidence_required");
@@ -269,6 +273,7 @@ export async function linkEvidence(actor: Actor, input: unknown) {
 }
 
 export async function listEvidenceForRequirement(actor: Actor, requirementId: string) {
+  bindTenant(actor);
   return prisma.complianceEvidenceLink.findMany({
     where: { organizationId: actor.organizationId, requirementId },
     orderBy: { createdAt: "desc" },
@@ -276,6 +281,7 @@ export async function listEvidenceForRequirement(actor: Actor, requirementId: st
 }
 
 export async function getIipp(actor: Actor) {
+  bindTenant(actor);
   const program = await prisma.iippProgram.findUnique({
     where: { organizationId: actor.organizationId },
     include: { elements: { orderBy: { sortOrder: "asc" } } },
@@ -288,6 +294,7 @@ export async function updateIipp(
   actor: Actor,
   input: { procedures: Record<string, { procedure?: string; responsible?: string }>; claim?: string; header?: unknown },
 ) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const program = await getIipp(actor);
   const header = parseInput(iippHeaderSchema, input.header ?? {});
@@ -328,6 +335,7 @@ export async function updateIipp(
 }
 
 export async function getIippVault(actor: Actor) {
+  bindTenant(actor);
   const program = await getIipp(actor);
   const revisions = await prisma.iippRevision.findMany({
     where: { organizationId: actor.organizationId, programId: program.id },
@@ -352,6 +360,7 @@ function assertReadyToPublish(program: {
 }
 
 export async function publishIippRevision(actor: Actor) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const program = await getIipp(actor);
   assertReadyToPublish(program);
@@ -382,6 +391,7 @@ export async function publishIippRevision(actor: Actor) {
 }
 
 export async function markIippVerified(actor: Actor) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const program = await getIipp(actor);
   return prisma.$transaction(async (tx) => {
@@ -401,6 +411,7 @@ export async function markIippVerified(actor: Actor) {
 }
 
 export async function listIippSubmittals(actor: Actor, projectId?: string) {
+  bindTenant(actor);
   const scoped = projectId?.trim() || "";
   if (scoped) {
     const project = await prisma.project.findFirst({
@@ -418,6 +429,7 @@ export async function listIippSubmittals(actor: Actor, projectId?: string) {
 }
 
 export async function createIippSubmittal(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(iippSubmittalSchema, input);
   await requireProject(actor, data.projectId);
@@ -436,6 +448,7 @@ export async function createIippSubmittal(actor: Actor, input: unknown) {
 }
 
 export async function setIippSubmittalStatus(actor: Actor, id: string, status: "PENDING_REVIEW" | "APPROVED") {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const existing = await prisma.iippSubmittal.findFirst({ where: { id, organizationId: actor.organizationId } });
   if (!existing) throw new AppError("not_found");
@@ -448,6 +461,7 @@ export async function setIippSubmittalStatus(actor: Actor, id: string, status: "
 }
 
 export async function listAudit(actor: Actor) {
+  bindTenant(actor);
   assertCan(actor, "manage_org");
   return prisma.auditEvent.findMany({
     where: { organizationId: actor.organizationId },

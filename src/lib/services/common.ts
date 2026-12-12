@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { Actor } from "../actor";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 
 type Writer = Prisma.TransactionClient | PrismaClient;
@@ -13,6 +13,7 @@ export async function audit(
   entityId: string,
   metadata: Prisma.InputJsonValue = {},
 ) {
+  bindTenant(actor);
   await db.auditEvent.create({
     data: {
       organizationId: actor.organizationId,
@@ -27,6 +28,7 @@ export async function audit(
 }
 
 export async function requireProject(actor: Actor, projectId: string) {
+  bindTenant(actor);
   const project = await prisma.project.findFirst({
     where: { id: projectId, organizationId: actor.organizationId },
   });
@@ -35,6 +37,7 @@ export async function requireProject(actor: Actor, projectId: string) {
 }
 
 export async function requireEmployee(actor: Actor, employeeId: string) {
+  bindTenant(actor);
   const employee = await prisma.employee.findFirst({
     where: { id: employeeId, organizationId: actor.organizationId },
   });
@@ -43,6 +46,7 @@ export async function requireEmployee(actor: Actor, employeeId: string) {
 }
 
 export async function requireMeeting(actor: Actor, meetingId: string) {
+  bindTenant(actor);
   const meeting = await prisma.safetyMeeting.findFirst({
     where: { id: meetingId, organizationId: actor.organizationId },
   });
@@ -51,6 +55,7 @@ export async function requireMeeting(actor: Actor, meetingId: string) {
 }
 
 export async function requireInspection(actor: Actor, inspectionId: string) {
+  bindTenant(actor);
   const inspection = await prisma.inspection.findFirst({
     where: { id: inspectionId, organizationId: actor.organizationId },
   });

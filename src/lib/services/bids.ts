@@ -4,7 +4,7 @@ import { assertCan, assertFeature } from "../authz";
 import { runBidAssist, type AssistResult } from "../bid-assist";
 import { computeBidTotals } from "../bid-math";
 import { priceGuideItem } from "../bid-price-guide";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { pacificYear } from "../time";
 import {
@@ -105,6 +105,7 @@ export function bidReadiness(
 }
 
 export async function listBids(actor: Actor) {
+  bindTenant(actor);
   const bids = await prisma.bidOpportunity.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: [{ dueAt: "asc" }],
@@ -119,6 +120,7 @@ export async function listBids(actor: Actor) {
 }
 
 export async function createBid(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_desk");
   const data = parseInput(bidSchema, input);
@@ -148,6 +150,7 @@ export async function createBid(actor: Actor, input: unknown) {
 }
 
 export async function getBid(actor: Actor, id: string) {
+  bindTenant(actor);
   const bid = await prisma.bidOpportunity.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: {
@@ -171,6 +174,7 @@ export async function getBid(actor: Actor, id: string) {
 }
 
 export async function updateBidSettings(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(bidSettingsSchema, input);
   const bid = await requireBid(actor, data.bidId);
@@ -189,6 +193,7 @@ export async function updateBidSettings(actor: Actor, input: unknown) {
 }
 
 export async function addBidAddendum(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(bidAddendumSchema, input);
   const bid = await requireBid(actor, data.bidId);
@@ -209,6 +214,7 @@ export async function addBidAddendum(actor: Actor, input: unknown) {
 }
 
 export async function acknowledgeBidAddendum(actor: Actor, addendumId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const row = await prisma.bidAddendum.findFirst({ where: { id: addendumId, organizationId: actor.organizationId } });
   if (!row) throw new AppError("not_found");
@@ -227,6 +233,7 @@ async function nextSort(bidId: string) {
 }
 
 export async function addBidLineItem(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   // A price guide pick fills any blank description, unit, or unit price with the guide's typical values.
   const raw = { ...(input as Record<string, string>) };
@@ -264,6 +271,7 @@ export async function addBidLineItem(actor: Actor, input: unknown) {
 }
 
 export async function deleteBidLineItem(actor: Actor, itemId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const row = await prisma.bidLineItem.findFirst({ where: { id: itemId, organizationId: actor.organizationId } });
   if (!row) throw new AppError("not_found");
@@ -277,6 +285,7 @@ export async function runBidAssistant(
   input: unknown,
   options: { claude?: (text: string) => Promise<AssistResult> } = {},
 ) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_assistant");
   const data = parseInput(bidAssistSchema, input);
@@ -309,6 +318,7 @@ export async function runBidAssistant(
 }
 
 export async function addDraftItemsFromRun(actor: Actor, runId: string) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const run = await prisma.bidAssistRun.findFirst({ where: { id: runId, organizationId: actor.organizationId } });
   if (!run) throw new AppError("not_found");
@@ -345,6 +355,7 @@ export async function addDraftItemsFromRun(actor: Actor, runId: string) {
 }
 
 export async function convertBidToProject(actor: Actor, input: { bidId: string; streetAddress: string }) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const bid = await requireBid(actor, input.bidId);
   if (bid.projectId) return prisma.project.findFirstOrThrow({ where: { id: bid.projectId, organizationId: actor.organizationId } });
@@ -374,6 +385,7 @@ export async function convertBidToProject(actor: Actor, input: { bidId: string; 
 }
 
 export async function getPrequalPacket(actor: Actor, now = new Date()) {
+  bindTenant(actor);
   const threeYearsAgo = new Date(now.getTime() - 3 * 365 * DAY);
   const [org, iipp, latestRevision, employees, trainings, incidents, openFindings, licenseChecks, projects] = await Promise.all([
     prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId } }),
@@ -431,6 +443,7 @@ export async function getPrequalPacket(actor: Actor, now = new Date()) {
 }
 
 export async function updatePrequalProfile(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(prequalProfileSchema, input);
   const org = await prisma.organization.update({
@@ -443,6 +456,7 @@ export async function updatePrequalProfile(actor: Actor, input: unknown) {
 
 /** Safety statistic. Does not touch the bid prequalification bonding note. */
 export async function updateEmrStatistic(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const current = await prisma.organization.findUnique({ where: { id: actor.organizationId } });
   if (!current) throw new AppError("not_found");

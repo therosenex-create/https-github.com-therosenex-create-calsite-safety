@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildActor, type Actor } from "../src/lib/actor";
 import { assertCan, can } from "../src/lib/authz";
 import { routeAllowed } from "../src/lib/route-policy";
-import { prisma } from "../src/lib/db";
+import { bindTenant, prisma, tenantPrisma } from "../src/lib/db";
 import { createBid } from "../src/lib/services/bids";
 import { getContractorSummary, listMonitoredContractors, listSharesForContractor, requestMonitoring, respondToShare, revokeShare } from "../src/lib/services/monitoring";
 import {
@@ -130,6 +130,13 @@ describe("solicitations", () => {
     await submitBidResponse(low, { solicitationId: draft.id, bidTotal: "$412,850.00", addendaAcknowledged: "1" });
     await submitBidResponse(high, { solicitationId: draft.id, bidTotal: "$455,000", addendaAcknowledged: "1" });
 
+    bindTenant(high);
+    const visibleToHigh = await tenantPrisma.solicitationResponse.findMany({ where: { solicitationId: draft.id } });
+    expect(visibleToHigh.map((row) => row.contractorOrgId)).toEqual([high.organizationId]);
+    const opportunity = await getOpportunity(high, draft.id);
+    expect(opportunity.planHolders).toEqual(["Low Bidder Paving", "High Bidder Paving"]);
+    expect(JSON.stringify(opportunity)).not.toContain("412850");
+
     const sealed = await getAgencySolicitation(agency, draft.id);
     expect(sealed.unsealed).toBe(false);
     expect(sealed.responses.every((row) => row.bidTotalCents === null)).toBe(true);
@@ -245,8 +252,7 @@ describe("consent-based monitoring", () => {
     await getContractorSummary(agency, contractor.organizationId);
     const contractorAudit = await prisma.auditEvent.findMany({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } });
     expect(contractorAudit).toHaveLength(1);
-    await prisma.auditEvent.updateMany({ where: { id: contractorAudit[0].id }, data: { createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) } });
-    const listed = await listMonitoredContractors(agency);
+    const listed = await listMonitoredContractors(agency, new Date(Date.now() + 2 * 60 * 60 * 1000));
     expect(listed[0].summary?.workers).toBe(1);
     expect(await prisma.auditEvent.count({ where: { organizationId: contractor.organizationId, action: "agency_viewed_summary" } })).toBe(2);
 

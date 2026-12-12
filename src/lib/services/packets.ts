@@ -1,6 +1,6 @@
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { packetItemSchema, packetSchema, parseInput } from "../validation";
 import { audit } from "./common";
@@ -50,6 +50,7 @@ async function labelFor(actor: Actor, kind: PacketKind, recordId: string, projec
 }
 
 export async function createPacket(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(packetSchema, input);
   if (data.projectId) {
@@ -70,6 +71,7 @@ export async function createPacket(actor: Actor, input: unknown) {
 }
 
 export async function addPacketItem(actor: Actor, input: unknown) {
+  bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(packetItemSchema, input);
   const packet = await prisma.evidencePacket.findFirst({
@@ -97,6 +99,7 @@ export async function addPacketItem(actor: Actor, input: unknown) {
 }
 
 export async function listPackets(actor: Actor) {
+  bindTenant(actor);
   return prisma.evidencePacket.findMany({
     where: { organizationId: actor.organizationId },
     orderBy: { createdAt: "desc" },
@@ -145,6 +148,7 @@ async function resolveItem(actor: Actor, kind: string, recordId: string) {
 }
 
 export async function getPacketExport(actor: Actor, id: string) {
+  bindTenant(actor);
   const packet = await prisma.evidencePacket.findFirst({
     where: { id, organizationId: actor.organizationId },
     include: { items: { orderBy: { sortOrder: "asc" } }, project: { select: { name: true } } },
@@ -170,6 +174,7 @@ export async function getPacketExport(actor: Actor, id: string) {
 }
 
 export async function listPacketChoices(actor: Actor, projectId: string | null) {
+  bindTenant(actor);
   const organizationId = actor.organizationId;
   const project = projectId ? { projectId } : {};
   const [meetings, inspections, incidents, permits, documents, works] = await Promise.all([

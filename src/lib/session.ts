@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { buildActor, type Actor } from "./actor";
-import { prisma } from "./db";
+import { prisma, bindTenant } from "./db";
 import type { Locale } from "./i18n";
 import { sessionVersionMatches } from "./session-version";
 
@@ -26,12 +26,14 @@ export const getActor = cache(async (): Promise<Actor> => {
   const preferred = jar.get("calsite_org")?.value;
   const membership = open.find((item) => item.organizationId === preferred) ?? open[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) redirect("/sign-in?revoked=1");
-  return buildActor({
+  const actor = buildActor({
     user: membership.user,
     role: membership.role,
     organization: membership.organization,
     subscription: membership.organization.subscription,
   });
+  bindTenant(actor);
+  return actor;
 });
 
 export async function getActorOrNull(): Promise<Actor | null> {
@@ -48,10 +50,12 @@ export async function getActorOrNull(): Promise<Actor | null> {
   const preferred = jar.get("calsite_org")?.value;
   const membership = open.find((item) => item.organizationId === preferred) ?? open[0];
   if (!sessionVersionMatches(session.user.sessionVersion, membership.user.sessionVersion)) return null;
-  return buildActor({
+  const actor = buildActor({
     user: membership.user,
     role: membership.role,
     organization: membership.organization,
     subscription: membership.organization.subscription,
   });
+  bindTenant(actor);
+  return actor;
 }
