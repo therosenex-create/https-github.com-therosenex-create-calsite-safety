@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PRODUCT_NAME } from "./brand";
 
 /**
  * Web app manifest for the home-screen install.
@@ -7,8 +8,8 @@ import type { MetadataRoute } from "next";
  */
 export const webManifest = {
   id: "/",
-  name: "Site Safety",
-  short_name: "Site Safety",
+  name: PRODUCT_NAME,
+  short_name: PRODUCT_NAME,
   description: "Safer Sites. Smarter Compliance.",
   start_url: "/app",
   scope: "/",

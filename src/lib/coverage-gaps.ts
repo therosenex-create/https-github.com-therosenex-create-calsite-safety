@@ -21,8 +21,8 @@ export const COVERAGE_GAPS = [
     es: "No se ha verificado ninguna ordenanza de ciudad, condado, distrito de bomberos, distrito escolar o distrito especial. Una fuente de ciudad que usted escriba permanece sin revisar y no crea requisitos.",
   },
   {
-    en: "CSLB license status, classifications, bond amounts, and DIR public-works registration rules, fees, and deadlines were not extracted. A dated manual note is not a live lookup and is not a Site Safety verification.",
-    es: "No se extrajeron el estado de la licencia de CSLB, las clasificaciones, los montos de fianzas ni las reglas, tarifas y plazos del registro de obras públicas del DIR. Una nota manual con fecha no es una consulta en vivo ni una verificación de Site Safety.",
+    en: "CSLB license status, classifications, bond amounts, and DIR public-works registration rules, fees, and deadlines were not extracted. A dated manual note is not a live lookup and is not a CalSite verification.",
+    es: "No se extrajeron el estado de la licencia de CSLB, las clasificaciones, los montos de fianzas ni las reglas, tarifas y plazos del registro de obras públicas del DIR. Una nota manual con fecha no es una consulta en vivo ni una verificación de CalSite.",
   },
   {
     en: "Prevailing-wage rates, apprentice ratios, and certified-payroll forms are not calculated or generated. No wage figure in this release is an official rate.",

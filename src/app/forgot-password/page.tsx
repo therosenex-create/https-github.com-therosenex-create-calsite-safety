@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
-import { PublicHeader, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { forgotPasswordAction } from "@/server/actions";
@@ -24,6 +24,7 @@ export default async function ForgotPasswordPage() {
           <Link className="underline" href="/sign-in">{t(locale, "auth.backToSignIn")}</Link>
         </p>
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }

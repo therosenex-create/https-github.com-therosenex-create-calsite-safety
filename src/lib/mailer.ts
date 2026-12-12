@@ -1,3 +1,4 @@
+import { PRIVACY_EMAIL, PRODUCT_NAME } from "./brand";
 import { logServerEvent } from "./log";
 
 export type InvitationMessage = {
@@ -13,6 +14,12 @@ export type PasswordResetMessage = {
   expiresMinutes: number;
 };
 
+export type DeletionNotice = {
+  name: string;
+  email: string;
+  message: string | null;
+};
+
 export type MailResult = {
   delivered: boolean;
   provider: string;
@@ -22,6 +29,7 @@ export type MailResult = {
 export interface Mailer {
   sendInvitation(message: InvitationMessage): Promise<MailResult>;
   sendPasswordReset(message: PasswordResetMessage): Promise<MailResult>;
+  sendDeletionNotice(message: DeletionNotice): Promise<MailResult>;
 }
 
 function providerName() {
@@ -43,6 +51,9 @@ class UnconfiguredMailer implements Mailer {
     return this.result();
   }
   async sendPasswordReset(): Promise<MailResult> {
+    return this.result();
+  }
+  async sendDeletionNotice(): Promise<MailResult> {
     return this.result();
   }
 }
@@ -72,16 +83,25 @@ class ResendMailer implements Mailer {
   sendInvitation(message: InvitationMessage) {
     return this.send(
       message.to,
-      `You were added to ${message.companyName} on Site Safety`,
-      `Hello ${message.inviteeName},\n\nAn admin at ${message.companyName} added you to Site Safety. Ask them for your temporary password, then sign in and change it under Settings.\n\nSite Safety`,
+      `You were added to ${message.companyName} on ${PRODUCT_NAME}`,
+      `Hello ${message.inviteeName},\n\nAn admin at ${message.companyName} added you to ${PRODUCT_NAME}. Ask them for your temporary password, then sign in and change it under Settings.\n\n${PRODUCT_NAME}`,
     );
   }
 
   sendPasswordReset(message: PasswordResetMessage) {
     return this.send(
       message.to,
-      "Reset your Site Safety password",
-      `Hello ${message.name},\n\nUse this link to set a new password. It works once and expires in ${message.expiresMinutes} minutes:\n\n${message.link}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\nSite Safety`,
+      `Reset your ${PRODUCT_NAME} password`,
+      `Hello ${message.name},\n\nUse this link to set a new password. It works once and expires in ${message.expiresMinutes} minutes:\n\n${message.link}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\n${PRODUCT_NAME}`,
+    );
+  }
+
+  sendDeletionNotice(message: DeletionNotice) {
+    const note = message.message?.trim() ? message.message.trim() : "(no message)";
+    return this.send(
+      PRIVACY_EMAIL,
+      `${PRODUCT_NAME} deletion request`,
+      `A person used the public form at /privacy#deletion.\n\nName: ${message.name}\nEmail: ${message.email}\n\n${note}\n\n${PRODUCT_NAME} does not say whether this email has an account.`,
     );
   }
 }

@@ -1,19 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa-register";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  applicationName: "Site Safety",
-  title: { default: "Site Safety", template: "%s · Site Safety" },
+  applicationName: PRODUCT_NAME,
+  title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
   description:
     "Construction safety and compliance records for California contractors: tailgates, training, inspections, incidents, IIPP, bids, and a source-linked Cal/OSHA requirement register. English and Spanish.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Site Safety",
+    title: PRODUCT_NAME,
   },
   icons: {
     icon: [

@@ -260,6 +260,7 @@ model Organization {
   mailingState               String?            @map("mailing_state")
   createdAt                  DateTime           @default(now()) @map("created_at")
   updatedAt                  DateTime           @updatedAt @map("updated_at")
+  closedAt                   DateTime?          @map("closed_at")
   memberships                Membership[]
   projects                   Project[]
   employees                  Employee[]
@@ -1856,6 +1857,20 @@ model ComplianceShare {
   @@unique([agencyOrgId, contractorOrgId])
   @@index([contractorOrgId, status])
   @@map("compliance_shares")
+}
+
+/// A deletion request from the public form. The IP is stored only as a SHA-256.
+model DeletionRequest {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String?  @db.Text
+  ipHash    String   @map("ip_hash")
+  mailed    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@map("deletion_requests")
 }
 
 /// Anonymous-endpoint throttle events. `key` is a SHA-256 of the client address, never the raw IP.

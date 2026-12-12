@@ -1,6 +1,10 @@
+import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { buildActor, type Actor } from "../actor";
 import { TRIAL_DAYS, defaultPlanFor } from "../billing/plans";
+import { WORKSPACE_DELETE_PHRASE } from "../brand";
+import type { BillingGateway } from "../billing/stripe";
+import { getStripe } from "../billing/stripe";
 import { assertCan } from "../authz";
 import { prisma } from "../db";
 import { AppError } from "../errors";
@@ -10,6 +14,7 @@ import { isLoginLimited, loginWindowStart } from "../rate-limit";
 import { consumeThrottle, releaseThrottle } from "./throttle";
 import { hashPassword, verifyPassword } from "../password";
 import {
+  deleteAccountSchema,
   inviteSchema,
   licenseCheckSchema,
   orgSchema,
@@ -188,6 +193,145 @@ export async function adminSetPassword(actor: Actor, userId: string, password: s
     data: { passwordHash: await hashPassword(parsed), sessionVersion: { increment: 1 } },
   });
   await audit(prisma, actor, "admin_set_password", "User", userId, {});
+}
+
+const BILLED_STATUSES = ["ACTIVE", "TRIALING", "PAST_DUE", "UNPAID", "INCOMPLETE"] as const;
+
+function isBilled(sub: { stripeSubscriptionId: string | null; status: string } | null | undefined) {
+  return Boolean(sub?.stripeSubscriptionId && (BILLED_STATUSES as readonly string[]).includes(sub.status));
+}
+
+export type AccountDeletionDeps = {
+  cancelSubscription?: BillingGateway["subscriptions"]["cancel"];
+};
+
+/** What Settings should show before the person submits Delete sign-in. */
+export async function accountDeletionState(userId: string) {
+  const memberships = await prisma.membership.findMany({
+    where: { userId },
+    include: { organization: { include: { subscription: true } } },
+  });
+  let lastAdmin = false;
+  let billableSoleMember = false;
+  for (const membership of memberships) {
+    const people = await prisma.membership.count({ where: { organizationId: membership.organizationId } });
+    if (membership.role === "ADMIN" && people > 1) {
+      const otherAdmins = await prisma.membership.count({
+        where: { organizationId: membership.organizationId, role: "ADMIN", userId: { not: userId } },
+      });
+      if (otherAdmins === 0) lastAdmin = true;
+    }
+    if (people === 1 && isBilled(membership.organization.subscription)) billableSoleMember = true;
+  }
+  return { lastAdmin, billableSoleMember };
+}
+
+async function defaultCancelSubscription(id: string) {
+  return getStripe().subscriptions.cancel(id);
+}
+
+/**
+ * Deletes the signed-in person's account.
+ * The user row is anonymized, not removed: audit, signature, and review rows
+ * reference it, and signature events are append-only.
+ * A sole member of a workspace with a live Stripe subscription must type
+ * DELETE WORKSPACE. The subscription is canceled immediately before the
+ * sign-in is removed. If Stripe refuses, nothing in the database changes.
+ * Safety records stay. See the privacy policy for the retention reasons.
+ */
+export async function deleteOwnAccount(actor: Actor, input: unknown, deps: AccountDeletionDeps = {}) {
+  const data = parseInput(deleteAccountSchema, input);
+  if (data.confirmDeletion !== "yes") throw new AppError("confirm_delete");
+  const user = await prisma.user.findUnique({ where: { id: actor.userId } });
+  if (!user) throw new AppError("not_found");
+  const reservation = await consumeThrottle("account_delete", user.id);
+  const matches = await verifyPassword(data.currentPassword, user.passwordHash);
+  if (!matches) throw new AppError("current_password");
+  await releaseThrottle(reservation);
+
+  const phrase = (data.confirmWorkspace ?? "").trim();
+  const cancelSubscription = deps.cancelSubscription ?? defaultCancelSubscription;
+  const retiredHash = await hashPassword(randomBytes(24).toString("base64url"));
+  const previousEmail = user.email;
+
+  await prisma.$transaction(
+    async (tx) => {
+      const memberships = await tx.membership.findMany({
+        where: { userId: user.id },
+        include: { organization: { include: { subscription: true } } },
+      });
+      const closing: { organizationId: string; subscriptionId: string | null; stripeSubscriptionId: string | null }[] = [];
+      for (const membership of memberships) {
+        await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`account-delete:${membership.organizationId}`}))) AS locked`;
+        const people = await tx.membership.count({ where: { organizationId: membership.organizationId } });
+        if (membership.role === "ADMIN" && people > 1) {
+          const otherAdmins = await tx.membership.count({
+            where: { organizationId: membership.organizationId, role: "ADMIN", userId: { not: user.id } },
+          });
+          if (otherAdmins === 0) throw new AppError("last_admin");
+        }
+        if (people !== 1) continue;
+        const fresh = await tx.subscription.findUnique({ where: { organizationId: membership.organizationId } });
+        const stripeSubscriptionId = isBilled(fresh) ? fresh?.stripeSubscriptionId ?? null : null;
+        if (stripeSubscriptionId && phrase !== WORKSPACE_DELETE_PHRASE) throw new AppError("billing_blocks_deletion");
+        closing.push({ organizationId: membership.organizationId, subscriptionId: fresh?.id ?? null, stripeSubscriptionId });
+      }
+      for (const row of closing) {
+        if (!row.stripeSubscriptionId) continue;
+        try {
+          await cancelSubscription(row.stripeSubscriptionId);
+        } catch (error) {
+          if (error instanceof AppError && error.code === "billing_cancel_failed") throw error;
+          logServerEvent("billing_cancel_failed", { organizationId: row.organizationId });
+          throw new AppError("billing_cancel_failed");
+        }
+      }
+
+      for (const membership of memberships) {
+        await tx.auditEvent.create({
+          data: {
+            organizationId: membership.organizationId,
+            actorUserId: user.id,
+            actorRole: membership.role,
+            action: "delete_account",
+            entityType: "User",
+            entityId: user.id,
+            metadata: { closedWorkspace: closing.some((row) => row.organizationId === membership.organizationId) },
+          },
+        });
+      }
+      const organizationIds = memberships.map((row) => row.organizationId);
+      if (organizationIds.length > 0) {
+        await tx.employee.updateMany({
+          where: { email: { equals: previousEmail, mode: "insensitive" }, organizationId: { in: organizationIds } },
+          data: { email: null, phone: null },
+        });
+      }
+      const now = new Date();
+      for (const row of closing) {
+        await tx.organization.update({ where: { id: row.organizationId }, data: { closedAt: now } });
+        if (row.subscriptionId) {
+          await tx.subscription.update({
+            where: { id: row.subscriptionId },
+            data: { status: "CANCELED", cancelAtPeriodEnd: false },
+          });
+        }
+      }
+      await tx.loginAttempt.deleteMany({ where: { email: previousEmail } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
+      await tx.membership.deleteMany({ where: { userId: user.id } });
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          name: "Deleted account",
+          email: `deleted-${user.id}@deleted.invalid`,
+          passwordHash: retiredHash,
+          sessionVersion: { increment: 1 },
+        },
+      });
+    },
+    { timeout: 30_000 },
+  );
 }
 
 export async function revokeSessions(actor: Actor, userId: string) {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
-import { PublicHeader, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { isResetTokenUsable } from "@/lib/services/password-reset";
 import { getLocale } from "@/lib/session";
@@ -35,6 +35,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           </p>
         )}
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }

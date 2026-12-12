@@ -20,7 +20,7 @@ export const getActor = cache(async (): Promise<Actor> => {
     include: { organization: { include: { subscription: true } }, user: true },
     orderBy: { createdAt: "asc" },
   });
-  if (memberships.length === 0) redirect("/sign-in");
+  if (memberships.length === 0) redirect("/sign-in?revoked=1");
   const jar = await cookies();
   const preferred = jar.get("calsite_org")?.value;
   const membership = memberships.find((item) => item.organizationId === preferred) ?? memberships[0];

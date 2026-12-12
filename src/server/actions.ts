@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { isAppError } from "@/lib/errors";
@@ -16,6 +16,7 @@ import { assertNotThrottled, consumeThrottle, releaseThrottle } from "@/lib/serv
 import {
   adminSetPassword,
   changePassword,
+  deleteOwnAccount,
   enforceLoginRateLimit,
   inviteMember,
   recordLicenseCheck,
@@ -66,6 +67,7 @@ import {
   updateIipp,
 } from "@/lib/services/regulatory";
 import { getMailer } from "@/lib/mailer";
+import { receiveDeletionRequest } from "@/lib/services/privacy";
 import { acceptContractDraft, createContractDocument, createContractDraft, recordAddendumReview, updateContractTask } from "@/lib/services/contracts";
 import { createLocalRule, saveCloseoutItem } from "@/lib/services/local";
 import { addPacketItem, createPacket } from "@/lib/services/packets";
@@ -96,6 +98,7 @@ function values(formData: FormData, keys: string[]) {
 }
 
 async function fail(error: unknown): Promise<ActionState> {
+  unstable_rethrow(error);
   const locale = await getLocale();
   if (isAppError(error)) return { error: errorText(locale, error.code, error.field) };
   logServerEvent("action_failed", { name: error instanceof Error ? error.name : "unknown" });
@@ -677,6 +680,31 @@ export async function passwordAction(_prev: ActionState, formData: FormData): Pr
     return fail(error);
   }
   redirect("/sign-in?revoked=1");
+}
+
+export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await getActor();
+  try {
+    await deleteOwnAccount(actor, values(formData, ["currentPassword", "confirmDeletion", "confirmWorkspace"]));
+  } catch (error) {
+    return fail(error);
+  }
+  await signOut({ redirectTo: "/sign-in?deleted=1" });
+  return {};
+}
+
+export async function deletionRequestAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const locale = await getLocale();
+  try {
+    const result = await receiveDeletionRequest(
+      values(formData, ["name", "email", "message", "confirmRequest", "website"]),
+      await requestIp(),
+    );
+    if (!result.stored || !result.mailed) return { notice: t(locale, "privacy.requestSaved") };
+    return { notice: t(locale, "privacy.requestSent") };
+  } catch (error) {
+    return fail(error);
+  }
 }
 
 export async function revokeSelfAction() {

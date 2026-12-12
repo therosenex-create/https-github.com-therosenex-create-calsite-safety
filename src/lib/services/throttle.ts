@@ -11,6 +11,10 @@ export const THROTTLES = {
   sign_in_ip: { limit: 30, windowMs: 15 * 60 * 1000 },
   sign_up_ip: { limit: 5, windowMs: 60 * 60 * 1000 },
   password_reset_ip: { limit: 10, windowMs: 60 * 60 * 1000 },
+  /** Wrong-password attempts on Delete sign-in, keyed by user id. */
+  account_delete: { limit: 8, windowMs: 15 * 60 * 1000 },
+  /** Public deletion-request form, keyed by client address. */
+  deletion_request: { limit: 5, windowMs: 60 * 60 * 1000 },
 } as const;
 
 export type ThrottleBucket = keyof typeof THROTTLES;

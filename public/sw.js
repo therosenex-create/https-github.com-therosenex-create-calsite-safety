@@ -1,4 +1,4 @@
-/* Site Safety service worker.
+/* CalSite service worker.
  *
  * Cache policy for an authenticated safety-records app:
  * - Never cache /api, /auth, session, or RSC payloads.
@@ -11,7 +11,7 @@
  * waiting for every tab to close. The page does not reload by itself, so a
  * form in progress is not discarded.
  */
-const PWA_CACHE = "calsite-static-v1";
+const PWA_CACHE = "calsite-static-v2";
 
 function isSensitivePath(pathname) {
   const path = pathname.toLowerCase();

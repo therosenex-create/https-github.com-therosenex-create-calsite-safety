@@ -99,8 +99,8 @@ const base = {
 describe("web app manifest", () => {
   it("names the home-screen app and points signed-in users at /app", () => {
     expect(manifest()).toEqual(webManifest);
-    expect(webManifest.name).toBe("Site Safety");
-    expect(webManifest.short_name).toBe("Site Safety");
+    expect(webManifest.name).toBe("CalSite");
+    expect(webManifest.short_name).toBe("CalSite");
     expect(webManifest.display).toBe("standalone");
     expect(webManifest.start_url).toBe("/app");
     expect(webManifest.scope).toBe("/");
@@ -152,7 +152,7 @@ describe("service worker cache policy", () => {
     expect(pwaDecision({ ...base, method: "GET", pathname: "/offline.html" })).toBe("static");
     expect(pwaDecision({ ...base, method: "GET", pathname: "/_next/static/chunks/main.js", destination: "script" })).toBe("static");
     expect(pwaDecision({ ...base, method: "GET", pathname: "/_next/static/chunks/main.js", hasRange: true })).toBe("passthrough");
-    expect(sw.api.PWA_CACHE).toBe("calsite-static-v1");
+    expect(sw.api.PWA_CACHE).toBe("calsite-static-v2");
   });
 
   it("does not write an API or record response into the cache", async () => {

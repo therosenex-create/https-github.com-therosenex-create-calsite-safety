@@ -17,6 +17,7 @@ export function TextField({
   defaultValue,
   hint,
   autoComplete,
+  id = `field-${name}`,
 }: {
   label: string;
   name: string;
@@ -25,8 +26,8 @@ export function TextField({
   defaultValue?: string | null;
   hint?: string;
   autoComplete?: string;
+  id?: string;
 }) {
-  const id = `field-${name}`;
   return (
     <label className="block" htmlFor={id}>
       <span className="label">

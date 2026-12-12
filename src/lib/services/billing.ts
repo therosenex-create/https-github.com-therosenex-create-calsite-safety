@@ -169,7 +169,8 @@ export async function syncStripeSubscription(subscription: Stripe.Subscription, 
     if (boundIsLive && incomingIsLive) {
       // Two live subscriptions on one customer (two checkouts opened at once).
       // Keep the bound one, but record this loudly so an operator can cancel or
-      // refund the extra one in Stripe. The app never cancels billing on its own.
+      // refund the extra one in Stripe. This webhook path does not cancel it.
+      // The only cancel the app sends is when the sole member closes the workspace.
       logServerEvent("billing_duplicate_live_subscription", { organizationId: row.organizationId });
       return "duplicate_live_subscription";
     }

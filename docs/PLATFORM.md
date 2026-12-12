@@ -1,4 +1,4 @@
-# Site Safety platform: agencies, contractors, and subscriptions
+# CalSite platform: agencies, contractors, and subscriptions
 
 ## Two sides, one tenant model
 

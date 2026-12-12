@@ -3,14 +3,18 @@ import { ActionForm } from "@/components/action-form";
 import { EnumOptions, PageHeader, SelectField, TextArea, TextField } from "@/components/fields";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { getOrganization, listMembers } from "@/lib/services/accounts";
-import { adminResetLinkAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
+import { accountDeletionState, getOrganization, listMembers } from "@/lib/services/accounts";
+import { adminResetLinkAction, deleteAccountAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
 
 export default async function SettingsPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
-  const [{ organization, checks: history }, members] = await Promise.all([getOrganization(actor), listMembers(actor)]);
+  const [{ organization, checks: history }, members, deletion] = await Promise.all([
+    getOrganization(actor),
+    listMembers(actor),
+    accountDeletionState(actor.userId),
+  ]);
   const admin = actor.role === "ADMIN";
   return (
     <div className="space-y-6">
@@ -34,6 +38,26 @@ export default async function SettingsPage() {
           <form className="mt-4" action={revokeSelfAction}>
             <button className="btn-secondary" type="submit">{t(locale, "actions.revoke")}</button>
           </form>
+        </div>
+        <div className="mt-8 border-t border-line pt-4">
+          <h3 className="font-semibold">{t(locale, "account.delete")}</h3>
+          <p className="hint">{t(locale, "account.deleteHint")}</p>
+          {deletion.lastAdmin ? <p className="note mt-2">{t(locale, "account.lastAdmin")}</p> : null}
+          <p className="mt-2 text-sm">
+            <Link className="underline" href="/privacy#deletion">{t(locale, "privacy.title")}</Link>
+          </p>
+          <div className="mt-3">
+            <ActionForm action={deleteAccountAction} submitLabel={t(locale, "account.delete")} variant="amber">
+              <TextField id="field-delete-current-password" label={t(locale, "fields.currentPassword")} name="currentPassword" type="password" autoComplete="current-password" required />
+              {deletion.billableSoleMember ? (
+                <TextField label={t(locale, "account.workspaceField")} name="confirmWorkspace" autoComplete="off" required hint={t(locale, "account.workspaceHint")} />
+              ) : null}
+              <label className="flex min-h-11 items-start gap-3 text-sm">
+                <input className="mt-1" type="checkbox" name="confirmDeletion" value="yes" required />
+                <span>{t(locale, "account.confirm")}</span>
+              </label>
+            </ActionForm>
+          </div>
         </div>
       </section>
       <section className="card">

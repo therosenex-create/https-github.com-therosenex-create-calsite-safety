@@ -1,4 +1,4 @@
-# Site Safety launch readiness
+# CalSite launch readiness
 
 Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid desk). Owner checks each box before the matching phase goes live.
 
@@ -26,7 +26,7 @@ Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid des
 - [ ] Each IIPP template and checklist cites its source (8 CCR 3203 IIPP, 8 CCR 1509 construction IIPP and Code of Safe Practices, 8 CCR 1510 tailgate meetings every 10 working days, 8 CCR 3395 heat illness, 8 CCR 342 serious injury reporting within 8 hours, 8 CCR 14300 Log 300/300A/301).
 - [ ] A qualified safety professional (CSP or CHST) reviews the requirement register before launch; record reviewer and date in the register.
 - [ ] Re-check every cited section against the current Title 8 text on dir.ca.gov; set an annual review date in-app.
-- [ ] App language keeps the disclaimer that Site Safety is a recordkeeping tool and the employer remains responsible for compliance.
+- [ ] App language keeps the disclaimer that CalSite is a recordkeeping tool and the employer remains responsible for compliance.
 - [ ] Spanish (ES) text reviewed by a native speaker for the tailgate and signature attestations.
 
 ### Go-to-market (CA)

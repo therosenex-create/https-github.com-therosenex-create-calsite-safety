@@ -50,6 +50,7 @@ function fakeGateway() {
     subscriptions: {
       retrieve: async () => subscriptionObject("sub_1", "cus_test_1", "active", "price_pro_month"),
       list: async () => ({ data: calls.stripeSubs }),
+      cancel: async (id) => ({ id, status: "canceled" }),
     },
   };
   return { gateway, calls };

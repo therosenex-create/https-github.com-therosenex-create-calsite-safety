@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { PRODUCT_NAME } from "../brand";
 import { AppError } from "../errors";
 
 type Env = Record<string, string | undefined>;
@@ -14,6 +15,8 @@ export type BillingGateway = {
   subscriptions: {
     retrieve(id: string): Promise<Stripe.Subscription>;
     list(params: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
+    /** Immediate cancel. Used when the only member closes a billed workspace. */
+    cancel(id: string): Promise<{ id: string; status: string }>;
   };
 };
 
@@ -32,7 +35,7 @@ export function stripeKeyProblem(key: string | undefined, env: Env = process.env
 export function getStripe(env: Env = process.env): Stripe {
   const key = env.STRIPE_SECRET_KEY?.trim();
   if (stripeKeyProblem(key, env)) throw new AppError("billing_not_configured");
-  if (!cached) cached = new Stripe(key as string, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: "Site Safety" } });
+  if (!cached) cached = new Stripe(key as string, { maxNetworkRetries: 2, timeout: 20_000, appInfo: { name: PRODUCT_NAME } });
   return cached;
 }
 

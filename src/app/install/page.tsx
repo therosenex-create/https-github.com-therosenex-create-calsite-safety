@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { PrintButton } from "@/components/print-button";
 import { InstallPrompt } from "@/components/install-prompt";
-import { PublicHeader, Shell, SkipLink } from "@/components/shell";
+import { PublicFooter, PublicHeader, Shell, SkipLink } from "@/components/shell";
 import { installPageUrl } from "@/lib/install-url";
 import { t, type Locale } from "@/lib/i18n";
 import { qrSvg } from "@/lib/qr-svg";
@@ -81,6 +81,7 @@ export default async function InstallPage() {
     return (
       <Shell actor={actor} locale={locale}>
         {body}
+        <PublicFooter locale={locale} />
       </Shell>
     );
   }
@@ -91,6 +92,7 @@ export default async function InstallPage() {
       <main id="content" className="mx-auto max-w-3xl px-4 py-10">
         {body}
       </main>
+      <PublicFooter locale={locale} />
     </>
   );
 }
