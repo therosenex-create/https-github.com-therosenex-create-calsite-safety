@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   applicationName: PRODUCT_NAME,
   title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
   description:
-    "Construction safety and compliance records for California contractors: tailgates, training, inspections, incidents, IIPP, bids, and a source-linked Cal/OSHA requirement register. English and Spanish.",
+    "AI-powered construction safety compliance and reporting for contractors. California first. Documentation, accountability, and audit readiness in English and Spanish.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

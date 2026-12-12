@@ -18,17 +18,24 @@ const appRoutes = [
   "/app/smoke",
   "/app/regulatory",
   "/app/guidance",
-  "/app/permits",
-  "/app/public-works",
-  "/app/contracts",
-  "/app/local-rules",
-  "/app/jurisdictions",
-  "/app/licensing",
   "/app/packets",
-  "/app/bids",
   "/app/sign",
   "/app/audit",
   "/app/settings",
+];
+
+const hiddenRoutes = [
+  "/bids",
+  "/app/bids",
+  "/app/bids/prequal",
+  "/app/opportunities",
+  "/app/solicitations",
+  "/app/public-works",
+  "/app/contracts",
+  "/app/licensing",
+  "/app/permits",
+  "/app/jurisdictions",
+  "/app/local-rules",
 ];
 
 function watchConsole(page: Page) {
@@ -130,6 +137,35 @@ test("a new company signs up, records a project and an incident @mobile", async 
   expect(problems.filter((text) => /Content Security Policy|Hydration|Minified React error/i.test(text))).toEqual([]);
 });
 
+test("home page positions the product and states the safety guardrail", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI-powered Construction Safety Compliance and Reporting Platform");
+  await expect(page.locator("footer")).toContainText("competent person");
+  await expect(page.locator("footer")).toContainText("human review");
+  await expect(page.getByRole("link", { name: "Open bids" })).toHaveCount(0);
+  await page.goto("/pricing");
+  await expect(page.locator("#content")).toContainText("competent person");
+  await expect(page.getByRole("heading", { name: "Organizations" })).toBeVisible();
+});
+
+test("legacy non-safety routes 404 and the menu keeps a single Tailgates item", async ({ page, request }) => {
+  expect((await request.get("/bids")).status()).toBe(404);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/app$/);
+  const nav = page.locator('nav[aria-label="Primary"]');
+  await expect(nav.locator('a[href="/app/tailgates"]')).toHaveCount(1);
+  await expect(nav.locator('a[href="/app/meetings"]')).toHaveCount(0);
+  await expect(nav.locator('a[href="/app/bids"]')).toHaveCount(0);
+  await expect(nav.locator('a[href="/app/licensing"]')).toHaveCount(0);
+  for (const route of hiddenRoutes) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBe(404);
+  }
+  const meetings = await page.goto("/app/meetings");
+  expect(meetings?.status()).toBeLessThan(400);
+  await expect(page.locator("h1").first()).toBeVisible();
+});
+
 test("every app section renders for an admin without errors", async ({ page }) => {
   const problems = watchConsole(page);
   await signIn(page);
@@ -141,6 +177,7 @@ test("every app section renders for an admin without errors", async ({ page }) =
     await expect(page.getByText(/Application error|Internal Server Error/i), route).toHaveCount(0);
     if (route === "/app/settings") {
       await expect(page.getByRole("heading", { name: "Delete sign-in" }), route).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Experience modification rate (EMR)" }), route).toBeVisible();
       await expect(page.getByLabel("Type DELETE WORKSPACE"), route).toHaveCount(0);
     }
   }

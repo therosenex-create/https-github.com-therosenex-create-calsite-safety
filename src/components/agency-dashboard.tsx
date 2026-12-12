@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AttentionList } from "@/components/compliance-summary";
 import { StatusPill } from "@/components/status-pill";
 import type { Actor } from "@/lib/actor";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t, type Locale } from "@/lib/i18n";
 import { listMonitoredContractors } from "@/lib/services/monitoring";
 import { getAgencyDashboard } from "@/lib/services/solicitations";
@@ -10,10 +11,16 @@ import { formatPacific } from "@/lib/time";
 export async function AgencyDashboard({ actor, locale }: { actor: Actor; locale: Locale }) {
   const [dash, contractors] = await Promise.all([getAgencyDashboard(actor), listMonitoredContractors(actor)]);
   const needing = contractors.filter((row) => row.summary && row.summary.attention.length > 0);
+  const legacy = legacyNonSafetyFeaturesEnabled();
+  const solicitationCards = legacy
+    ? ([
+        [dash.open, "agency.openSolicitations", "/app/solicitations"],
+        [dash.dueSoon, "agency.dueThisWeek", "/app/solicitations"],
+        [dash.responses, "agency.responses", "/app/solicitations"],
+      ] as const)
+    : [];
   const cards = [
-    [dash.open, "agency.openSolicitations", "/app/solicitations"],
-    [dash.dueSoon, "agency.dueThisWeek", "/app/solicitations"],
-    [dash.responses, "agency.responses", "/app/solicitations"],
+    ...solicitationCards,
     [dash.monitored, "agency.monitored", "/app/contractors"],
     [needing.length, "agency.attention", "/app/contractors"],
     [dash.pending, "agency.pending", "/app/contractors"],
@@ -21,7 +28,7 @@ export async function AgencyDashboard({ actor, locale }: { actor: Actor; locale:
   return (
     <div>
       <h1 className="font-serif text-3xl text-navy">{t(locale, "agency.dashboard")}</h1>
-      <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "sol.intro")}</p>
+      <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, legacy ? "sol.intro" : "mon.intro")}</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(([count, key, href]) => (
           <Link key={key} href={href} className="card block">
@@ -30,7 +37,7 @@ export async function AgencyDashboard({ actor, locale }: { actor: Actor; locale:
           </Link>
         ))}
       </div>
-      <section className="mt-8">
+      {legacy ? <section className="mt-8">
         <h2 className="font-serif text-xl text-navy">{t(locale, "nav.solicitations")}</h2>
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white text-sm">
           {dash.upcoming.length === 0 ? <li className="px-3 py-3 text-muted">{t(locale, "sol.empty")}</li> : null}
@@ -50,7 +57,7 @@ export async function AgencyDashboard({ actor, locale }: { actor: Actor; locale:
             </li>
           ))}
         </ul>
-      </section>
+      </section> : null}
       {needing.length ? (
         <section className="mt-8">
           <h2 className="font-serif text-xl text-navy">{t(locale, "agency.attention")}</h2>

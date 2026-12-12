@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, SelectField, TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
@@ -30,10 +31,12 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
               <option value="CONTRACTOR">{t(locale, "signup.contractor")}</option>
               <option value="AGENCY">{t(locale, "signup.agency")}</option>
             </SelectField>
-            <SelectField label={t(locale, "signup.agencyType")} name="agencyType" defaultValue="">
-              <option value="">—</option>
-              <EnumOptions locale={locale} group="OwnerType" values={["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT"]} />
-            </SelectField>
+            {legacyNonSafetyFeaturesEnabled() ? (
+              <SelectField label={t(locale, "signup.agencyType")} name="agencyType" defaultValue="">
+                <option value="">—</option>
+                <EnumOptions locale={locale} group="OwnerType" values={["PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT"]} />
+              </SelectField>
+            ) : null}
             <TextField label={t(locale, "fields.companyName")} name="companyName" required />
             <TextField label={t(locale, "fields.name")} name="name" autoComplete="name" required />
             <TextField label={t(locale, "fields.email")} name="email" type="email" autoComplete="email" required />

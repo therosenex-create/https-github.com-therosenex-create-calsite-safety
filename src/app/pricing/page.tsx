@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/session";
 
 export const metadata = {
   title: "Pricing",
-  description: "CalSite plans for contractors and public agencies, with a 14-day free trial.",
+  description: "CalSite plans for construction safety compliance and reporting, with a 14-day free trial.",
 };
 
 export default async function PricingPage() {
@@ -38,7 +38,8 @@ export default async function PricingPage() {
             </div>
           </section>
         ))}
-        <p className="mt-10 text-xs text-muted">{t(locale, "pricing.note")}</p>
+        <p className="mt-10 max-w-3xl text-sm leading-6 text-muted">{t(locale, "footer.guardrail")}</p>
+        <p className="mt-4 text-xs text-muted">{t(locale, "pricing.note")}</p>
       </main>
       <PublicFooter locale={locale} />
     </>
