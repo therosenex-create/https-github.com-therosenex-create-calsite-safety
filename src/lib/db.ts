@@ -46,13 +46,25 @@ function wrapDelegate(model: string) {
   return new Proxy({} as Record<string, unknown>, {
     get(_target, prop) {
       if (typeof prop !== "string") return undefined;
-      return (...args: unknown[]) =>
-        runTenant((tx) => {
-          const delegate = (tx as unknown as Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>)[key];
-          const fn = delegate?.[prop];
-          if (typeof fn !== "function") throw new Error(`tenant_required:${key}.${prop}`);
-          return fn.apply(delegate, args);
-        });
+      return (...args: unknown[]) => {
+        let started: Promise<unknown> | undefined;
+        const run = () => {
+          if (!started) {
+            started = runTenant((tx) => {
+              const delegate = (tx as unknown as Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>)[key];
+              const fn = delegate?.[prop];
+              if (typeof fn !== "function") throw new Error(`tenant_required:${key}.${prop}`);
+              return fn.apply(delegate, args);
+            });
+          }
+          return started;
+        };
+        return {
+          then: (onFulfilled?: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) => run().then(onFulfilled, onRejected),
+          catch: (onRejected?: (reason: unknown) => unknown) => run().catch(onRejected),
+          finally: (onFinally?: () => void) => run().finally(onFinally),
+        };
+      };
     },
   });
 }

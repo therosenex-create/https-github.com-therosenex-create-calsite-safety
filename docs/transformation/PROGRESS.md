@@ -51,6 +51,8 @@ Migrations:
 - `20261213062000_rls_lock_and_share_assert`
 - `20261213063000_rls_bidder_org_read`
 - `20261213064000_rls_flag_catalog_change`
+- `20261213065000_rls_closed_solicitation_and_plan_holders`
+- `20261213066000_rls_break_policy_recursion`
 
 Additive only. No customer rows deleted or rewritten.
 
