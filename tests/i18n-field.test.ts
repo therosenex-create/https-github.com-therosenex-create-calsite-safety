@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { hasTranslation } from "../src/lib/i18n";
@@ -15,7 +15,12 @@ const roots = [
   "src/app/app/projects/[id]/page.tsx",
   "src/app/sign-in/page.tsx",
   "src/app/not-found.tsx",
-];
+  "src/components/shell.tsx",
+  "src/components/offline-checklist.tsx",
+  "src/components/offline-incident.tsx",
+  "src/components/queue-attendance.tsx",
+  "src/components/field-outbox.tsx",
+].filter((entry) => existsSync(path.join(process.cwd(), entry)));
 
 function filesIn(entry: string): string[] {
   const full = path.join(process.cwd(), entry);

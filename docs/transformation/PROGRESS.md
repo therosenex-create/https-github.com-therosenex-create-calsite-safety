@@ -75,6 +75,8 @@ Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqw
 
 No database change in this pull request.
 
+Production row counts on 12 Dec 2026, before the field-sync migration is applied: organizations 1, users 1, memberships 1, projects 1, project_assignments 2, employees 2, inspections 2, safety_documents 5, safety_meetings 1, incident_reports 0, audit_events 14, subscriptions 1, iipp_programs 1, iipp_elements 9, login_attempts 2, admin_totp 0, _prisma_migrations 25. `field_sync_receipts` is not on production. Backup before that migration, already created and not deleted: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`.
+
 The inspection-photo migration is in the parent pull request:
 
 - `20261213100000_inspection_photos` — nullable `safety_documents.inspection_id`. Existing documents are unchanged.
