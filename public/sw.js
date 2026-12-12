@@ -7,9 +7,8 @@
  * - A failed navigation shows /offline.html. It does not show a saved record.
  *
  * Bump PWA_CACHE when offline.html or this policy changes. Old caches are
- * deleted on activate. skipWaiting lets the new worker take control without
- * waiting for every tab to close. The page does not reload by itself, so a
- * form in progress is not discarded.
+ * deleted on activate. The new worker does not take control of an open page,
+ * so a sign-up redirect is not replaced by the offline screen.
  */
 const PWA_CACHE = "calsite-static-v2";
 
@@ -108,8 +107,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== PWA_CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+      .then((keys) => Promise.all(keys.filter((key) => key !== PWA_CACHE).map((key) => caches.delete(key)))),
   );
 });
 
