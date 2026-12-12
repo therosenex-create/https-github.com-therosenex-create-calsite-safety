@@ -66,7 +66,7 @@ export function SkipLink({ locale }: { locale: Locale }) {
 }
 
 export function Shell({ actor, locale, children }: { actor: Actor; locale: Locale; children: React.ReactNode }) {
-  const { primary, more } = navFor(actor.orgKind, legacyNonSafetyFeaturesEnabled());
+  const { primary, more } = navFor(actor.orgKind, legacyNonSafetyFeaturesEnabled(), actor.role);
   return (
     <div className="min-h-screen">
       <SkipLink locale={locale} />
@@ -113,7 +113,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
         </main>
       </div>
       <nav className="pwa-tabbar no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white md:hidden" aria-label="Mobile">
-        <ul className="grid" style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}>
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(primary.length + (more.length ? 1 : 0), 1)}, minmax(0, 1fr))` }}>
           {primary.map(([href, key]) => (
             <li key={href}>
               <Link className="flex min-h-14 items-center justify-center px-1 text-center text-xs font-semibold text-navy" href={href}>
@@ -121,6 +121,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
               </Link>
             </li>
           ))}
+          {more.length ? (
           <li className="relative">
             <details>
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-center text-xs font-semibold text-navy">
@@ -131,6 +132,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
               </div>
             </details>
           </li>
+          ) : null}
         </ul>
       </nav>
     </div>

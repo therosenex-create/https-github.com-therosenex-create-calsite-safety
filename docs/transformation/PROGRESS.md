@@ -12,14 +12,15 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 28** — admin authenticator. Merged to `main` as `2510887`. Production health on 12 Dec 2026 reported commit `25108873996d`, `db: up`. Company admins who have not enrolled are sent to `/app/mfa`. Workers are not asked. The existing company has no authenticator row yet.
 
+- **PR 29** — revocable category share grants. Merged to `main` as `b2a5fc7`. Production health on 12 Dec 2026 reported commit `b2a5fc717485`, `db: up`. Accepting a share starts with summary counts. Incident rows and narratives stay hidden until those categories are granted.
+
 ## In development
 
-This pull request: explicit, revocable category grants.
+This pull request: field navigation for workers.
 
-- Accepting a share starts with `SUMMARY` only. Existing active shares were given that same grant. No other category is turned on for them.
-- The contractor can add or remove categories. Each change is an audit event. Revoking the share revokes the grants. Rows are not deleted.
-- Incident type, date, and status require `INCIDENTS`. The narrative requires `INCIDENT_NARRATIVE` as well. Without those grants, the organization cannot read the incident, including through the app role.
-- The summary still has counts and no names or narratives.
+- A worker sees Today, Tailgates, Inspections, and Incidents. English and Spanish labels already exist for those items.
+- Admins and safety managers keep the current menu, including Settings.
+- No database change.
 
 ## Outstanding issues
 

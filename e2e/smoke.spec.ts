@@ -59,14 +59,11 @@ async function signIn(page: Page, user = email, pass = password) {
 
 async function enrollAdmin(page: Page) {
   await expect(page).toHaveURL(/\/app\/mfa$/);
-  if ((await page.locator("body").innerText()).includes("You're offline")) await page.reload();
   const heading = page.getByRole("heading", { name: "Admin authenticator" });
-  try {
-    await expect(heading).toBeVisible({ timeout: 15_000 });
-  } catch (error) {
-    const text = await page.locator("body").innerText();
-    throw new Error(`${error instanceof Error ? error.message : "missing heading"}\n${text.slice(0, 500)}`);
-  }
+  const offline = page.getByText("You're offline");
+  await expect(heading.or(offline)).toBeVisible({ timeout: 15_000 });
+  if (await offline.isVisible()) await page.reload();
+  await expect(heading).toBeVisible({ timeout: 15_000 });
   adminSecret = (await page.locator("#content .font-mono").innerText()).trim();
   await page.locator("#field-code").fill(totpCode(adminSecret));
   await page.getByRole("button", { name: "Turn on authenticator" }).click();

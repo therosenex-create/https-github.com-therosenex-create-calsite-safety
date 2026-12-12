@@ -120,6 +120,18 @@ describe("navigation scope", () => {
     expect(hrefs).not.toContain("/app/meetings");
     expect(navFor("AGENCY", true).primary.map(([href]) => href)).toContain("/app/solicitations");
   });
+
+  it("gives a worker the field list and leaves the admin list unchanged", () => {
+    const worker = navFor("CONTRACTOR", false, "WORKER");
+    expect(worker.primary.map(([href]) => href)).toEqual(["/app", "/app/tailgates", "/app/inspections", "/app/incidents"]);
+    expect(worker.more.map(([href]) => href)).toEqual(["/app/settings"]);
+    expect(worker.more.map(([href]) => href)).not.toContain("/app/billing");
+    expect(worker.primary.map(([, key]) => key)).toEqual(["nav.dashboard", "nav.tailgates", "nav.inspections", "nav.incidents"]);
+    const admin = navFor("CONTRACTOR", false, "ADMIN");
+    expect(admin.primary.map(([href]) => href)).toContain("/app/projects");
+    expect(admin.more.map(([href]) => href)).toContain("/app/settings");
+    expect(admin.more.map(([href]) => href)).not.toContain("/app/meetings");
+  });
 });
 
 describe("safety positioning copy", () => {
