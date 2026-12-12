@@ -16,14 +16,15 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 30** — worker field navigation. Merged to `main` as `79620ec`. GitHub CI on that commit succeeded. At 22:43 UTC on 12 Dec 2026, production health still reported `b2a5fc717485` and `db: up`. The Netlify check suite was created at merge time and never updated, which is the same GitHub record the previous successful publish left behind. No migration was in progress on the production database. This pull request is the next production build, so publishing it also publishes the field navigation.
 
+- **PR 31** — inspection checklists and photos. A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection. Photos over 8 MB are refused. Another company cannot download the file.
+
 ## In development
 
-This pull request: inspection checklists and photos.
+This pull request: kiosk QR copy.
 
-- The checklist on an inspection is full width, with large controls, in English and Spanish.
-- A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection, stored through the existing database adapter. Object storage stays off until its variables are set.
-- A photo over 8 MB is refused and is not saved. Another company cannot download it.
-- Workers still cannot create general company documents.
+- The project page calls the existing kiosk QR the field entrance for signing.
+- The copy says it is not a read-only job view and not a safety passport. English and Spanish.
+- The printed poster says the same. No second token. Rotating the link still invalidates the old one.
 
 ## Outstanding issues
 
@@ -53,7 +54,9 @@ Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants
 
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
-Migrations in this pull request:
+No database change in this pull request.
+
+The inspection-photo migration is in the parent pull request:
 
 - `20261213100000_inspection_photos` — nullable `safety_documents.inspection_id`. Existing documents are unchanged.
 
@@ -72,7 +75,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-Local on this branch: 23 files, 144 tests passed. Lint, typecheck, and `prisma migrate diff` passed. The new test covers a worker checklist save, an 8 MB refusal, a non-image refusal, and a second company that cannot download the file.
+The kiosk copy test checks the English and Spanish signing-only wording. The existing crew-sign test still checks that rotating the link rejects the old token.
 
 ## Remaining work
 

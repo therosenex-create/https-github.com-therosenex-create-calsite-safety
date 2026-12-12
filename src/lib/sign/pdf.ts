@@ -171,7 +171,7 @@ export async function buildPosterPdf(input: { projectName: string; projectCode: 
   const page = doc.addPage([612, 792]);
   const qr = await doc.embedPng(input.qrPng);
   page.drawText(PRODUCT_NAME, { x: 48, y: 740, size: 14, font, color: rgb(0.08, 0.12, 0.2) });
-  page.drawText("Crew Sign kiosk", { x: 48, y: 710, size: 22, font: bold, color: rgb(0.08, 0.12, 0.2) });
+  page.drawText("Field entrance for signing", { x: 48, y: 710, size: 22, font: bold, color: rgb(0.08, 0.12, 0.2) });
   page.drawText(winAnsi(input.projectName).slice(0, 60), {
     x: 48,
     y: 678,
@@ -181,8 +181,9 @@ export async function buildPosterPdf(input: { projectName: string; projectCode: 
   });
   page.drawText(`Project code: ${input.projectCode || "PRJ"}`, { x: 48, y: 656, size: 12, font, color: rgb(0.08, 0.12, 0.2) });
   page.drawImage(qr, { x: 156, y: 360, width: 300, height: 300 });
-  page.drawText("Each person taps their own name and enters their own PIN.", { x: 48, y: 320, size: 12, font, color: rgb(0.08, 0.12, 0.2) });
-  page.drawText("A paper signature sheet is always available.", { x: 48, y: 300, size: 12, font, color: rgb(0.08, 0.12, 0.2) });
+  page.drawText("For signing today's tailgate. Not a read-only view or a safety passport.", { x: 48, y: 336, size: 11, font, color: rgb(0.08, 0.12, 0.2) });
+  page.drawText("Each person taps their own name and enters their own PIN.", { x: 48, y: 316, size: 12, font, color: rgb(0.08, 0.12, 0.2) });
+  page.drawText("A paper signature sheet is always available.", { x: 48, y: 296, size: 12, font, color: rgb(0.08, 0.12, 0.2) });
   const url = input.url.replace(/[^\x20-\x7E]/g, "").slice(0, 90);
   page.drawText(url, { x: 48, y: 260, size: 9, font, color: rgb(0.25, 0.28, 0.33) });
   return doc.save();

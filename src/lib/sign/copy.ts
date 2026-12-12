@@ -40,5 +40,7 @@ export const KIOSK_SCREEN_KEYS = [
   "kiosk.rotate",
   "kiosk.disable",
   "kiosk.openLink",
+  "kiosk.fieldEntrance",
+  "kiosk.signingOnly",
   "kiosk.projectCode",
 ] as const;
