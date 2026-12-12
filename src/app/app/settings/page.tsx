@@ -21,6 +21,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t(locale, "nav.settings")} />
+      {actor.role !== "WORKER" ? (
       <p className="text-sm">
         <Link className="underline" href="/app/audit">{t(locale, "nav.audit")}</Link>
         {legacyNonSafetyFeaturesEnabled() ? (
@@ -32,6 +33,7 @@ export default async function SettingsPage() {
         {" · "}
         <Link className="underline" href="/install">{t(locale, "nav.install")}</Link>
       </p>
+      ) : null}
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.account")}</h2>
         <p className="text-sm">{actor.name} · {actor.email} · {t(locale, `enum.MembershipRole.${actor.role}`)}</p>
@@ -66,6 +68,8 @@ export default async function SettingsPage() {
           </div>
         </div>
       </section>
+      {actor.role !== "WORKER" ? (
+      <>
       {actor.orgKind === "CONTRACTOR" ? (
         <section className="card">
           <h2 className="font-serif text-2xl">{t(locale, "safety.emrTitle")}</h2>
@@ -162,6 +166,8 @@ export default async function SettingsPage() {
           </div>
         ) : null}
       </section>
+      </>
+      ) : null}
     </div>
   );
 }
