@@ -30,6 +30,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <ActionForm action={signInAction} submitLabel={t(locale, "nav.signIn")}>
             <TextField label={t(locale, "fields.email")} name="email" type="email" autoComplete="email" required />
             <TextField label={t(locale, "fields.password")} name="password" type="password" autoComplete="current-password" required />
+            <TextField label={t(locale, "auth.totp")} name="totp" autoComplete="one-time-code" hint={t(locale, "auth.totpHint")} />
           </ActionForm>
           <p className="mt-4 text-sm">
             <Link className="underline" href="/forgot-password">{t(locale, "auth.forgotLink")}</Link>

@@ -340,8 +340,20 @@ model User {
   signatureVoids        SignatureVoid[]
   signRequests          SignRequest[]
   passwordResetTokens PasswordResetToken[]
+  adminTotp          AdminTotp?
 
   @@map("users")
+}
+
+model AdminTotp {
+  userId          String    @id @map("user_id")
+  secret          String
+  enabledAt       DateTime? @map("enabled_at")
+  recoveryHashes  String[]  @default([]) @map("recovery_hashes")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_totp")
 }
 
 model Membership {

@@ -146,6 +146,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
+      totp: String(formData.get("totp") ?? ""),
       redirectTo: "/app",
     });
   } catch (error) {

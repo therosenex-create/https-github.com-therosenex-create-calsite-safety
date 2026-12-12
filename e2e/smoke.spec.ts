@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { totpCode } from "../src/lib/totp";
 
 const password = "Correct-Horse-9";
 const email = `e2e-${Date.now()}@example.com`;
+let adminSecret = "";
 
 const appRoutes = [
   "/app",
@@ -51,7 +53,16 @@ async function signIn(page: Page, user = email, pass = password) {
   await page.goto("/sign-in");
   await page.locator("#field-email").fill(user);
   await page.locator("#field-password").fill(pass);
+  if (adminSecret) await page.locator("#field-totp").fill(totpCode(adminSecret));
   await page.locator("#content form button[type=submit]").click();
+}
+
+async function enrollAdmin(page: Page) {
+  await expect(page).toHaveURL(/\/app\/mfa$/);
+  adminSecret = (await page.locator(".font-mono").innerText()).trim();
+  await page.locator("#field-code").fill(totpCode(adminSecret));
+  await page.locator("form button[type=submit]").click();
+  await expect(page.getByText("Save these recovery codes")).toBeVisible();
 }
 
 async function openCreateForm(page: Page) {
@@ -113,7 +124,7 @@ test("a new company signs up, records a project and an incident @mobile", async 
   await page.locator("#field-password").fill(password);
   await page.locator("#field-confirmPassword").fill(password);
   await page.locator("#content form button[type=submit]").click();
-  await expect(page).toHaveURL(/\/app$/);
+  await enrollAdmin(page);
 
   await page.goto("/app/projects");
   await openCreateForm(page);
