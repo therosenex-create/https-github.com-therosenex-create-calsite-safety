@@ -8,7 +8,7 @@ export const authConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const path = request.nextUrl.pathname;
-      if (path === "/app" || path.startsWith("/app/")) return Boolean(auth?.user);
+      if (path === "/app" || path.startsWith("/app/") || path === "/go" || path.startsWith("/go/")) return Boolean(auth?.user);
       return true;
     },
     jwt({ token, user }) {

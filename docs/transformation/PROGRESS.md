@@ -18,17 +18,32 @@ Updated when a pull request is opened. Status is what was tested, not an estimat
 
 - **PR 31** — inspection checklists and photos. Merged to `main` as `4e6fd76`. A worker can save checklist answers and attach a JPEG, PNG, or WEBP photo. The photo is a company document linked to that inspection. Photos over 8 MB are refused. Another company cannot download the file. GitHub CI on `4e6fd76` passed. Production deploy `6b1dd36496e673393b2743ac` was skipped. Health still reports `b2a5fc717485` and `db: up`.
 
-Production publishing is not a GitHub Actions step. Netlify's Git integration creates the production deploy, and the Free plan charges 15 credits for each one (300 credits a month, hard limit). Deploy previews cost nothing and are still building. After the 22:11 UTC publish of `b2a5fc7` (deploy `6b1dc62c0f957b741e627a91`), further production deploys, including an upload of `4e6fd76` (deploy `6b1dd82be7c5ae7a67b49c43`), were skipped with "Skipped due to account credit usage exceeded". A skipped deploy does not replace the live site. No paid plan was added.
+Production publishing is not a GitHub Actions step. Netlify's Git integration creates the production deploy, and the Free plan charges 15 credits for each one (300 credits a month, hard limit). Deploy previews cost nothing and are still building. After the 22:11 UTC publish of `b2a5fc7` (deploy `6b1dc62c0f957b741e627a91`), further production deploys were skipped with "Skipped due to account credit usage exceeded": `79620ec` (`6b1dcb9de6dbbe4ba240e21a`), `4e6fd76` (`6b1dd36496e673393b2743ac`), an upload of that commit (`6b1dd82be7c5ae7a67b49c43` and `6b1ddab2a3252421016fb61f`), and `040fc1f` (`6b1ddae654f7e62dbb045ca4`). A skipped deploy does not replace the live site. GitHub's Netlify check stays queued because no completed status is posted. No paid plan was added. Health still reports `b2a5fc717485` and `db: up`.
 
-The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still serves the 8 Dec 2026 copy (`40e6f172`, deploy `6b17c307efa6db6b1be1b716`) and it builds every pull request as well. This pull request tells Netlify to skip builds when `SITE_NAME` is that site. The site is not deleted, so that old copy stays up.
+The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still serves the 8 Dec 2026 copy (`40e6f172`, deploy `6b17c307efa6db6b1be1b716`). It is not deleted. Builds skip when `SITE_NAME` is that site. Its production deploy of `040fc1f` was also skipped for credits before that skip script ran.
+
+- **PR 32** — kiosk signing copy, and the duplicate-site build skip. Merged to `main` as `040fc1f`. The project page and the printed poster say the code is for signing today's tailgate, not a read-only job view or a safety passport. Not live, for the same credit skip.
 
 ## In development
 
-This pull request: kiosk QR copy, and skip builds on the duplicate Netlify site.
+This pull request: field photo resize and a signed-in project code.
 
-- The project page calls the existing kiosk QR the field entrance for signing.
-- The copy says it is not a read-only job view and not a safety passport. English and Spanish.
-- The printed poster says the same. No second token. Rotating the link still invalidates the old one.
+- A field photo is resized on the phone to a 1600 pixel longest edge and saved as JPEG at quality 0.7 before upload. Object storage stays off.
+- If the phone is offline, the photo stays on the screen with a retry. It is not stored in a queue.
+- `/go/{project}` asks a signed-out person to sign in. A signed-in person from another company gets not found.
+- Worker-facing screens used by this change have English and Spanish, and a test fails when a key is missing.
+- Browser profiles: iPhone SE, iPhone 14, iPhone 15, Pixel 7, iPad (gen 7), and desktop, all in Chromium. These are not physical devices, and WebKit was not used.
+
+## Publishing one batch at a time
+
+Not switched. Do this only after the Personal plan is active, and only on the `calsite-safety` site (`f6871612-e766-4490-ac11-3e6eb9db27ac`). Leave `stellular-meerkat-c8f2ae` alone. Do not buy anything from here.
+
+1. `git fetch origin main` and `git checkout -b release origin/main`. Push `release`.
+2. Netlify → calsite-safety → Project configuration → Build & deploy → Continuous deployment → Branches and deploy contexts. Set Production branch to `release`. Save.
+3. That save starts one production deploy of `release` (15 credits). Confirm `https://calsite-safety.netlify.app/api/health` shows that commit and `db: up`.
+4. Later merges to `main` do not publish. Pull-request previews still build and cost nothing.
+5. To publish a batch: `git checkout release && git merge origin/main && git push origin release`. One push, one production deploy. The production build still runs `npx prisma migrate deploy` before `npm run build`.
+6. Do not turn on Stop builds. That would also stop the free previews.
 
 ## Outstanding issues
 
@@ -59,6 +74,8 @@ Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
 No database change in this pull request.
+
+Production row counts on 12 Dec 2026, before the field-sync migration is applied: organizations 1, users 1, memberships 1, projects 1, project_assignments 2, employees 2, inspections 2, safety_documents 5, safety_meetings 1, incident_reports 0, audit_events 14, subscriptions 1, iipp_programs 1, iipp_elements 9, login_attempts 2, admin_totp 0, _prisma_migrations 25. `field_sync_receipts` is not on production. Backup before that migration, already created and not deleted: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`.
 
 The inspection-photo migration is in the parent pull request:
 

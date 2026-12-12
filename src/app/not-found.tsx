@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { t } from "@/lib/i18n";
+import { getLocale } from "@/lib/session";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const locale = await getLocale();
   return (
     <main className="mx-auto max-w-lg px-4 py-16">
-      <h1 className="font-serif text-3xl text-navy">Not found</h1>
-      <p className="mt-2 text-sm text-muted">That record is not in this company, or the page does not exist.</p>
-      <Link className="btn mt-6" href="/app">Back</Link>
+      <h1 className="font-serif text-3xl text-navy">{t(locale, "notFound.title")}</h1>
+      <p className="mt-2 text-sm text-muted">{t(locale, "notFound.body")}</p>
+      <Link className="btn mt-6" href="/app">{t(locale, "notFound.back")}</Link>
     </main>
   );
 }
