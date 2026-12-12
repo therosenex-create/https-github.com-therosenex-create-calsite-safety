@@ -15,8 +15,8 @@ export type BillingGateway = {
   subscriptions: {
     retrieve(id: string): Promise<Stripe.Subscription>;
     list(params: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
-    /** Immediate cancel. Used when the only member closes a billed workspace. */
-    cancel(id: string): Promise<{ id: string; status: string }>;
+    /** Schedules cancellation at the end of the paid period. Used when the only member closes a billed workspace. */
+    update(id: string, params: { cancel_at_period_end: true }): Promise<{ id: string; status: string; cancel_at_period_end?: boolean | null }>;
   };
 };
 

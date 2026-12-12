@@ -15,7 +15,7 @@ const PASSWORD = "Correct-Horse-1";
 function recordCancel(canceled: string[]) {
   return async (id: string) => {
     canceled.push(id);
-    return { id, status: "canceled" };
+    return { id, status: "active", cancelAtPeriodEnd: true };
   };
 }
 
@@ -161,8 +161,8 @@ describe("account deletion", () => {
     });
     expect(canceled).toEqual([stripeSubscriptionId]);
     const subscription = await prisma.subscription.findUniqueOrThrow({ where: { organizationId: admin.organizationId } });
-    expect(subscription.status).toBe("CANCELED");
-    expect(subscription.cancelAtPeriodEnd).toBe(false);
+    expect(subscription.status).toBe("ACTIVE");
+    expect(subscription.cancelAtPeriodEnd).toBe(true);
     expect(subscription.lastEventAt).not.toBeNull();
     const org = await prisma.organization.findUniqueOrThrow({ where: { id: admin.organizationId } });
     expect(org.closedAt).not.toBeNull();

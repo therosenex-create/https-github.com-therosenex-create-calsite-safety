@@ -210,7 +210,7 @@ function isBilled(sub: { stripeSubscriptionId: string | null; status: string } |
 }
 
 export type AccountDeletionDeps = {
-  cancelSubscription?: (id: string) => Promise<{ id: string; status: string }>;
+  cancelSubscription?: (id: string) => Promise<{ id: string; status: string; cancelAtPeriodEnd: boolean }>;
 };
 
 /** What Settings should show before the person submits Delete sign-in. */
@@ -246,8 +246,9 @@ const DELETE_TX_TIMEOUT_MS = 90_000;
  * The user row is anonymized, not removed: audit, signature, and review rows
  * reference it, and signature events are append-only.
  * A sole member of a workspace with a live Stripe subscription must type
- * DELETE WORKSPACE. Stripe is canceled immediately, and a subscription Stripe
- * already canceled counts as success so a retry can finish after a rollback.
+ * DELETE WORKSPACE. Stripe renewal stops at the end of the paid period
+ * (cancel_at_period_end). A subscription Stripe already ended, or one that
+ * already will not renew, counts as success so a retry can finish after a rollback.
  * If Stripe refuses, nothing in the database changes. The same lock blocks
  * an invite until this finishes, and the member count is read again after
  * the cancel. A closed workspace rejects new members.
@@ -274,7 +275,7 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
         where: { userId: user.id },
         include: { organization: { include: { subscription: true } } },
       });
-      const closing: { organizationId: string; subscriptionId: string | null; stripeSubscriptionId: string | null }[] = [];
+      const closing: { organizationId: string; subscriptionId: string | null; stripeSubscriptionId: string | null; cancelAtPeriodEnd: boolean }[] = [];
       for (const membership of memberships) {
         await lockWorkspace(tx, membership.organizationId);
         const people = await tx.membership.count({ where: { organizationId: membership.organizationId } });
@@ -288,12 +289,18 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
         const fresh = await tx.subscription.findUnique({ where: { organizationId: membership.organizationId } });
         const stripeSubscriptionId = isBilled(fresh) ? fresh?.stripeSubscriptionId ?? null : null;
         if (stripeSubscriptionId && phrase !== WORKSPACE_DELETE_PHRASE) throw new AppError("billing_blocks_deletion");
-        closing.push({ organizationId: membership.organizationId, subscriptionId: fresh?.id ?? null, stripeSubscriptionId });
+        closing.push({
+          organizationId: membership.organizationId,
+          subscriptionId: fresh?.id ?? null,
+          stripeSubscriptionId,
+          cancelAtPeriodEnd: false,
+        });
       }
       for (const row of closing) {
         if (!row.stripeSubscriptionId) continue;
         try {
-          await cancelSubscription(row.stripeSubscriptionId);
+          const outcome = await cancelSubscription(row.stripeSubscriptionId);
+          row.cancelAtPeriodEnd = outcome.cancelAtPeriodEnd;
         } catch (error) {
           if (error instanceof AppError && error.code === "billing_cancel_failed") throw error;
           logServerEvent("billing_cancel_failed", { organizationId: row.organizationId });
@@ -337,7 +344,12 @@ export async function deleteOwnAccount(actor: Actor, input: unknown, deps: Accou
       const now = new Date();
       for (const row of stillClosing) {
         await tx.organization.update({ where: { id: row.organizationId }, data: { closedAt: now } });
-        if (row.subscriptionId) {
+        if (row.subscriptionId && row.cancelAtPeriodEnd) {
+          await tx.subscription.update({
+            where: { id: row.subscriptionId },
+            data: { cancelAtPeriodEnd: true, lastEventAt: now },
+          });
+        } else if (row.subscriptionId) {
           await tx.subscription.update({
             where: { id: row.subscriptionId },
             data: { status: "CANCELED", cancelAtPeriodEnd: false, lastEventAt: now },

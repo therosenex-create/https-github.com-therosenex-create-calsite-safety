@@ -34,7 +34,7 @@ Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this 
 - Company or project applicability determinations, evidence links, and a manual review flag that does not download a page
 - Audit log for admins
 - Demonstration company seed
-- Public privacy policy at `/privacy` and terms at `/terms`. A signed-in person can delete that sign-in from Settings. A person who cannot sign in can use the form on `/privacy` or email info@rosenex.co. Company safety records stay. The only admin cannot delete the sign-in while other people remain. The only member of a workspace with a live Stripe subscription types DELETE WORKSPACE, which cancels that subscription and closes the workspace
+- Public privacy policy at `/privacy` and terms at `/terms`. A signed-in person can delete that sign-in from Settings. A person who cannot sign in can use the form on `/privacy` or email info@rosenex.co. Company safety records stay. The only admin cannot delete the sign-in while other people remain. The only member of a workspace with a live Stripe subscription types DELETE WORKSPACE, which stops renewal and cancels that subscription at the end of the paid period, then closes the workspace
 
 ## What this release does not do
 

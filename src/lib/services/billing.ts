@@ -158,14 +158,20 @@ async function findSubscriptionFor(subscription: Stripe.Subscription) {
 const ENDED_IN_STRIPE = new Set(["canceled", "incomplete_expired"]);
 
 /**
- * Cancels a Stripe subscription immediately. If Stripe already canceled it, that
- * counts as success so a retry can finish the local sign-in removal after a
- * database rollback.
+ * Stops renewal at the end of the current paid period. An already ended
+ * subscription, or one that already has cancel_at_period_end set, counts as
+ * success so a retry can finish the local sign-in removal after a database rollback.
  */
 export async function cancelLiveSubscription(id: string, gateway: Pick<BillingGateway, "subscriptions">) {
   const current = await gateway.subscriptions.retrieve(id);
-  if (ENDED_IN_STRIPE.has(current.status)) return { id: current.id, status: current.status };
-  return gateway.subscriptions.cancel(id);
+  if (ENDED_IN_STRIPE.has(current.status)) {
+    return { id: current.id, status: current.status, cancelAtPeriodEnd: false };
+  }
+  if (current.cancel_at_period_end) {
+    return { id: current.id, status: current.status, cancelAtPeriodEnd: true };
+  }
+  const updated = await gateway.subscriptions.update(id, { cancel_at_period_end: true });
+  return { id: updated.id, status: updated.status, cancelAtPeriodEnd: true };
 }
 
 export async function syncStripeSubscription(subscription: Stripe.Subscription, eventCreated: Date) {

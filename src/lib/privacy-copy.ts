@@ -160,8 +160,8 @@ export const privacySections: PolicySection[] = [
         es: `Entre, abra Ajustes y elija Eliminar acceso. Escriba la contraseña actual y confirme. Si usted es el único administrador y otras personas siguen en la empresa, nombre primero a otro administrador. El formulario admite ocho contraseñas incorrectas en quince minutos.`,
       },
       {
-        en: `If you are the only member and the workspace has a live Stripe subscription, type ${phrase}. We cancel that subscription immediately, then close the workspace and delete the sign-in. Safety records described above stay. If Stripe does not accept the cancellation, the sign-in is left in place so you can still open Plan & billing. A trial that was never sent to Stripe is closed without that phrase, and it is not charged.`,
-        es: `Si usted es el único miembro y el espacio tiene una suscripción activa de Stripe, escriba ${phrase}. Cancelamos esa suscripción de inmediato, luego cerramos el espacio y eliminamos el acceso. Los registros de seguridad descritos arriba permanecen. Si Stripe no acepta la cancelación, el acceso se deja en su lugar para que todavía pueda abrir Plan y facturación. Una prueba que nunca se envió a Stripe se cierra sin esa frase y no se cobra.`,
+        en: `If you are the only member and the workspace has a live Stripe subscription, type ${phrase}. We stop renewal and cancel that subscription at the end of the paid period, then close the workspace and delete the sign-in. You are not charged again after that period. Safety records described above stay. If Stripe does not accept the cancellation, the sign-in is left in place so you can still open Plan & billing. A trial that was never sent to Stripe is closed without that phrase, and it is not charged.`,
+        es: `Si usted es el único miembro y el espacio tiene una suscripción activa de Stripe, escriba ${phrase}. Detenemos la renovación y cancelamos esa suscripción al final del periodo pagado, luego cerramos el espacio y eliminamos el acceso. No se cobra de nuevo después de ese periodo. Los registros de seguridad descritos arriba permanecen. Si Stripe no acepta la cancelación, el acceso se deja en su lugar para que todavía pueda abrir Plan y facturación. Una prueba que nunca se envió a Stripe se cierra sin esa frase y no se cobra.`,
       },
       {
         en: `If you cannot sign in, send the form below or email ${email}. Say the email on the account and what you want removed. This is the web address stores can list for account deletion: this page, at #deletion.`,
@@ -207,8 +207,8 @@ export const termsSections: PolicySection[] = [
     heading: { en: "Plans and billing", es: "Planes y facturación" },
     paragraphs: [
       {
-        en: `Paid plans are billed by Stripe. A free trial does not require a card until the company checks out. Taxes may apply. Canceling a sole-member workspace cancels the Stripe subscription immediately. It does not delete safety records the privacy policy says are kept.`,
-        es: `Los planes de pago los cobra Stripe. Una prueba gratis no exige tarjeta hasta que la empresa paga. Pueden aplicar impuestos. Cerrar el espacio del único miembro cancela la suscripción de Stripe de inmediato. No borra los registros de seguridad que la política de privacidad dice que se conservan.`,
+        en: `Paid plans are billed by Stripe. A free trial does not require a card until the company checks out. Taxes may apply. Closing a sole-member workspace stops renewal and cancels the Stripe subscription at the end of the paid period. It does not delete safety records the privacy policy says are kept.`,
+        es: `Los planes de pago los cobra Stripe. Una prueba gratis no exige tarjeta hasta que la empresa paga. Pueden aplicar impuestos. Cerrar el espacio del único miembro detiene la renovación y cancela la suscripción de Stripe al final del periodo pagado. No borra los registros de seguridad que la política de privacidad dice que se conservan.`,
       },
     ],
   },
