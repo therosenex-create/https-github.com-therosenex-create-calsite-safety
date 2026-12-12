@@ -19,7 +19,7 @@ async function enroll(page: Page) {
   await expect(page.getByText("Save these recovery codes")).toBeVisible();
 }
 
-test("an offline incident draft syncs once after reconnect @mobile", async ({ page }) => {
+test("an offline incident draft syncs once after reconnect @field @mobile", async ({ page }) => {
   const prisma = new PrismaClient();
   try {
     await prisma.rateLimitEvent.deleteMany({ where: { bucket: "sign_up_ip" } });
