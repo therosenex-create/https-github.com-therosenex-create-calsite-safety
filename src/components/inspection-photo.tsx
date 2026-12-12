@@ -62,8 +62,9 @@ export function InspectionPhoto({
         setMessage(tooLargeLabel);
         return;
       }
+      const stem = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "inspection";
       const body = new FormData();
-      body.set("file", new File([blob], "inspection.jpg", { type: "image/jpeg" }));
+      body.set("file", new File([blob], `${stem}.jpg`, { type: "image/jpeg" }));
       const result = await inspectionPhotoAction(inspectionId, {}, body);
       if (result.error) {
         setRetryFile(file);
