@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 
@@ -33,9 +34,11 @@ export default async function HomePage() {
               <Link className="btn" href="/sign-up?type=contractor">
                 {t(locale, "pricing.start")}
               </Link>
-              <Link className="btn-secondary" href="/bids">
-                {t(locale, "nav.publicBids")}
-              </Link>
+              {legacyNonSafetyFeaturesEnabled() ? (
+                <Link className="btn-secondary" href="/bids">
+                  {t(locale, "nav.publicBids")}
+                </Link>
+              ) : null}
             </div>
           </section>
           <section className="card border-t-4 border-t-pine">

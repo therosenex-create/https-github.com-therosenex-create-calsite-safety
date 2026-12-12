@@ -440,3 +440,22 @@ export async function updatePrequalProfile(actor: Actor, input: unknown) {
   await audit(prisma, actor, "update_prequal_profile", "Organization", org.id, { emrYear: org.emrYear });
   return org;
 }
+
+/** Safety statistic. Does not touch the bid prequalification bonding note. */
+export async function updateEmrStatistic(actor: Actor, input: unknown) {
+  assertCan(actor, "write_operations");
+  const current = await prisma.organization.findUnique({ where: { id: actor.organizationId } });
+  if (!current) throw new AppError("not_found");
+  const raw = input as { emrRate?: string; emrYear?: string };
+  const data = parseInput(prequalProfileSchema, {
+    emrRate: raw.emrRate ?? "",
+    emrYear: raw.emrYear ?? "",
+    bondingNote: current.bondingNote ?? "",
+  });
+  const org = await prisma.organization.update({
+    where: { id: actor.organizationId },
+    data: { emrRate: data.emrRate, emrYear: data.emrYear },
+  });
+  await audit(prisma, actor, "update_emr", "Organization", org.id, { emrYear: org.emrYear });
+  return org;
+}

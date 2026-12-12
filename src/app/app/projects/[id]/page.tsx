@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
 import { StatusPill } from "@/components/status-pill";
 import { isAppError } from "@/lib/errors";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { getProjectDashboard } from "@/lib/services/reporting";
@@ -39,6 +40,7 @@ export default async function ProjectDetail({
     actor.role === "WORKER" ? Promise.resolve(false) : issuedKioskMatches(actor, project.id, query.kiosk ?? ""),
   ]);
   const canWrite = actor.role !== "WORKER";
+  const legacy = legacyNonSafetyFeaturesEnabled();
   return (
     <div className="space-y-6">
       <div>
@@ -50,7 +52,7 @@ export default async function ProjectDetail({
           <span>{t(locale, "tailgate.last")}: {formatDateOnly(locale, cadence.lastAt)}</span>
           <StatusPill tone={cadence.cadence === "ON_TIME" ? "ok" : "due"}>{t(locale, `enum.TailgateCadence.${cadence.cadence}`)}</StatusPill>
         </p>
-        <p className="mt-2 text-sm"><Link className="underline" href={`/app/contracts?project=${project.id}`}>{t(locale, "nav.contracts")}</Link></p>
+        {legacy ? <p className="mt-2 text-sm"><Link className="underline" href={`/app/contracts?project=${project.id}`}>{t(locale, "nav.contracts")}</Link></p> : null}
         {project.code ? <p className="mt-2 text-sm">{t(locale, "fields.projectCode")}: {project.code}</p> : null}
         {!project.jurisdictionConfirmed ? <p className="note mt-3">{t(locale, "hints.jurisdiction")}</p> : null}
         <p className="mt-3 text-sm">{t(locale, `enum.PublicWorksStatus.${project.publicWorksStatus}`)}</p>
@@ -83,21 +85,25 @@ export default async function ProjectDetail({
               ))}
             </ul>
           </li>
-          <li>
-            <p className="font-semibold">{t(locale, "dash.permits")} · {dashboard.permits.count}</p>
-            <ul className="mt-1 space-y-1">
-              {dashboard.permits.items.map((item) => (
-                <li key={item.id}><Link className="underline" href="/app/permits">{item.permitType}</Link> · {t(locale, `enum.PermitRecordStatus.${item.status}`)}</li>
-              ))}
-            </ul>
-          </li>
-          <li>
-            <p className="font-semibold">{t(locale, "dash.closeout")} · {dashboard.closeoutIncomplete.count}</p>
-            <p><Link className="underline" href={`/app/public-works?project=${project.id}`}>{t(locale, "nav.publicWorks")}</Link></p>
-            <ul className="mt-1">
-              {dashboard.closeoutIncomplete.keys.map((key) => <li key={key}>{t(locale, `enum.Closeout.${key}`)}</li>)}
-            </ul>
-          </li>
+          {legacy ? (
+            <li>
+              <p className="font-semibold">{t(locale, "dash.permits")} · {dashboard.permits.count}</p>
+              <ul className="mt-1 space-y-1">
+                {dashboard.permits.items.map((item) => (
+                  <li key={item.id}><Link className="underline" href="/app/permits">{item.permitType}</Link> · {t(locale, `enum.PermitRecordStatus.${item.status}`)}</li>
+                ))}
+              </ul>
+            </li>
+          ) : null}
+          {legacy ? (
+            <li>
+              <p className="font-semibold">{t(locale, "dash.closeout")} · {dashboard.closeoutIncomplete.count}</p>
+              <p><Link className="underline" href={`/app/public-works?project=${project.id}`}>{t(locale, "nav.publicWorks")}</Link></p>
+              <ul className="mt-1">
+                {dashboard.closeoutIncomplete.keys.map((key) => <li key={key}>{t(locale, `enum.Closeout.${key}`)}</li>)}
+              </ul>
+            </li>
+          ) : null}
           <li>
             <p className="font-semibold">{t(locale, "dash.pending")} · {dashboard.pendingApplicability.count}</p>
             <ul className="mt-1 space-y-1">

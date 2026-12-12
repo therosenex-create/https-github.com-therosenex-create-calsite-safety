@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "./auth.config";
+import { legacyRouteHidden } from "./lib/feature-flags";
 import { contentSecurityPolicyFor } from "./lib/security-headers";
 
 const { auth } = NextAuth(authConfig);
@@ -12,9 +13,18 @@ export default auth((request) => {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  const path = request.nextUrl.pathname;
+  if (legacyRouteHidden(path)) {
+    const hidden = request.nextUrl.clone();
+    hidden.pathname = "/legacy-hidden";
+    hidden.search = "";
+    const response = NextResponse.rewrite(hidden, { request: { headers: requestHeaders } });
+    response.headers.set("Content-Security-Policy", csp);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
-  const path = request.nextUrl.pathname;
   if (path.startsWith("/k/") || path.startsWith("/api/sign/")) {
     response.headers.set("Cache-Control", "no-store");
   }

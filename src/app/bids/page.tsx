@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
+import { legacyRouteHidden } from "@/lib/feature-flags";
 import { formatMoney } from "@/lib/bid-math";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
@@ -13,6 +15,7 @@ export const metadata = {
 };
 
 export default async function PublicBidsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  if (legacyRouteHidden("/bids")) notFound();
   const [locale, params] = await Promise.all([getLocale(), searchParams]);
   const rows = await listPublicSolicitations({ q: params.q });
   return (

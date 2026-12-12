@@ -83,6 +83,7 @@ import {
   deleteBidLineItem,
   runBidAssistant,
   updateBidSettings,
+  updateEmrStatistic,
   updatePrequalProfile,
 } from "@/lib/services/bids";
 import { prisma } from "@/lib/db";
@@ -1003,6 +1004,18 @@ export async function prequalProfileAction(_prev: ActionState, formData: FormDat
   } catch (error) {
     return fail(error);
   }
+  revalidatePath("/app/bids/prequal");
+  revalidatePath("/app/settings");
+  return {};
+}
+
+export async function emrStatisticAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await updateEmrStatistic(await getActor(), values(formData, ["emrRate", "emrYear"]));
+  } catch (error) {
+    return fail(error);
+  }
+  revalidatePath("/app/settings");
   revalidatePath("/app/bids/prequal");
   return {};
 }

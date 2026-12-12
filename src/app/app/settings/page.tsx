@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { EnumOptions, PageHeader, SelectField, TextArea, TextField } from "@/components/fields";
+import { can } from "@/lib/authz";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { accountDeletionState, getOrganization, listMembers } from "@/lib/services/accounts";
-import { adminResetLinkAction, deleteAccountAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
+import { adminResetLinkAction, deleteAccountAction, emrStatisticAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
 
@@ -21,8 +23,12 @@ export default async function SettingsPage() {
       <PageHeader title={t(locale, "nav.settings")} />
       <p className="text-sm">
         <Link className="underline" href="/app/audit">{t(locale, "nav.audit")}</Link>
-        {" · "}
-        <Link className="underline" href="/app/licensing">{t(locale, "nav.licensing")}</Link>
+        {legacyNonSafetyFeaturesEnabled() ? (
+          <>
+            {" · "}
+            <Link className="underline" href="/app/licensing">{t(locale, "nav.licensing")}</Link>
+          </>
+        ) : null}
         {" · "}
         <Link className="underline" href="/install">{t(locale, "nav.install")}</Link>
       </p>
@@ -60,6 +66,24 @@ export default async function SettingsPage() {
           </div>
         </div>
       </section>
+      {actor.orgKind === "CONTRACTOR" ? (
+        <section className="card">
+          <h2 className="font-serif text-2xl">{t(locale, "safety.emrTitle")}</h2>
+          <p className="hint mt-2">{t(locale, "safety.emrHint")}</p>
+          <p className="mt-3 text-sm">
+            {organization.emrRate !== null ? organization.emrRate.toFixed(2) : "—"}
+            {organization.emrYear ? ` (${organization.emrYear})` : ""}
+          </p>
+          {can(actor, "write_operations") ? (
+            <div className="mt-4">
+              <ActionForm action={emrStatisticAction} submitLabel={t(locale, "actions.save")}>
+                <TextField label={t(locale, "fields.emrRate")} name="emrRate" defaultValue={organization.emrRate !== null ? String(organization.emrRate) : ""} hint="0.85" />
+                <TextField label={t(locale, "fields.emrYear")} name="emrYear" defaultValue={organization.emrYear ? String(organization.emrYear) : ""} />
+              </ActionForm>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.license")}</h2>
         <p className="note mt-2">{t(locale, "common.notLive")}</p>

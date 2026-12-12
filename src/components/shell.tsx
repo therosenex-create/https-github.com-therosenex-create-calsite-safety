@@ -2,58 +2,10 @@ import Link from "next/link";
 import { requestNow } from "@/lib/time";
 import type { Actor } from "@/lib/actor";
 import { PRIVACY_EMAIL } from "@/lib/brand";
+import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t, type Locale } from "@/lib/i18n";
+import { navFor, type NavItem } from "@/lib/navigation";
 import { setLocaleAction, signOutAction } from "@/server/actions";
-
-type NavItem = readonly [string, string];
-
-const contractorPrimary = [
-  ["/app", "nav.dashboard"],
-  ["/app/projects", "nav.projects"],
-  ["/app/tailgates", "nav.tailgates"],
-  ["/app/iipp", "nav.iipp"],
-] as const;
-
-const contractorMore = [
-  ["/app/opportunities", "nav.opportunities"],
-  ["/app/bids", "nav.bids"],
-  ["/app/inspections", "nav.inspections"],
-  ["/app/meetings", "nav.meetings"],
-  ["/app/employees", "nav.people"],
-  ["/app/training", "nav.training"],
-  ["/app/incidents", "nav.incidents"],
-  ["/app/documents", "nav.files"],
-  ["/app/regulatory", "nav.requirements"],
-  ["/app/regulatory/reviews", "nav.reviews"],
-  ["/app/licensing", "nav.licensing"],
-  ["/app/permits", "nav.permits"],
-  ["/app/public-works", "nav.publicWorks"],
-  ["/app/local-rules", "nav.localRules"],
-  ["/app/packets", "nav.packets"],
-  ["/app/contracts", "nav.contracts"],
-  ["/app/heat", "nav.heat"],
-  ["/app/smoke", "nav.smoke"],
-  ["/app/jurisdictions", "nav.cities"],
-  ["/app/guidance", "nav.guidance"],
-  ["/app/sign", "nav.sign"],
-  ["/app/sharing", "nav.sharing"],
-  ["/app/billing", "nav.billing"],
-  ["/app/settings", "nav.settings"],
-  ["/install", "nav.install"],
-] as const;
-
-const agencyPrimary = [
-  ["/app", "agency.dashboard"],
-  ["/app/solicitations", "nav.solicitations"],
-  ["/app/contractors", "nav.contractors"],
-  ["/app/audit", "nav.audit"],
-] as const;
-
-const agencyMore = [
-  ["/app/billing", "nav.billing"],
-  ["/app/settings", "nav.settings"],
-  ["/app/guidance", "nav.guidance"],
-] as const;
 
 function BillingBanner({ actor, locale }: { actor: Actor; locale: Locale }) {
   const access = actor.access;
@@ -114,9 +66,7 @@ export function SkipLink({ locale }: { locale: Locale }) {
 }
 
 export function Shell({ actor, locale, children }: { actor: Actor; locale: Locale; children: React.ReactNode }) {
-  const isAgency = actor.orgKind === "AGENCY";
-  const primary: readonly NavItem[] = isAgency ? agencyPrimary : contractorPrimary;
-  const more: readonly NavItem[] = isAgency ? agencyMore : contractorMore;
+  const { primary, more } = navFor(actor.orgKind, legacyNonSafetyFeaturesEnabled());
   return (
     <div className="min-h-screen">
       <SkipLink locale={locale} />
@@ -163,7 +113,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
         </main>
       </div>
       <nav className="pwa-tabbar no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white md:hidden" aria-label="Mobile">
-        <ul className="grid grid-cols-5">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}>
           {primary.map(([href, key]) => (
             <li key={href}>
               <Link className="flex min-h-14 items-center justify-center px-1 text-center text-xs font-semibold text-navy" href={href}>
@@ -189,16 +139,19 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
 
 export function PublicFooter({ locale }: { locale: Locale }) {
   return (
-    <footer className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-2 px-4 py-8 text-sm text-muted">
-      <Link className="underline" href="/privacy">
-        {t(locale, "footer.privacy")}
-      </Link>
-      <Link className="underline" href="/terms">
-        {t(locale, "footer.terms")}
-      </Link>
-      <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
-        {PRIVACY_EMAIL}
-      </a>
+    <footer className="mx-auto max-w-5xl px-4 py-8 text-sm text-muted">
+      <p className="max-w-3xl leading-6">{t(locale, "footer.guardrail")}</p>
+      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+        <Link className="underline" href="/privacy">
+          {t(locale, "footer.privacy")}
+        </Link>
+        <Link className="underline" href="/terms">
+          {t(locale, "footer.terms")}
+        </Link>
+        <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
+          {PRIVACY_EMAIL}
+        </a>
+      </div>
     </footer>
   );
 }
@@ -211,9 +164,11 @@ export function PublicHeader({ locale }: { locale: Locale }) {
           {t(locale, "brand")}
         </Link>
         <nav className="flex items-center gap-2" aria-label="Public">
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/bids">
-            {t(locale, "nav.publicBids")}
-          </Link>
+          {legacyNonSafetyFeaturesEnabled() ? (
+            <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/bids">
+              {t(locale, "nav.publicBids")}
+            </Link>
+          ) : null}
           <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/pricing">
             {t(locale, "nav.pricing")}
           </Link>
