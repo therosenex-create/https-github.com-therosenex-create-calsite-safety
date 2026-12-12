@@ -3,7 +3,12 @@ import { hash, compare } from "bcryptjs";
 import { Prisma, type SignableType } from "@prisma/client";
 import type { Actor } from "../actor";
 import { assertCan, assertFeature } from "../authz";
-import { prisma } from "../db";
+import { bindTenant, tenantPrisma, withKioskToken } from "../db";
+
+function companyDb(organizationId: string, userId = "") {
+  bindTenant({ organizationId, userId });
+  return tenantPrisma;
+}
 import { AppError } from "../errors";
 import { sha256 } from "../fingerprint";
 import { MAX_FILE_BYTES } from "../files";
@@ -81,38 +86,42 @@ export function newKioskToken() {
 
 async function assertRate(tokenHash: string, ip: string) {
   const since = new Date(Date.now() - KIOSK_WINDOW_MS);
-  const count = await prisma.kioskAttempt.count({
-    where: { tokenHash, ip, attemptedAt: { gte: since } },
-  });
+  const count = await withKioskToken(tokenHash, (tx) =>
+    tx.kioskAttempt.count({
+      where: { tokenHash, ip, attemptedAt: { gte: since } },
+    }),
+  );
   if (count >= KIOSK_LIMIT) throw new AppError("rate_limited");
 }
 
 async function recordAttempt(tokenHash: string, ip: string, success: boolean) {
-  await prisma.kioskAttempt.create({ data: { tokenHash, ip, success } });
+  await withKioskToken(tokenHash, (tx) => tx.kioskAttempt.create({ data: { tokenHash, ip, success } }));
 }
 
 async function openKiosk(token: string, ip?: string | null) {
   const tokenHash = sha256(token || "missing");
   const address = clientIp(ip);
   await assertRate(tokenHash, address);
-  const link = await prisma.kioskLink.findFirst({
-    where: { tokenHash, active: true },
-    include: { project: true },
-  });
+  const link = await withKioskToken(tokenHash, (tx) =>
+    tx.kioskLink.findFirst({
+      where: { tokenHash, active: true },
+    }),
+  );
   if (!link) {
     await recordAttempt(tokenHash, address, false);
     throw new AppError("token_invalid");
   }
-  return { link, tokenHash, ip: address };
+  const project = await companyDb(link.organizationId, link.createdByUserId).project.findUniqueOrThrow({ where: { id: link.projectId } });
+  return { link: { ...link, project }, tokenHash, ip: address };
 }
 
-async function verifyPin(employeeId: string, pin: string, tokenHash: string, ip: string) {
+async function verifyPin(employeeId: string, pin: string, tokenHash: string, ip: string, organizationId: string, userId: string) {
   if (!/^\d{4,6}$/.test(pin)) {
     await recordAttempt(tokenHash, ip, false);
     throw new AppError("invalid_pin");
   }
   dummyPinHash ??= await hash("000000", PIN_ROUNDS);
-  const outcome = await prisma.$transaction(async (tx) => {
+  const outcome = await companyDb(organizationId, userId).$transaction(async (tx) => {
     const rows = await tx.$queryRaw<Array<{
       id: string;
       pin_hash: string;
@@ -159,7 +168,7 @@ async function verifyPin(employeeId: string, pin: string, tokenHash: string, ip:
     throw new AppError(outcome.code);
   }
   await recordAttempt(tokenHash, ip, true);
-  return prisma.signerCredential.findUniqueOrThrow({ where: { id: outcome.id } });
+  return companyDb(organizationId, userId).signerCredential.findUniqueOrThrow({ where: { id: outcome.id } });
 }
 
 async function appendEvent(tx: Tx, input: NewEvent) {
@@ -217,7 +226,7 @@ export async function ensureConsentTexts(organizationId: string) {
   for (const language of ["en", "es"] as const) {
     const body = CONSENT_BODY[language];
     saved.push(
-      await prisma.consentText.upsert({
+      await companyDb(organizationId).consentText.upsert({
         where: { organizationId_version_language: { organizationId, version: CONSENT_VERSION, language } },
         update: {},
         create: { organizationId, version: CONSENT_VERSION, language, body, sha256: sha256(body) },
@@ -245,7 +254,7 @@ async function storePdf(input: {
 }) {
   const consentIds = [...new Set(input.events.map((event) => event.consentTextId).filter((id): id is string => Boolean(id)))];
   const consents = consentIds.length
-    ? await prisma.consentText.findMany({ where: { id: { in: consentIds } }, select: { id: true, version: true } })
+    ? await companyDb(input.organizationId).consentText.findMany({ where: { id: { in: consentIds } }, select: { id: true, version: true } })
     : [];
   const versions = new Map(consents.map((row) => [row.id, row.version]));
   const footer = `Record ${input.recordId} rev ${input.revision} content sha256 ${input.recordHash}`;
@@ -282,7 +291,7 @@ async function storePdf(input: {
   const bytes = asBytes(sealed.bytes);
   const digest = sha256(bytes);
   const fileName = signedFileName(input.projectCode, input.formCode, input.recordType, meetingDate(input.recordDate), input.revision);
-  const existing = await prisma.signedRecordPdf.findUnique({
+  const existing = await companyDb(input.organizationId).signedRecordPdf.findUnique({
     where: {
       organizationId_recordType_recordId_revision: {
         organizationId: input.organizationId,
@@ -294,13 +303,13 @@ async function storePdf(input: {
   });
   if (existing?.exportedAt) return existing;
   if (existing && input.replaceIfUnexported) {
-    return prisma.signedRecordPdf.update({
+    return companyDb(input.organizationId).signedRecordPdf.update({
       where: { id: existing.id },
       data: { bytes, sha256: digest, fileName, completedAt: new Date() },
     });
   }
   if (existing) return existing;
-  return prisma.signedRecordPdf.create({
+  return companyDb(input.organizationId).signedRecordPdf.create({
     data: {
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -347,16 +356,16 @@ function toChain(row: {
 }
 
 async function loadOrgChain(organizationId: string) {
-  const rows = await prisma.signatureEvent.findMany({ where: { organizationId } });
+  const rows = await companyDb(organizationId).signatureEvent.findMany({ where: { organizationId } });
   return rows.map(toChain);
 }
 
 async function activeEvents(organizationId: string, recordType: SignableType, recordId: string, revision: number) {
-  const rows = await prisma.signatureEvent.findMany({
+  const rows = await companyDb(organizationId).signatureEvent.findMany({
     where: { organizationId, recordType, recordId, recordRevision: revision },
     orderBy: { signedAt: "asc" },
   });
-  const voids = await prisma.signatureVoid.findMany({
+  const voids = await companyDb(organizationId).signatureVoid.findMany({
     where: { eventId: { in: rows.map((row) => row.id) } },
     select: { eventId: true },
   });
@@ -402,20 +411,20 @@ async function lockedTailgateContent(tx: Tx, meetingId: string, organizationId: 
   return { fresh, recordHash: recordDigest(content), date: content.date };
 }
 
-async function currentTailgate(projectId: string) {
-  const open = await prisma.safetyMeeting.findFirst({
+async function currentTailgate(projectId: string, organizationId: string) {
+  const open = await companyDb(organizationId).safetyMeeting.findFirst({
     where: { projectId, crewSign: true, signLockedAt: null, status: { not: "ARCHIVED" } },
     orderBy: { createdAt: "desc" },
   });
   if (open) return open;
-  return prisma.safetyMeeting.findFirst({
+  return companyDb(organizationId).safetyMeeting.findFirst({
     where: { projectId, crewSign: true, status: "COMPLETE", signLockedAt: { not: null } },
     orderBy: { signLockedAt: "desc" },
   });
 }
 
 async function crewEmployee(organizationId: string, projectId: string, employeeId: string) {
-  const assignment = await prisma.projectAssignment.findFirst({
+  const assignment = await companyDb(organizationId).projectAssignment.findFirst({
     where: { organizationId, projectId, employeeId, employee: { status: "ACTIVE" } },
     include: { employee: true },
   });
@@ -427,7 +436,7 @@ export async function enrollSigner(actor: Actor, input: unknown, ctx: SignContex
   assertCan(actor, "write_operations");
   assertFeature(actor, "crew_sign");
   const data = readEnroll(input);
-  const employee = await prisma.employee.findFirst({
+  const employee = await companyDb(actor.organizationId, actor.userId).employee.findFirst({
     where: { id: data.employeeId, organizationId: actor.organizationId, status: "ACTIVE" },
   });
   if (!employee) throw new AppError("not_found");
@@ -447,16 +456,16 @@ export async function enrollSigner(actor: Actor, input: unknown, ctx: SignContex
     printedName: legal,
     type: "ESIGN_CONSENT",
   });
-  const existing = await prisma.signerCredential.findUnique({ where: { employeeId: employee.id } });
+  const existing = await companyDb(actor.organizationId, actor.userId).signerCredential.findUnique({ where: { employeeId: employee.id } });
   if (existing && !existing.revokedAt) throw new AppError("already_enrolled");
   const priorConsents = existing
-    ? await prisma.signatureEvent.count({
+    ? await companyDb(actor.organizationId, actor.userId).signatureEvent.count({
         where: { organizationId: actor.organizationId, recordType: "ESIGN_CONSENT", recordId: existing.id },
       })
     : 0;
   const consentRevision = priorConsents + 1;
   const signedAt = new Date();
-  const event = await prisma.$transaction(async (tx) => {
+  const event = await companyDb(actor.organizationId, actor.userId).$transaction(async (tx) => {
     const credential = existing
       ? await tx.signerCredential.update({
           where: { id: existing.id },
@@ -527,7 +536,7 @@ export async function enrollSigner(actor: Actor, input: unknown, ctx: SignContex
     sections: [{ heading: "Consent", body: consent.body }],
     events: [chainEvent],
   });
-  await audit(prisma, actor, "witness_enrollment", "SignerCredential", event.recordId, {
+  await audit(tenantPrisma, actor, "witness_enrollment", "SignerCredential", event.recordId, {
     witness: actor.name,
     eventId: event.id,
     consentVersion: consent.version,
@@ -537,22 +546,22 @@ export async function enrollSigner(actor: Actor, input: unknown, ctx: SignContex
 
 export async function revokeSigner(actor: Actor, employeeId: string) {
   assertCan(actor, "manage_members");
-  const credential = await prisma.signerCredential.findFirst({
+  const credential = await companyDb(actor.organizationId, actor.userId).signerCredential.findFirst({
     where: { employeeId, organizationId: actor.organizationId, revokedAt: null },
   });
   if (!credential) throw new AppError("not_found");
-  await prisma.signerCredential.update({
+  await companyDb(actor.organizationId, actor.userId).signerCredential.update({
     where: { id: credential.id },
     data: { revokedAt: new Date(), revokedByUserId: actor.userId },
   });
-  await audit(prisma, actor, "revoke_signer", "SignerCredential", credential.id, {});
+  await audit(tenantPrisma, actor, "revoke_signer", "SignerCredential", credential.id, {});
 }
 
 export async function rotateKiosk(actor: Actor, projectId: string) {
   assertCan(actor, "write_operations");
   const project = await requireProject(actor, projectId);
   const issued = newKioskToken();
-  await prisma.$transaction(async (tx) => {
+  await companyDb(actor.organizationId, actor.userId).$transaction(async (tx) => {
     await tx.kioskLink.updateMany({
       where: { organizationId: actor.organizationId, projectId, active: true },
       data: { active: false, rotatedAt: new Date() },
@@ -567,23 +576,23 @@ export async function rotateKiosk(actor: Actor, projectId: string) {
       },
     });
   });
-  await audit(prisma, actor, "rotate_kiosk", "Project", projectId, {});
+  await audit(tenantPrisma, actor, "rotate_kiosk", "Project", projectId, {});
   return { token: issued.token, project };
 }
 
 export async function disableKiosk(actor: Actor, projectId: string) {
   assertCan(actor, "write_operations");
   await requireProject(actor, projectId);
-  await prisma.kioskLink.updateMany({
+  await companyDb(actor.organizationId, actor.userId).kioskLink.updateMany({
     where: { organizationId: actor.organizationId, projectId, active: true },
     data: { active: false, rotatedAt: new Date() },
   });
-  await audit(prisma, actor, "disable_kiosk", "Project", projectId, {});
+  await audit(tenantPrisma, actor, "disable_kiosk", "Project", projectId, {});
 }
 
 export async function kioskStatus(actor: Actor, projectId: string) {
   await requireProject(actor, projectId);
-  return prisma.kioskLink.findFirst({
+  return companyDb(actor.organizationId, actor.userId).kioskLink.findFirst({
     where: { organizationId: actor.organizationId, projectId, active: true },
     select: { id: true, createdAt: true, active: true },
   });
@@ -591,7 +600,7 @@ export async function kioskStatus(actor: Actor, projectId: string) {
 
 export async function issuedKioskMatches(actor: Actor, projectId: string, token: string) {
   if (!token) return false;
-  const row = await prisma.kioskLink.findFirst({
+  const row = await companyDb(actor.organizationId, actor.userId).kioskLink.findFirst({
     where: { organizationId: actor.organizationId, projectId, tokenHash: sha256(token), active: true },
     select: { id: true },
   });
@@ -600,12 +609,15 @@ export async function issuedKioskMatches(actor: Actor, projectId: string, token:
 
 export async function getKioskView(token: string) {
   const tokenHash = sha256(token || "missing");
-  const link = await prisma.kioskLink.findFirst({
-    where: { tokenHash, active: true },
-    include: { project: true },
-  });
+  const link = await withKioskToken(tokenHash, (tx) =>
+    tx.kioskLink.findFirst({
+      where: { tokenHash, active: true },
+    }),
+  );
   if (!link) throw new AppError("token_invalid");
-  const roster = await prisma.projectAssignment.findMany({
+  const db = () => companyDb(link.organizationId, link.createdByUserId);
+  const project = await db().project.findUniqueOrThrow({ where: { id: link.projectId } });
+  const roster = await db().projectAssignment.findMany({
     where: { projectId: link.projectId, organizationId: link.organizationId, employee: { status: "ACTIVE" } },
     include: {
       employee: {
@@ -615,22 +627,22 @@ export async function getKioskView(token: string) {
     orderBy: { createdAt: "asc" },
   });
   roster.sort((a, b) => employeeName(a.employee).localeCompare(employeeName(b.employee)));
-  const meeting = await currentTailgate(link.projectId);
+  const meeting = await currentTailgate(link.projectId, link.organizationId);
   const signatures = meeting ? await activeEvents(link.organizationId, "TAILGATE", meeting.id, meeting.signRevision) : [];
-  return { project: link.project, roster: roster.map((row) => row.employee), meeting, signatures };
+  return { project, roster: roster.map((row) => row.employee), meeting, signatures };
 }
 
 export async function kioskStartTailgate(token: string, input: unknown, ctx: SignContext = {}) {
   const data = readKioskStart(input);
   const opened = await openKiosk(token, ctx.ip);
   const employee = await crewEmployee(opened.link.organizationId, opened.link.projectId, data.employeeId);
-  await verifyPin(employee.id, data.pin, opened.tokenHash, opened.ip);
+  await verifyPin(employee.id, data.pin, opened.tokenHash, opened.ip, opened.link.organizationId, opened.link.createdByUserId);
   const topic = tailgateTopic(data.topicCode);
   if (!topic) throw new AppError("invalid", "topicCode");
   const date = pacificTodayInput();
   const title = data.language === "es" ? topic.titleEs : topic.titleEn;
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await companyDb(opened.link.organizationId, opened.link.createdByUserId).$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${opened.link.projectId}))`;
       const existing = await tx.safetyMeeting.findFirst({
         where: { projectId: opened.link.projectId, crewSign: true, signLockedAt: null, status: { not: "ARCHIVED" } },
@@ -672,18 +684,18 @@ export async function kioskSign(token: string, input: unknown, ctx: SignContext 
   const legal = employeeName(employee);
   if (data.signerName && !sameName(data.signerName, legal)) throw new AppError("not_your_signature");
   if (data.typedName && !sameName(data.typedName, legal)) throw new AppError("not_your_signature");
-  const meeting = await currentTailgate(opened.link.projectId);
+  const meeting = await currentTailgate(opened.link.projectId, opened.link.organizationId);
   if (!meeting) throw new AppError("tailgate_required");
-  await verifyPin(employee.id, data.pin, opened.tokenHash, opened.ip);
+  await verifyPin(employee.id, data.pin, opened.tokenHash, opened.ip, opened.link.organizationId, opened.link.createdByUserId);
   const png = decodeSignaturePng(data.signaturePng);
   const strokes = parseStrokes(data.strokes);
-  const credential = await prisma.signerCredential.findUniqueOrThrow({ where: { employeeId: employee.id } });
+  const credential = await companyDb(opened.link.organizationId, opened.link.createdByUserId).signerCredential.findUniqueOrThrow({ where: { employeeId: employee.id } });
   const meta = contextOf(ctx);
   const content = tailgateContent(meeting, opened.link.project);
   const recordHash = recordDigest(content);
   let saved: Awaited<ReturnType<typeof appendEvent>>;
   try {
-    saved = await prisma.$transaction(async (tx) => {
+    saved = await companyDb(opened.link.organizationId, opened.link.createdByUserId).$transaction(async (tx) => {
       const current = await lockedTailgateContent(tx, meeting.id, opened.link.organizationId);
       if (current.recordHash !== recordHash) throw new AppError("content_changed");
       const fresh = current.fresh;
@@ -728,7 +740,7 @@ export async function kioskSign(token: string, input: unknown, ctx: SignContext 
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError("already_signed");
     throw error;
   }
-  if (saved.late) await rebuildTailgatePdf(meeting.id);
+  if (saved.late) await rebuildTailgatePdf(meeting.id, opened.link.organizationId);
   return saved;
 }
 
@@ -736,14 +748,14 @@ export async function kioskSignVisitor(token: string, input: unknown, ctx: SignC
   const data = readVisitor(input);
   const opened = await openKiosk(token, ctx.ip);
   if (!sameName(data.typedName, data.visitorName)) throw new AppError("not_your_signature");
-  const meeting = await currentTailgate(opened.link.projectId);
+  const meeting = await currentTailgate(opened.link.projectId, opened.link.organizationId);
   if (!meeting) throw new AppError("tailgate_required");
   const png = decodeSignaturePng(data.signaturePng);
   const strokes = parseStrokes(data.strokes);
   const content = tailgateContent(meeting, opened.link.project);
   const recordHash = recordDigest(content);
   const meta = contextOf(ctx);
-  const saved = await prisma.$transaction(async (tx) => {
+  const saved = await companyDb(opened.link.organizationId, opened.link.createdByUserId).$transaction(async (tx) => {
     const current = await lockedTailgateContent(tx, meeting.id, opened.link.organizationId);
     if (current.recordHash !== recordHash) throw new AppError("content_changed");
     const fresh = current.fresh;
@@ -773,21 +785,21 @@ export async function kioskSignVisitor(token: string, input: unknown, ctx: SignC
       recordHash: current.recordHash,
     });
   });
-  if (saved.late) await rebuildTailgatePdf(meeting.id);
+  if (saved.late) await rebuildTailgatePdf(meeting.id, opened.link.organizationId);
   return saved;
 }
 
 export async function kioskFinish(token: string, input: unknown, ctx: SignContext = {}) {
   const data = readFinish(input);
   const opened = await openKiosk(token, ctx.ip);
-  const meeting = await prisma.safetyMeeting.findFirst({
+  const meeting = await companyDb(opened.link.organizationId, opened.link.createdByUserId).safetyMeeting.findFirst({
     where: { projectId: opened.link.projectId, crewSign: true, signLockedAt: null, status: { not: "ARCHIVED" } },
     orderBy: { createdAt: "desc" },
   });
   if (!meeting || !meeting.conductorEmployeeId) throw new AppError("tailgate_required");
   if (data.employeeId !== meeting.conductorEmployeeId) throw new AppError("foreman_required");
-  await verifyPin(meeting.conductorEmployeeId, data.pin, opened.tokenHash, opened.ip);
-  const locked = await prisma.$transaction(async (tx) => {
+  await verifyPin(meeting.conductorEmployeeId, data.pin, opened.tokenHash, opened.ip, opened.link.organizationId, opened.link.createdByUserId);
+  const locked = await companyDb(opened.link.organizationId, opened.link.createdByUserId).$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${meeting.id}))`;
     const fresh = await tx.safetyMeeting.findFirst({
       where: { id: meeting.id, organizationId: opened.link.organizationId, signLockedAt: null, status: { not: "ARCHIVED" } },
@@ -810,12 +822,12 @@ export async function kioskFinish(token: string, input: unknown, ctx: SignContex
       data: { signLockedAt: new Date(), status: "COMPLETE" },
     });
   });
-  const pdf = await rebuildTailgatePdf(locked.id);
+  const pdf = await rebuildTailgatePdf(locked.id, opened.link.organizationId);
   return { meeting: locked, pdfId: pdf?.id ?? null };
 }
 
-async function rebuildTailgatePdf(meetingId: string) {
-  const meeting = await prisma.safetyMeeting.findUniqueOrThrow({
+async function rebuildTailgatePdf(meetingId: string, organizationId: string) {
+  const meeting = await companyDb(organizationId).safetyMeeting.findUniqueOrThrow({
     where: { id: meetingId },
     include: { project: true },
   });
@@ -857,13 +869,13 @@ export async function kioskUploadPaper(
   ctx: SignContext = {},
 ) {
   const opened = await openKiosk(token, ctx.ip);
-  const meeting = await currentTailgate(opened.link.projectId);
+  const meeting = await currentTailgate(opened.link.projectId, opened.link.organizationId);
   if (!meeting?.conductorEmployeeId) throw new AppError("tailgate_required");
-  await verifyPin(meeting.conductorEmployeeId, input.pin, opened.tokenHash, opened.ip);
+  await verifyPin(meeting.conductorEmployeeId, input.pin, opened.tokenHash, opened.ip, opened.link.organizationId, opened.link.createdByUserId);
   const extension = paperExtension(input.mimeType, input.bytes);
   const digest = sha256(input.bytes);
   const fileName = `${(input.fileName || "paper-sheet").replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 60) || "paper-sheet"}.${extension}`;
-  const document = await prisma.safetyDocument.create({
+  const document = await companyDb(opened.link.organizationId, opened.link.createdByUserId).safetyDocument.create({
     data: {
       organizationId: opened.link.organizationId,
       projectId: opened.link.projectId,
@@ -878,7 +890,7 @@ export async function kioskUploadPaper(
       createdById: meeting.conductorEmployeeId,
     },
   });
-  const paper = await prisma.paperOriginal.create({
+  const paper = await companyDb(opened.link.organizationId, opened.link.createdByUserId).paperOriginal.create({
     data: {
       organizationId: opened.link.organizationId,
       recordType: "TAILGATE",
@@ -919,7 +931,7 @@ export async function reviseLockedTailgate(actor: Actor, meetingId: string, inpu
   const title = data.language === "es" ? topic.titleEs : topic.titleEn;
   const previous = meeting.signRevision;
   try {
-    await prisma.$transaction(async (tx) => {
+    await companyDb(actor.organizationId, actor.userId).$transaction(async (tx) => {
       if (meeting.projectId) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${meeting.projectId}))`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${meetingId}))`;
       const fresh = await tx.safetyMeeting.findFirst({ where: { id: meetingId, organizationId: actor.organizationId } });
@@ -977,8 +989,8 @@ export async function reviseLockedTailgate(actor: Actor, meetingId: string, inpu
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError("tailgate_open");
     throw error;
   }
-  await audit(prisma, actor, "revise_tailgate", "SafetyMeeting", meetingId, { fromRevision: previous });
-  return prisma.safetyMeeting.findUniqueOrThrow({ where: { id: meetingId } });
+  await audit(tenantPrisma, actor, "revise_tailgate", "SafetyMeeting", meetingId, { fromRevision: previous });
+  return companyDb(actor.organizationId, actor.userId).safetyMeeting.findUniqueOrThrow({ where: { id: meetingId } });
 }
 
 export async function createSignRequest(actor: Actor, input: unknown) {
@@ -986,7 +998,7 @@ export async function createSignRequest(actor: Actor, input: unknown) {
   const data = readSignRequest(input);
   if (data.projectId) await requireProject(actor, data.projectId);
   const recordId = data.recordId?.trim() || randomUUID();
-  return prisma.signRequest.create({
+  return companyDb(actor.organizationId, actor.userId).signRequest.create({
     data: {
       organizationId: actor.organizationId,
       projectId: data.projectId,
@@ -1003,7 +1015,7 @@ export async function createSignRequest(actor: Actor, input: unknown) {
 
 export async function listAwaitingSignatures(actor: Actor) {
   if (actor.role !== "ADMIN") return [];
-  return prisma.signRequest.findMany({
+  return companyDb(actor.organizationId, actor.userId).signRequest.findMany({
     where: { organizationId: actor.organizationId, status: "AWAITING" },
     orderBy: { createdAt: "asc" },
     include: { project: { select: { name: true, code: true } } },
@@ -1015,12 +1027,12 @@ export async function ownerSign(actor: Actor, input: unknown, ctx: SignContext =
   const data = readOwnerSign(input);
   if (data.signerName && !sameName(data.signerName, actor.name)) throw new AppError("not_your_signature");
   if (!sameName(data.typedName, actor.name)) throw new AppError("not_your_signature");
-  const request = await prisma.signRequest.findFirst({
+  const request = await companyDb(actor.organizationId, actor.userId).signRequest.findFirst({
     where: { id: data.requestId, organizationId: actor.organizationId, status: "AWAITING" },
     include: { project: true },
   });
   if (!request) throw new AppError("not_awaiting");
-  const user = await prisma.user.findUnique({ where: { id: actor.userId } });
+  const user = await companyDb(actor.organizationId, actor.userId).user.findUnique({ where: { id: actor.userId } });
   if (!user) throw new AppError("not_found");
   const passwordOk = await compare(data.password, user.passwordHash);
   if (!passwordOk) throw new AppError("invalid_credentials");
@@ -1037,7 +1049,7 @@ export async function ownerSign(actor: Actor, input: unknown, ctx: SignContext =
     type: request.recordType,
   });
   const signedAt = new Date();
-  const event = await prisma.$transaction(async (tx) => {
+  const event = await companyDb(actor.organizationId, actor.userId).$transaction(async (tx) => {
     const created = await appendEvent(tx, {
       organizationId: actor.organizationId,
       recordType: request.recordType,
@@ -1081,7 +1093,7 @@ export async function ownerSign(actor: Actor, input: unknown, ctx: SignContext =
     sections: [{ heading: "Record", body: request.body }],
     events: [toChain(event)],
   });
-  await audit(prisma, actor, "owner_sign", request.recordType, request.recordId, { eventId: event.id });
+  await audit(tenantPrisma, actor, "owner_sign", request.recordType, request.recordId, { eventId: event.id });
   return { eventId: event.id, pdfId: pdf.id };
 }
 
@@ -1090,7 +1102,7 @@ export async function verifyOrganization(organizationId: string, recordId?: stri
   const chain = verifyChain(events);
   const scoped = recordId ? events.filter((event) => event.recordId === recordId) : events;
   const pdf = recordId
-    ? await prisma.signedRecordPdf.findFirst({
+    ? await companyDb(organizationId).signedRecordPdf.findFirst({
         where: { organizationId, recordId },
         orderBy: { revision: "desc" },
         select: { id: true, sha256: true, revision: true, fileName: true, recordType: true },
@@ -1107,7 +1119,7 @@ export async function verifyOrganization(organizationId: string, recordId?: stri
 
 export async function readSignedPdf(actor: Actor, id: string) {
   if (actor.role === "WORKER") throw new AppError("forbidden");
-  const pdf = await prisma.signedRecordPdf.findFirst({ where: { id, organizationId: actor.organizationId } });
+  const pdf = await companyDb(actor.organizationId, actor.userId).signedRecordPdf.findFirst({ where: { id, organizationId: actor.organizationId } });
   if (!pdf) throw new AppError("not_found");
   return pdf;
 }
@@ -1115,7 +1127,7 @@ export async function readSignedPdf(actor: Actor, id: string) {
 export async function posterForToken(actor: Actor, token: string, origin: string) {
   assertCan(actor, "write_operations");
   const tokenHash = sha256(token || "missing");
-  const link = await prisma.kioskLink.findFirst({
+  const link = await companyDb(actor.organizationId, actor.userId).kioskLink.findFirst({
     where: { tokenHash, active: true, organizationId: actor.organizationId },
     include: { project: true },
   });
@@ -1135,19 +1147,19 @@ export async function posterForToken(actor: Actor, token: string, origin: string
 
 export async function listMeetingSignatures(actor: Actor, meetingId: string) {
   const meeting = await requireMeeting(actor, meetingId);
-  const events = await prisma.signatureEvent.findMany({
+  const events = await companyDb(actor.organizationId, actor.userId).signatureEvent.findMany({
     where: { organizationId: actor.organizationId, recordType: "TAILGATE", recordId: meetingId },
     orderBy: { signedAt: "asc" },
   });
-  const voids = await prisma.signatureVoid.findMany({
+  const voids = await companyDb(actor.organizationId, actor.userId).signatureVoid.findMany({
     where: { eventId: { in: events.map((event) => event.id) } },
   });
-  const pdfs = await prisma.signedRecordPdf.findMany({
+  const pdfs = await companyDb(actor.organizationId, actor.userId).signedRecordPdf.findMany({
     where: { organizationId: actor.organizationId, recordType: "TAILGATE", recordId: meetingId },
     orderBy: { revision: "asc" },
     select: { id: true, revision: true, fileName: true, sha256: true, completedAt: true },
   });
-  const papers = await prisma.paperOriginal.findMany({
+  const papers = await companyDb(actor.organizationId, actor.userId).paperOriginal.findMany({
     where: { organizationId: actor.organizationId, recordId: meetingId },
     orderBy: { createdAt: "asc" },
   });
@@ -1157,11 +1169,11 @@ export async function listMeetingSignatures(actor: Actor, meetingId: string) {
 export async function crewSignStats(organizationId: string, meetings: { id: string; signRevision: number; signLockedAt: Date | null }[]) {
   const ids = meetings.map((meeting) => meeting.id);
   if (ids.length === 0) return new Map<string, { signedCount: number; attendeeCount: number; conductorSigned: boolean; compliant: boolean }>();
-  const events = await prisma.signatureEvent.findMany({
+  const events = await companyDb(organizationId).signatureEvent.findMany({
     where: { organizationId, recordType: "TAILGATE", recordId: { in: ids } },
     select: { id: true, recordId: true, recordRevision: true, roleLabel: true },
   });
-  const voids = await prisma.signatureVoid.findMany({
+  const voids = await companyDb(organizationId).signatureVoid.findMany({
     where: { eventId: { in: events.map((event) => event.id) } },
     select: { eventId: true },
   });
