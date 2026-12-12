@@ -5,6 +5,11 @@ import { AppError } from "../errors";
 import { sha256 } from "../fingerprint";
 import { newTotpSecret, otpauthUrl, totpMatches } from "../totp";
 
+function db(actor: Actor) {
+  bindTenant(actor);
+  return tenantPrisma;
+}
+
 function recoveryCode() {
   return base32ish(randomBytes(8));
 }
@@ -42,32 +47,29 @@ export async function adminSignInTotp(userId: string, code: string | undefined) 
 }
 
 export async function totpStatus(actor: Actor) {
-  bindTenant(actor);
   if (actor.role !== "ADMIN") return { required: false, enabled: false };
-  const row = await tenantPrisma.adminTotp.findUnique({ where: { userId: actor.userId }, select: { enabledAt: true } });
+  const row = await db(actor).adminTotp.findUnique({ where: { userId: actor.userId }, select: { enabledAt: true } });
   return { required: true, enabled: Boolean(row?.enabledAt) };
 }
 
 export async function startTotp(actor: Actor) {
-  bindTenant(actor);
   if (actor.role !== "ADMIN") throw new AppError("forbidden");
-  const existing = await tenantPrisma.adminTotp.findUnique({ where: { userId: actor.userId } });
+  const existing = await db(actor).adminTotp.findUnique({ where: { userId: actor.userId } });
   if (existing?.enabledAt) throw new AppError("invalid_state");
   const secret = existing?.secret ?? newTotpSecret();
   if (!existing) {
-    await tenantPrisma.adminTotp.create({ data: { userId: actor.userId, secret } });
+    await db(actor).adminTotp.create({ data: { userId: actor.userId, secret } });
   }
   return { secret, url: otpauthUrl(actor.email, secret) };
 }
 
 export async function confirmTotp(actor: Actor, code: string) {
-  bindTenant(actor);
   if (actor.role !== "ADMIN") throw new AppError("forbidden");
-  const row = await tenantPrisma.adminTotp.findUnique({ where: { userId: actor.userId } });
+  const row = await db(actor).adminTotp.findUnique({ where: { userId: actor.userId } });
   if (!row || row.enabledAt) throw new AppError("invalid_state");
   if (!totpMatches(row.secret, code)) throw new AppError("invalid_credentials");
   const recoveryCodes = Array.from({ length: 8 }, recoveryCode);
-  await tenantPrisma.adminTotp.update({
+  await db(actor).adminTotp.update({
     where: { userId: actor.userId },
     data: { enabledAt: new Date(), recoveryHashes: hashesOf(recoveryCodes) },
   });
@@ -75,11 +77,10 @@ export async function confirmTotp(actor: Actor, code: string) {
 }
 
 export async function disableTotp(actor: Actor, code: string) {
-  bindTenant(actor);
   if (actor.role !== "ADMIN") throw new AppError("forbidden");
-  const row = await tenantPrisma.adminTotp.findUnique({ where: { userId: actor.userId } });
+  const row = await db(actor).adminTotp.findUnique({ where: { userId: actor.userId } });
   if (!row?.enabledAt) throw new AppError("invalid_state");
   const gate = await adminSignInTotp(actor.userId, code);
   if (gate !== "ok") throw new AppError("invalid_credentials");
-  await tenantPrisma.adminTotp.delete({ where: { userId: actor.userId } });
+  await db(actor).adminTotp.delete({ where: { userId: actor.userId } });
 }
