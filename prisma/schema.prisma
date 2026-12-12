@@ -316,6 +316,7 @@ model Organization {
   solicitationResponses      SolicitationResponse[]
   sharesGranted              ComplianceShare[]  @relation("ShareContractor")
   sharesReceived             ComplianceShare[]  @relation("ShareAgency")
+  fieldSyncReceipts          FieldSyncReceipt[]
 
   @@index([kind])
   @@map("organizations")
@@ -343,6 +344,19 @@ model User {
   adminTotp          AdminTotp?
 
   @@map("users")
+}
+
+model FieldSyncReceipt {
+  id             String       @id
+  organizationId String       @map("organization_id")
+  userId         String       @map("user_id")
+  kind           String
+  resultId       String?      @map("result_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@map("field_sync_receipts")
 }
 
 model AdminTotp {

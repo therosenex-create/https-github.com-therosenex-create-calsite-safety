@@ -22,13 +22,16 @@ Production publishing is not a GitHub Actions step. Netlify's Git integration cr
 
 The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still serves the 8 Dec 2026 copy (`40e6f172`, deploy `6b17c307efa6db6b1be1b716`) and it builds every pull request as well. This pull request tells Netlify to skip builds when `SITE_NAME` is that site. The site is not deleted, so that old copy stays up.
 
+- **PR 32** — kiosk QR copy. The project page and the printed poster call the existing code a field entrance for signing. It is not a read-only job view and not a safety passport. No second token.
+
 ## In development
 
-This pull request: kiosk QR copy, and skip builds on the duplicate Netlify site.
+This pull request: offline field queue.
 
-- The project page calls the existing kiosk QR the field entrance for signing.
-- The copy says it is not a read-only job view and not a safety passport. English and Spanish.
-- The printed poster says the same. No second token. Rotating the link still invalidates the old one.
+- Checklist answers, an incident draft, and tailgate attendance can be saved on the phone and sent when the network returns.
+- The phone shows only the signed-in person's company. Another company's draft stays stored and is not displayed.
+- Sending the same client id again does not create a second record. Attendance time is the server time.
+- Photos are not queued. The service worker still does not cache `/app` HTML.
 
 ## Outstanding issues
 
@@ -58,7 +61,11 @@ Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants
 
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
-No database change in this pull request.
+Backup branch before the field-sync migration: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+
+Migration in this pull request:
+
+- `20261213110000_field_sync` — `field_sync_receipts`, company-scoped, so a replay does not write a second record.
 
 The inspection-photo migration is in the parent pull request:
 
@@ -79,7 +86,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The kiosk copy test checks the English and Spanish signing-only wording. The existing crew-sign test still checks that rotating the link rejects the old token.
+The field-sync test checks one replay, server time for attendance, and a second company that cannot read or reuse the first company's receipt. The queue filter hides the other company's text.
 
 ## Remaining work
 

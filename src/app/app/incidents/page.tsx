@@ -2,6 +2,7 @@ import { GeoCapture } from "@/components/geo-capture";
 import { geoLabels } from "@/lib/geo-labels";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { OfflineIncident } from "@/components/offline-incident";
 import { EnumOptions, PageHeader, Pager, SelectField, TextArea, TextField } from "@/components/fields";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
@@ -54,6 +55,15 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
               <EnumOptions locale={locale} group="IncidentStatus" values={elevated ? ["OPEN", "UNDER_REVIEW", "CLOSED"] : ["OPEN", "UNDER_REVIEW"]} />
             </SelectField>
           </ActionForm>
+          <OfflineIncident
+            organizationId={actor.organizationId}
+            userId={actor.userId}
+            saveLabel={t(locale, "offline.saveIncident")}
+            sentLabel={t(locale, "offline.sent")}
+            queuedLabel={t(locale, "offline.queued")}
+            descriptionLabel={t(locale, "fields.description")}
+            whenLabel={t(locale, "fields.occurredAt")}
+          />
         </div>
       </details>
     </div>
