@@ -32,7 +32,13 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: in-app reminders.
+This pull request: weekly summary.
+
+- One counts-only summary per company per week. It does not include incident text.
+- A second pass the same week does not add a row or send another email. The next week does.
+- Email goes only to an admin of this company, through the existing mailer.
+
+The reminder list in the parent branch:
 
 - Training with a date inside 30 days, a file with an expiration date inside 30 days, and an open corrective action past its due date show on the company reminder list.
 - A file with no expiration date does not. Another company's records do not.
@@ -134,4 +140,4 @@ The reminder test checks one row for a second pass the same day, that another co
 
 ## Remaining work
 
-The weekly summary, security documentation, and the marketing site. The rest of Phase 6, then Phases 7 and 8 in `06-phased-plan.md`. The reminder migration is not published. Paid vendors stay behind env adapters.
+Security documentation and the marketing site. Phases 7 and 8 in `06-phased-plan.md`. Phase 6 code is not published. Paid vendors stay behind env adapters.

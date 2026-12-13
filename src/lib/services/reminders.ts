@@ -17,6 +17,15 @@ function dayStart(now = new Date()) {
   return pacificLocalToUtc(`${pacificTodayInput(now)}T00:00`);
 }
 
+function weekStart(now = new Date()) {
+  const [year, month, day] = pacificTodayInput(now).split("-").map(Number);
+  const noon = new Date(Date.UTC(year, month - 1, day));
+  const weekday = noon.getUTCDay();
+  const delta = weekday === 0 ? 6 : weekday - 1;
+  noon.setUTCDate(noon.getUTCDate() - delta);
+  return pacificLocalToUtc(`${noon.toISOString().slice(0, 10)}T00:00`);
+}
+
 function isUnique(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
@@ -141,6 +150,41 @@ export async function evaluateReminders(actor: Actor, now = new Date(), mailer: 
     orderBy: { createdAt: "desc" },
     take: 100,
   });
+}
+
+export async function evaluateWeekly(actor: Actor, now = new Date(), mailer: Mailer = getMailer()) {
+  assertCan(actor, "write_operations");
+  const windowStart = weekStart(now);
+  const horizon = new Date(now.getTime() + 30 * DAY_MS);
+  const organizationId = actor.organizationId;
+  const [corrective, training, documents, incidents] = await Promise.all([
+    db(actor).correctiveAction.count({ where: { organizationId, status: "OPEN" } }),
+    db(actor).trainingRecord.count({ where: { organizationId, expiresOn: { not: null, lte: horizon } } }),
+    db(actor).safetyDocument.count({ where: { organizationId, archived: false, expiresOn: { not: null, lte: horizon } } }),
+    db(actor).incidentReport.count({ where: { organizationId, status: { not: "ARCHIVED" } } }),
+  ]);
+  const title = "Weekly summary";
+  const body = [
+    `Open corrective actions: ${corrective}`,
+    `Training dates inside 30 days: ${training}`,
+    `File dates inside 30 days: ${documents}`,
+    `Open incidents: ${incidents}`,
+    "Counts only. This is not a compliance determination.",
+  ].join("\n");
+  const saved = await remember(actor, { rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "IN_APP", windowStart, title, body });
+  if (saved.created && (await channelEnabled(actor, "WEEKLY_SUMMARY", "EMAIL"))) {
+    const admins = await db(actor).membership.findMany({
+      where: { organizationId, role: "ADMIN" },
+      include: { user: { select: { email: true } } },
+    });
+    const emailed = await remember(actor, { rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "EMAIL", windowStart, title, body });
+    if (emailed.created) {
+      for (const admin of admins) {
+        await mailer.sendNotice({ to: admin.user.email, subject: "CalSite weekly summary", text: body });
+      }
+    }
+  }
+  return saved.row;
 }
 
 export async function listReminders(actor: Actor) {
