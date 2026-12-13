@@ -47,6 +47,19 @@ Check `GET /api/health` on the app pointed at the restored database before you s
 
 Changing `AUTH_SECRET` does not rewrite password hashes.
 
+## Admin authenticator
+
+Company admins who have finished enrollment must enter a code from their authenticator app, or one unused recovery code, after the password. Workers are not asked. Recovery codes are shown once at enrollment. The database stores only their hashes. Each code works once.
+
+If the only admin loses the phone and every recovery code:
+
+1. Take a database backup first. Do not delete any other row.
+2. Find that person's user id from `users` and confirm the membership role is `ADMIN`.
+3. Delete only that person's `admin_totp` row. They can sign in with the password and must enroll again.
+4. Do not change the password, the email, or any other company row as part of this step.
+
+There is no hidden bypass in the app. This database step is the break-glass, and it should be rare.
+
 ## Logs
 
 Unexpected server errors and failed sign-ins write one JSON line to stderr. The line has an event name. Emails are reduced to a first character and a domain. Passwords, tokens, and secrets are dropped. Failed sign-ins are still counted in `login_attempts` for 15 minutes.
