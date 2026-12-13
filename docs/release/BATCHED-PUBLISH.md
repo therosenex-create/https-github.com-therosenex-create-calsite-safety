@@ -13,14 +13,46 @@ Re-check health and the latest `_prisma_migrations` row on the day of the publis
 
 ## 1. Backup first
 
-Neon project `late-sun-45003052`, database `calsite`, parent branch `br-proud-heart-bfif2lz1`.
+Neon project `late-sun-45003052`, database `calsite`, parent branch `br-proud-heart-bfif2lz1` (name `main`, default, primary, created 2026-11-02T20:47:48Z). That branch serves production. It is not a deletion candidate.
 
-Create one backup branch from that parent. A branch with no compute is enough. Record its id here:
+Owner approval on 13 Dec 2026, single use, covers exactly one branch: remove the oldest backup to make room.
 
-- Backup branch id: ________
-- Created at: ________
+Oldest backup, identified from `created_at` before any deletion:
 
-If the create fails because the project is at its branch limit, stop. Do not delete `br-fragrant-dust-bf7plb8m`, `br-flat-leaf-bfm7eqkp`, `br-blue-base-bflqwy4q`, `br-small-king-bf81gol9`, `br-old-hall-bf90wv4p`, `br-spring-lake-bfqd2th5`, `br-jolly-butterfly-bfffel0w`, or `br-flat-resonance-bf7n1vj8`.
+- Id: `br-purple-hat-bf9gg72e`
+- Name: `backup-2026-12-11`
+- Created: `2026-12-12T06:00:01Z`
+- Parent: `br-proud-heart-bfif2lz1`
+- Default: no. Primary: no. Compute time: 0. It does not serve traffic.
+
+Every other backup is newer. No other branch is deleted.
+
+Create one backup branch from the production parent, with no compute, after that one deletion. Record its id here:
+
+- Backup branch id: `br-twilight-lake-bfh7d5mx`
+- Name: `backup-2026-12-13-before-phase4-8-publish`
+- Created at: `2026-12-13T19:45:21Z`
+- State when checked: `ready`. Parent: `br-proud-heart-bfif2lz1`. No compute.
+
+Production row counts taken before this publish, exact `COUNT(*)`. Every other public table was 0, including `admin_totp`.
+
+| Table | Rows |
+| --- | --- |
+| `_prisma_migrations` | 27 |
+| `audit_events` | 14 |
+| `employees` | 2 |
+| `iipp_elements` | 9 |
+| `iipp_programs` | 1 |
+| `inspections` | 2 |
+| `login_attempts` | 2 |
+| `memberships` | 1 |
+| `organizations` | 1 |
+| `project_assignments` | 2 |
+| `projects` | 1 |
+| `safety_documents` | 5 |
+| `safety_meetings` | 1 |
+| `subscriptions` | 1 |
+| `users` | 1 |
 
 ## 2. What this publish will migrate
 
