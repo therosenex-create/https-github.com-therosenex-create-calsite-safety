@@ -32,11 +32,17 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: Phase 7 QA.
+This pull request: Phase 8 marketing.
+
+- The home heading is “CALSite – Construction Safety. Connected.” The page says there is no compliance score, no agency filing, and a recommendation is not a company record.
+- Pricing shows the same limits. Plan prices and Stripe price ids are unchanged. “Priority support” is no longer listed.
+- Store listing text, privacy details, and the batched publish checklist are drafts in `docs/release/`. No store account, no D-U-N-S request, and no production migration.
+
+Phase 7 QA already on main:
 
 - The audit download treats a leading `=`, `+`, `-`, `@`, or tab as text, and a carriage return stays inside one cell.
 - The operations runbook records the admin authenticator break-glass: delete only that person's `admin_totp` row after a backup. No password reset and no hidden bypass.
-- Row-level security and admin TOTP already shipped. This pull request adds no migration. A new database branch was not created because the project is at its branch limit.
+- Row-level security and admin TOTP already shipped. That pull request added no migration.
 
 The weekly summary already on main:
 
@@ -146,4 +152,4 @@ The reminder test checks one row for a second pass the same day, that another co
 
 ## Remaining work
 
-Security documentation and the marketing site. Phases 7 and 8 in `06-phased-plan.md`. Phase 6 code is not published. Paid vendors stay behind env adapters.
+The single production publish in `docs/release/BATCHED-PUBLISH.md`. It waits on a Neon backup branch. Do not delete branches. Paid vendors stay behind env adapters. `LEGACY_NON_SAFETY_FEATURES` stays off.

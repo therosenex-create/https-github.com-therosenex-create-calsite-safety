@@ -10,7 +10,7 @@ export const webManifest = {
   id: "/",
   name: PRODUCT_NAME,
   short_name: PRODUCT_NAME,
-  description: "Safer Sites. Smarter Compliance.",
+  description: "Construction safety records for the jobsite.",
   start_url: "/app",
   scope: "/",
   display: "standalone",

@@ -63,6 +63,7 @@ export default async function HomePage() {
               <li>{t(locale, "landing.item2")}</li>
               <li>{t(locale, "landing.item3")}</li>
               <li>{t(locale, "landing.item4")}</li>
+              <li>{t(locale, "landing.item5")}</li>
             </ul>
           </section>
           <section className="card">
@@ -72,6 +73,7 @@ export default async function HomePage() {
               <li>{t(locale, "landing.not2")}</li>
               <li>{t(locale, "landing.not3")}</li>
               <li>{t(locale, "landing.not4")}</li>
+              <li>{t(locale, "landing.not5")}</li>
             </ul>
           </section>
         </div>

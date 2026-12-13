@@ -156,7 +156,9 @@ test("a new company signs up, records a project and an incident @mobile", async 
 
 test("home page positions the product and states the safety guardrail", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI-powered Construction Safety Compliance and Reporting Platform");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CALSite – Construction Safety. Connected.");
+  await expect(page.locator("#content")).toContainText("not a company record");
+  await expect(page.locator("#content")).toContainText("compliance score");
   await expect(page.locator("footer")).toContainText("competent person");
   await expect(page.locator("footer")).toContainText("human review");
   await expect(page.getByRole("link", { name: "Open bids" })).toHaveCount(0);
