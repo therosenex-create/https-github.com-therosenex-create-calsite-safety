@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import type { PassportKind } from "@/lib/services/passport";
-import { issuePassport, revokePassport, savePassportItems } from "@/lib/services/passport";
+import { issuePassport, issuedPassportMatches, revokePassport, savePassportItems } from "@/lib/services/passport";
 import { getActor } from "@/lib/session";
 
-function itemsFrom(formData: FormData) {
-  return formData.getAll("item").flatMap((value) => {
+function itemsFrom(formData: FormData, key: string) {
+  return formData.getAll(key).flatMap((value) => {
     if (typeof value !== "string") return [];
     const split = value.indexOf(":");
     if (split <= 0) return [];
@@ -19,12 +19,17 @@ function itemsFrom(formData: FormData) {
 }
 
 export async function issuePassportAction(projectId: string, formData: FormData) {
-  const issued = await issuePassport(await getActor(), projectId, itemsFrom(formData));
+  const issued = await issuePassport(await getActor(), projectId, itemsFrom(formData, "item"));
   redirect(`/app/projects/${projectId}?passport=${encodeURIComponent(issued.token)}`);
 }
 
 export async function savePassportItemsAction(projectId: string, formData: FormData) {
-  await savePassportItems(await getActor(), projectId, itemsFrom(formData));
+  const actor = await getActor();
+  await savePassportItems(actor, projectId, itemsFrom(formData, "item"), itemsFrom(formData, "shown"));
+  const token = formData.get("token");
+  if (typeof token === "string" && token && await issuedPassportMatches(actor, projectId, token)) {
+    redirect(`/app/projects/${projectId}?passport=${encodeURIComponent(token)}`);
+  }
   redirect(`/app/projects/${projectId}`);
 }
 

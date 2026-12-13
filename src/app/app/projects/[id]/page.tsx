@@ -225,20 +225,24 @@ export default async function ProjectDetail({
           ) : null}
           {passportActive ? <p className="note mt-3">{t(locale, "passport.active")}</p> : null}
           <form className="mt-4 space-y-3" action={(passportActive ? savePassportItemsAction : issuePassportAction).bind(null, project.id)}>
+            {passportIssued && query.passport ? <input type="hidden" name="token" value={query.passport} /> : null}
             {choices.meetings.map((meeting) => (
               <label key={meeting.id} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="hidden" name="shown" value={`MEETING:${meeting.id}`} />
                 <input type="checkbox" name="item" value={`MEETING:${meeting.id}`} defaultChecked={marked.has(`MEETING:${meeting.id}`)} />
                 <span>{t(locale, "passport.kind.MEETING")} · {meeting.title}</span>
               </label>
             ))}
             {choices.inspections.map((inspection) => (
               <label key={inspection.id} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="hidden" name="shown" value={`INSPECTION:${inspection.id}`} />
                 <input type="checkbox" name="item" value={`INSPECTION:${inspection.id}`} defaultChecked={marked.has(`INSPECTION:${inspection.id}`)} />
                 <span>{t(locale, "passport.kind.INSPECTION")} · {inspection.category}</span>
               </label>
             ))}
             {choices.documents.map((document) => (
               <label key={document.id} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="hidden" name="shown" value={`DOCUMENT:${document.id}`} />
                 <input type="checkbox" name="item" value={`DOCUMENT:${document.id}`} defaultChecked={marked.has(`DOCUMENT:${document.id}`)} />
                 <span>{t(locale, "passport.kind.DOCUMENT")} · {document.title}</span>
               </label>

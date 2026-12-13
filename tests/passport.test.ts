@@ -90,9 +90,17 @@ describe("project safety passport", () => {
     expect(view.items.find((item) => item.kind === "INSPECTION")?.openFindings).toBe(1);
     expect(formatPacific("en", view.items.find((item) => item.kind === "MEETING")?.at)).toContain("Dec 1, 2026");
 
-    await savePassportItems(admin, projectA.id, [{ kind: "MEETING", recordId: meetingA.id }]);
+    await savePassportItems(
+      admin,
+      projectA.id,
+      [{ kind: "MEETING", recordId: meetingA.id }],
+      [
+        { kind: "MEETING", recordId: meetingA.id },
+        { kind: "INSPECTION", recordId: inspection.id },
+      ],
+    );
     const saved = await openPassport(issued.token);
-    expect(saved.items.map((item) => item.label)).toEqual(["Trenching"]);
+    expect(saved.items.map((item) => item.label).sort()).toEqual(["IIPP binder", "Trenching"].sort());
     await expect(issuePassport(admin, projectA.id, [])).rejects.toMatchObject({ code: "invalid" });
     expect((await openPassport(issued.token)).project.name).toBe("Project Alpha");
     expect(rendered).not.toContain("secret discussion");
