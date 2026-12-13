@@ -299,6 +299,7 @@ model Organization {
   consentTexts               ConsentText[]
   kioskLinks                 KioskLink[]
   projectPassports           ProjectPassport[]
+  aiDrafts                   AiDraft[]
   signatureEvents            SignatureEvent[]
   signatureVoids             SignatureVoid[]
   signedPdfs                 SignedRecordPdf[]
@@ -434,6 +435,7 @@ model Project {
   iippSubmittals         IippSubmittal[]
   kioskLinks             KioskLink[]
   projectPassports       ProjectPassport[]
+  aiDrafts               AiDraft[]
   signedPdfs             SignedRecordPdf[]
   paperOriginals         PaperOriginal[]
   signRequests           SignRequest[]
@@ -1476,6 +1478,43 @@ model ProjectPassportItem {
   @@unique([passportId, kind, recordId])
   @@index([organizationId])
   @@map("project_passport_items")
+}
+
+enum AiDraftKind {
+  TOOLBOX_TALK
+  CHECKLIST
+  IIPP_SUGGESTION
+  INSPECTION_SUMMARY
+  CORRECTIVE_ACTION
+  INCIDENT
+}
+
+enum AiDraftStatus {
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+}
+
+model AiDraft {
+  id               String        @id @default(cuid())
+  organizationId   String        @map("organization_id")
+  projectId        String?       @map("project_id")
+  kind             AiDraftKind
+  title            String
+  body             String        @db.Text
+  disclaimer       String        @db.Text
+  source           Json          @default("{}")
+  status           AiDraftStatus @default(PENDING_REVIEW)
+  acceptedRecordId String?       @map("accepted_record_id")
+  createdById      String        @map("created_by_id")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  reviewedAt       DateTime?     @map("reviewed_at")
+  reviewedById     String?       @map("reviewed_by_id")
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  project          Project?      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@map("ai_drafts")
 }
 
 model SignatureEvent {

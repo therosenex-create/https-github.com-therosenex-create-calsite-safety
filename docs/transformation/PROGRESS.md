@@ -32,13 +32,14 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: audit list download.
+This pull request: recommendations that are not records.
 
-- An admin can download the same audit list already shown on the page. The download does not create a second log.
-- Update and delete of `audit_events` still fail. Insert still works.
-- Another company's events are not in the file.
+- A recommendation is saved as pending review. It is written in the app from the words the person typed. No outside model is called.
+- The text says it needs human review and does not replace a qualified safety professional or a competent person.
+- It does not appear on the incident list. Accepting an incident recommendation does. Rejecting one leaves official records unchanged.
+- Medical detail is not a field on the recommendation.
 
-No new migration. Production stays on `354c29e77336` until a backup branch can be created.
+Migration `20261213150000_ai_drafts` is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
 
 ## Publishing one batch at a time
 
@@ -82,7 +83,11 @@ Backup branch before the reviewer migration: `backup-2026-12-12-org-reviewer`, i
 
 Migration in this pull request:
 
-- `20261213140000_evidence_packet_pdfs` — stores the generated packet PDF. No existing rows are rewritten. Not applied on production.
+- `20261213150000_ai_drafts` — recommendations waiting for a person. No existing rows are rewritten. Not applied on production.
+
+Already on `main` and not applied on production:
+
+- `20261213140000_evidence_packet_pdfs` — stores the generated packet PDF. No existing rows are rewritten.
 
 The passport migration is already on the parent branch and is also not applied on production:
 
@@ -117,8 +122,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The packet PDF test checks that the file contains the index and the disclaimer, and that another company cannot export it.
+The recommendation test checks that a pending incident draft is absent from the incident list, that accepting it adds the incident, and that rejecting one leaves the incident list unchanged.
 
 ## Remaining work
 
-AI adapter, notifications, security documentation, and the marketing site. Phases 6 through 8 in `06-phased-plan.md`. Phase 5 code is not published. Paid vendors stay behind env adapters.
+Reminders, the weekly summary, security documentation, and the marketing site. The rest of Phase 6, then Phases 7 and 8 in `06-phased-plan.md`. This recommendation migration is not published. Paid vendors stay behind env adapters.
