@@ -27,7 +27,7 @@ CREATE TABLE "notification_deliveries" (
 );
 
 CREATE UNIQUE INDEX "notification_rules_organization_id_rule_channel_key" ON "notification_rules"("organization_id", "rule", "channel");
-CREATE UNIQUE INDEX "notification_deliveries_organization_id_rule_entity_id_channel_window_start_key" ON "notification_deliveries"("organization_id", "rule", "entity_id", "channel", "window_start");
+CREATE UNIQUE INDEX "notification_deliveries_organization_id_rule_entity_id_chan_key" ON "notification_deliveries"("organization_id", "rule", "entity_id", "channel", "window_start");
 CREATE INDEX "notification_deliveries_organization_id_created_at_idx" ON "notification_deliveries"("organization_id", "created_at");
 
 ALTER TABLE "notification_rules" ADD CONSTRAINT "notification_rules_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
