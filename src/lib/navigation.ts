@@ -71,7 +71,8 @@ export function navFor(
 ): { primary: readonly NavItem[]; more: readonly NavItem[] } {
   if (kind === "AGENCY") {
     const primary = role === "ORG_REVIEWER" ? agencyPrimary.filter(([href]) => href !== "/app/audit") : agencyPrimary;
-    const more = legacyEnabled ? [...agencyLegacy, ...agencyMore] : agencyMore;
+    const moreBase = legacyEnabled ? [...agencyLegacy, ...agencyMore] : agencyMore;
+    const more = role === "ORG_REVIEWER" ? moreBase.filter(([href]) => href !== "/app/billing") : moreBase;
     return { primary, more };
   }
   if (role === "WORKER") return { primary: fieldPrimary, more: fieldMore };

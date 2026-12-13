@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assertCan } from "../src/lib/authz";
 import { navFor } from "../src/lib/navigation";
-import { inviteMember } from "../src/lib/services/accounts";
+import { inviteMember, rolesFor } from "../src/lib/services/accounts";
 import { requestMonitoring } from "../src/lib/services/monitoring";
 import { createCompany } from "./helpers";
 
@@ -31,6 +31,9 @@ describe("organization reviewer", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
 
     expect(navFor("AGENCY", false, "ORG_REVIEWER").primary.map(([href]) => href)).not.toContain("/app/audit");
+    expect(navFor("AGENCY", false, "ORG_REVIEWER").more.map(([href]) => href)).not.toContain("/app/billing");
     expect(navFor("AGENCY", false, "ADMIN").primary.map(([href]) => href)).toContain("/app/audit");
+    expect(navFor("AGENCY", false, "ADMIN").more.map(([href]) => href)).toContain("/app/billing");
+    expect(rolesFor("AGENCY", "WORKER")).toEqual(["WORKER", "ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"]);
   });
 });

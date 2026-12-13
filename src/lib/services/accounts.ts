@@ -158,9 +158,18 @@ export async function assertExclusiveCompany(tx: MemberDb, actor: Actor, userId:
   if (memberships.some((row) => row.organizationId !== actor.organizationId)) throw new AppError("shared_account");
 }
 
-function roleFits(kind: "CONTRACTOR" | "AGENCY", role: "ADMIN" | "SAFETY_MANAGER" | "WORKER" | "ORG_REVIEWER") {
-  if (kind === "AGENCY") return role === "ADMIN" || role === "SAFETY_MANAGER" || role === "ORG_REVIEWER";
-  return role === "ADMIN" || role === "SAFETY_MANAGER" || role === "WORKER";
+export type AssignableRole = "ADMIN" | "SAFETY_MANAGER" | "WORKER" | "ORG_REVIEWER";
+
+export function rolesFor(kind: "CONTRACTOR" | "AGENCY", current?: AssignableRole): AssignableRole[] {
+  const base: AssignableRole[] = kind === "AGENCY"
+    ? ["ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"]
+    : ["ADMIN", "SAFETY_MANAGER", "WORKER"];
+  if (current && !base.includes(current)) return [current, ...base];
+  return base;
+}
+
+function roleFits(kind: "CONTRACTOR" | "AGENCY", role: AssignableRole) {
+  return rolesFor(kind).includes(role);
 }
 
 export async function inviteMember(actor: Actor, input: unknown) {
@@ -205,7 +214,7 @@ export async function updateMemberRole(actor: Actor, membershipId: string, role:
     include: { organization: { select: { kind: true } } },
   });
   if (!membership) throw new AppError("not_found");
-  if (!roleFits(membership.organization.kind, role)) throw new AppError("forbidden");
+  if (!roleFits(membership.organization.kind, role) && role !== membership.role) throw new AppError("forbidden");
   if (membership.role === "ADMIN" && role !== "ADMIN") {
     const admins = await prisma.membership.count({
       where: { organizationId: actor.organizationId, role: "ADMIN" },

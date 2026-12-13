@@ -5,7 +5,7 @@ import { can } from "@/lib/authz";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { accountDeletionState, getOrganization, listMembers } from "@/lib/services/accounts";
+import { accountDeletionState, getOrganization, listMembers, rolesFor } from "@/lib/services/accounts";
 import { adminResetLinkAction, deleteAccountAction, emrStatisticAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
@@ -19,9 +19,7 @@ export default async function SettingsPage() {
   ]);
   const admin = actor.role === "ADMIN";
   const companyView = actor.role === "ADMIN" || actor.role === "SAFETY_MANAGER";
-  const roleChoices = actor.orgKind === "AGENCY"
-    ? (["ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"] as const)
-    : (["ADMIN", "SAFETY_MANAGER", "WORKER"] as const);
+  const inviteRoles = rolesFor(actor.orgKind);
   return (
     <div className="space-y-6">
       <PageHeader title={t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : "nav.settings")} />
@@ -140,7 +138,7 @@ export default async function SettingsPage() {
               {admin ? (
                 <form action={roleAction.bind(null, member.id)} className="flex gap-2">
                   <select className="input mt-0" name="role" defaultValue={member.role}>
-                    <EnumOptions locale={locale} group="MembershipRole" values={roleChoices} />
+                    <EnumOptions locale={locale} group="MembershipRole" values={rolesFor(actor.orgKind, member.role)} />
                   </select>
                   <button className="btn-secondary" type="submit">{t(locale, "actions.save")}</button>
                 </form>
@@ -164,7 +162,7 @@ export default async function SettingsPage() {
               <TextField label={t(locale, "fields.email")} name="email" type="email" required />
               <TextField label={t(locale, "fields.password")} name="password" type="password" required hint={t(locale, "hints.password")} />
               <SelectField label={t(locale, "fields.role")} name="role" defaultValue={actor.orgKind === "AGENCY" ? "ORG_REVIEWER" : "WORKER"}>
-                <EnumOptions locale={locale} group="MembershipRole" values={roleChoices} />
+                <EnumOptions locale={locale} group="MembershipRole" values={inviteRoles} />
               </SelectField>
             </ActionForm>
           </div>
