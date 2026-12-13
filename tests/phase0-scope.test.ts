@@ -106,6 +106,8 @@ describe("navigation scope", () => {
     expect(hrefs).toContain("/app/settings");
 
     const organization = navFor("AGENCY", false);
+    expect(organization.primary.map(([href]) => href)).toEqual(["/app", "/app/contractors", "/app/audit", "/app/settings"]);
+    expect(organization.primary.map(([, key]) => key)).toEqual(["agency.dashboard", "nav.contractors", "agency.audit", "agency.settings"]);
     const orgHrefs = [...organization.primary, ...organization.more].map(([href]) => href);
     expect(orgHrefs).not.toContain("/app/solicitations");
     expect(orgHrefs).toContain("/app/contractors");
@@ -118,7 +120,9 @@ describe("navigation scope", () => {
     expect(hrefs).toContain("/app/opportunities");
     expect(hrefs).toContain("/app/licensing");
     expect(hrefs).not.toContain("/app/meetings");
-    expect(navFor("AGENCY", true).primary.map(([href]) => href)).toContain("/app/solicitations");
+    const agencyOn = navFor("AGENCY", true);
+    expect(agencyOn.primary.map(([href]) => href)).not.toContain("/app/solicitations");
+    expect([...agencyOn.primary, ...agencyOn.more].map(([href]) => href)).toContain("/app/solicitations");
   });
 
   it("gives a worker the field list and leaves the admin list unchanged", () => {

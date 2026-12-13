@@ -35,6 +35,8 @@ describe("database tenant isolation", () => {
     expect(betaProjects.some((row) => row.name === "ALPHA-RLS-PROJECT")).toBe(false);
 
     bindTenant(agency);
+    await expect(getProject(agency, project.id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(readDocumentFile(agency, document.id)).rejects.toMatchObject({ code: "not_found" });
     await expect(getIncident(agency, incident.id)).rejects.toMatchObject({ code: "not_found" });
     const agencyIncidents = await tenantPrisma.incidentReport.findMany();
     expect(agencyIncidents.some((row) => row.description.includes("ALPHA-RLS"))).toBe(false);
