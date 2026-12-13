@@ -33,6 +33,15 @@ export function withKioskToken<T>(tokenHash: string, fn: (tx: Prisma.Transaction
   });
 }
 
+/** A passport request presents a token before the company is known. The app role may read only that token's passport and its marked items. */
+export function withPassportToken<T>(tokenHash: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return base.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.passport_token', ${tokenHash}, true)`;
+    await tx.$executeRawUnsafe("SET LOCAL ROLE calsite_app");
+    return txStore.run(tx, () => fn(tx));
+  });
+}
+
 async function applyTenant(tx: Prisma.TransactionClient, tenant: TenantScope) {
   await tx.$executeRaw`SELECT set_config('app.organization_id', ${tenant.organizationId}, true)`;
   await tx.$executeRaw`SELECT set_config('app.user_id', ${tenant.userId}, true)`;
