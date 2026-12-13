@@ -6,11 +6,19 @@
 [build]
 command = "npm run build"
 publish = ".next"
-# This repo is linked to a second Netlify site, stellular-meerkat-c8f2ae, that
-# serves an old copy and repeats every build. Exit 0 skips that site. Exit 1
-# builds calsite-safety. A production publish costs 15 of the 300 free monthly
-# credits, so the duplicate must not publish. SITE_NAME is set by Netlify.
-ignore = 'if [ "$SITE_NAME" = "stellular-meerkat-c8f2ae" ]; then exit 0; else exit 1; fi'
+# Exit 0 skips the build. Exit 1 builds it.
+# stellular-meerkat-c8f2ae serves an old copy and must not build.
+# calsite-safety production builds run only when the commit message contains
+# [publish], so a merge to main does not spend a production deploy by itself.
+# Pull-request previews still build. A production publish costs 15 credits.
+ignore = '''
+if [ "$SITE_NAME" = "stellular-meerkat-c8f2ae" ]; then exit 0; fi
+if [ "$CONTEXT" = "production" ]; then
+  git log -1 --pretty=%B | grep -q '\[publish\]' && exit 1
+  exit 0
+fi
+exit 1
+'''
 
 [build.environment]
 NODE_VERSION = "22"
