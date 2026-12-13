@@ -4,6 +4,7 @@ import { AI_RECOMMENDATION } from "../src/lib/ai/recommend";
 import { prisma } from "../src/lib/db";
 import { acceptDraft, createDraft, rejectDraft } from "../src/lib/services/drafts";
 import { addFinding, createInspection, createProject, listIncidents } from "../src/lib/services/work";
+import { pacificLocalToUtc } from "../src/lib/time";
 import { addWorker, createCompany, projectInput } from "./helpers";
 
 describe("recommendations", () => {
@@ -29,6 +30,9 @@ describe("recommendations", () => {
       notes: "Trench boards slipped UNIQUE-DRAFT",
       projectId: project.id,
       location: "North trench",
+      incidentType: "PROPERTY_DAMAGE",
+      severity: "MEDIUM",
+      occurredAt: "2026-12-12T09:30",
     });
     expect(pending.status).toBe("PENDING_REVIEW");
     expect(pending.body).toContain(AI_RECOMMENDATION);
@@ -40,6 +44,9 @@ describe("recommendations", () => {
       kind: "INCIDENT",
       title: "Reject me",
       notes: "This stays a recommendation UNIQUE-REJECT",
+      incidentType: "OTHER",
+      severity: "LOW",
+      occurredAt: "2026-12-12T09:30",
     });
     await rejectDraft(admin, rejected.id);
     expect(await prisma.incidentReport.count({ where: { description: { contains: "UNIQUE-REJECT" } } })).toBe(0);
@@ -51,9 +58,22 @@ describe("recommendations", () => {
     const accepted = await acceptDraft(worker, pending.id);
     const incident = await prisma.incidentReport.findUniqueOrThrow({ where: { id: accepted.recordId } });
     expect(incident.organizationId).toBe(admin.organizationId);
+    expect(incident.type).toBe("PROPERTY_DAMAGE");
+    expect(incident.severity).toBe("MEDIUM");
+    expect(incident.occurredAt.toISOString()).toBe(pacificLocalToUtc("2026-12-12T09:30").toISOString());
+    expect(incident.description).toContain("Trench boards");
     expect(incident.description).toContain("UNIQUE-DRAFT");
     expect(incident.description).toContain("needs human review");
     expect(incident.peopleInvolved).toBeNull();
+    const others = await createDraft(admin, {
+      kind: "INCIDENT",
+      title: "Not the worker",
+      notes: "Another person's recommendation",
+      incidentType: "NEAR_MISS",
+      severity: "LOW",
+      occurredAt: "2026-12-12T10:00",
+    });
+    await expect(acceptDraft(worker, others.id)).rejects.toMatchObject({ code: "not_found" });
     expect((await listIncidents(admin)).items.map((item) => item.id)).toContain(incident.id);
 
     const inspection = await createInspection(admin, {
@@ -71,9 +91,37 @@ describe("recommendations", () => {
       title: "Reset the boards",
       notes: "Stack them flat",
       findingId: finding.id,
+      responsibleName: "Luz Martinez",
+      dueDate: "2026-12-20",
     });
     const action = await acceptDraft(admin, actionDraft.id);
-    expect((await prisma.correctiveAction.findUniqueOrThrow({ where: { id: action.recordId } })).findingId).toBe(finding.id);
+    const corrective = await prisma.correctiveAction.findUniqueOrThrow({ where: { id: action.recordId } });
+    expect(corrective.findingId).toBe(finding.id);
+    expect(corrective.responsibleName).toBe("Luz Martinez");
+    expect(corrective.dueDate?.toISOString().slice(0, 10)).toBe("2026-12-20");
+
+    const talk = await createDraft(admin, {
+      kind: "TOOLBOX_TALK",
+      title: "Ladder feet",
+      notes: "Set the feet on solid ground",
+      projectId: project.id,
+      scheduledAt: "2026-12-12T07:00",
+      leaderName: "Elena Rostova",
+    });
+    const meetingId = (await acceptDraft(admin, talk.id)).recordId;
+    const meeting = await prisma.safetyMeeting.findUniqueOrThrow({ where: { id: meetingId } });
+    expect(meeting.meetingKind).toBe("TAILGATE");
+    expect(meeting.leaderName).toBe("Elena Rostova");
+    expect(meeting.scheduledAt.toISOString()).toBe(pacificLocalToUtc("2026-12-12T07:00").toISOString());
+
+    await expect(createDraft(admin, {
+      kind: "INCIDENT",
+      title: "Too long",
+      notes: "x".repeat(3201),
+      incidentType: "OTHER",
+      severity: "LOW",
+      occurredAt: "2026-12-12T09:30",
+    })).rejects.toMatchObject({ code: "too_big" });
 
     const suggestion = await createDraft(admin, {
       kind: "IIPP_SUGGESTION",

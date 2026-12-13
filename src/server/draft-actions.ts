@@ -17,6 +17,15 @@ export async function createDraftAction(formData: FormData) {
     projectId: text(formData, "projectId"),
     location: text(formData, "location"),
     findingId: text(formData, "findingId"),
+    incidentType: text(formData, "incidentType"),
+    severity: text(formData, "severity"),
+    occurredAt: text(formData, "occurredAt"),
+    scheduledAt: text(formData, "scheduledAt"),
+    leaderName: text(formData, "leaderName"),
+    inspectedAt: text(formData, "inspectedAt"),
+    inspectorName: text(formData, "inspectorName"),
+    responsibleName: text(formData, "responsibleName"),
+    dueDate: text(formData, "dueDate"),
   });
   redirect("/app/drafts");
 }
