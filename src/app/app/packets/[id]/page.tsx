@@ -34,7 +34,10 @@ export default async function PacketDetail({ params }: { params: Promise<{ id: s
       <p className="mt-1 text-sm text-muted">{view.packet.project?.name ?? "—"} · {formatPacific(locale, view.packet.createdAt)}</p>
       <p className="note mt-3">{t(locale, "packet.intro")}</p>
       <p className="mt-3 whitespace-pre-wrap text-sm">{view.packet.purposeNote}</p>
-      <p className="mt-3 text-sm"><Link className="underline" href={`/app/packets/${view.packet.id}/print`}>{t(locale, "actions.print")}</Link></p>
+      <p className="mt-3 flex flex-wrap gap-4 text-sm">
+        <Link className="underline" href={`/app/packets/${view.packet.id}/print`}>{t(locale, "actions.print")}</Link>
+        <a className="underline" href={`/api/packets/${view.packet.id}/pdf`}>{t(locale, "packet.download")}</a>
+      </p>
       <ul className="mt-4 space-y-2 text-sm">
         {view.included.map((item) => (
           <li key={`${item.kind}-${item.recordId}`} className="card">

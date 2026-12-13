@@ -32,11 +32,11 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: project safety passport.
+This pull request: evidence packet PDF.
 
-- A project can issue a passport link that is separate from the kiosk signing code. Only the hash is stored.
-- The public page lists meetings, inspections, and documents the contractor marked for that project. It omits discussion text, inspection summaries, finding descriptions, and file bytes.
-- A token for another project, another company, or a revoked passport is not found. The kiosk link still opens the signing page.
+- Downloading a packet writes a PDF with a cover, an index, the linked record text, and a footer that says it is not proof of legal compliance.
+- The bytes are stored on `evidence_packet_pdfs`, not as a signature record and not as a safety document.
+- Another company cannot download it.
 
 This migration is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
 
@@ -82,6 +82,10 @@ Backup branch before the reviewer migration: `backup-2026-12-12-org-reviewer`, i
 
 Migration in this pull request:
 
+- `20261213140000_evidence_packet_pdfs` — stores the generated packet PDF. No existing rows are rewritten. Not applied on production.
+
+The passport migration is already on the parent branch and is also not applied on production:
+
 - `20261213130000_project_passports` — `project_passports` and `project_passport_items`. No existing rows are rewritten. Not applied on production.
 
 The reviewer migration is already on `main` and is also not applied on production:
@@ -113,8 +117,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The passport test checks that a marked meeting on project A is visible, a meeting on project B is not, a revoked token is not found, and a kiosk token does not open the passport.
+The packet PDF test checks that the file contains the index and the disclaimer, and that another company cannot export it.
 
 ## Remaining work
 
-Evidence PDFs, the audit download, AI adapter, notifications, security documentation, and the marketing site. The rest of Phase 5, then Phases 6 through 8 in `06-phased-plan.md`. This passport migration is not published. Paid vendors stay behind env adapters.
+The audit download, AI adapter, notifications, security documentation, and the marketing site. The rest of Phase 5, then Phases 6 through 8 in `06-phased-plan.md`. The packet PDF migration is not published. Paid vendors stay behind env adapters.
