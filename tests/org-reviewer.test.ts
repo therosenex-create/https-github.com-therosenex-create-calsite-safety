@@ -20,6 +20,7 @@ describe("organization reviewer", () => {
     expect(() => assertCan(reviewer, "view_monitoring")).not.toThrow();
     expect(() => assertCan(reviewer, "manage_members")).toThrow(/forbidden/);
     expect(() => assertCan(reviewer, "manage_billing")).toThrow(/forbidden/);
+    expect(() => assertCan(reviewer, "manage_solicitations")).toThrow(/forbidden/);
     await expect(requestMonitoring(reviewer, {})).rejects.toMatchObject({ code: "forbidden" });
     await expect(
       inviteMember(agency, { name: "Nope", email: `worker-${Date.now()}@example.com`, password: "Correct-Horse-2", role: "WORKER" }),
@@ -32,6 +33,8 @@ describe("organization reviewer", () => {
 
     expect(navFor("AGENCY", false, "ORG_REVIEWER").primary.map(([href]) => href)).not.toContain("/app/audit");
     expect(navFor("AGENCY", false, "ORG_REVIEWER").more.map(([href]) => href)).not.toContain("/app/billing");
+    expect(navFor("AGENCY", true, "ORG_REVIEWER").more.map(([href]) => href)).not.toContain("/app/solicitations");
+    expect(navFor("AGENCY", true, "ADMIN").more.map(([href]) => href)).toContain("/app/solicitations");
     expect(navFor("AGENCY", false, "ADMIN").primary.map(([href]) => href)).toContain("/app/audit");
     expect(navFor("AGENCY", false, "ADMIN").more.map(([href]) => href)).toContain("/app/billing");
     expect(rolesFor("AGENCY", "WORKER")).toEqual(["WORKER", "ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"]);

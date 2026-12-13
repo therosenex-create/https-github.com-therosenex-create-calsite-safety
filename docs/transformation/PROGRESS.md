@@ -32,11 +32,11 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: organization reviewer.
+This pull request: keep a reviewer off solicitation controls.
 
-- A new membership role, `ORG_REVIEWER`, can open the shared view.
-- A reviewer cannot invite, cannot open billing, and cannot request a grant.
-- A reviewer does not see audit history. A contractor cannot be given this role, and an organization cannot be given a worker role.
+- A reviewer does not see Solicitations in the menu, including when the legacy switch is on.
+- Create, award, and grant actions on those pages show only for someone allowed to manage solicitations.
+- The reviewer role itself is already on `main` and is not published. Production stays on `354c29e77336` until a backup branch can be created. No Neon branch was deleted.
 
 ## Publishing one batch at a time
 
@@ -107,8 +107,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The reviewer test checks monitoring access, a refused invite, a refused grant request, and a refused billing permission.
+The reviewer test checks monitoring access, a refused invite, a refused grant request, a refused billing permission, a refused solicitation permission, and a menu that omits solicitations when the legacy switch is on.
 
 ## Remaining work
 
-Contractor and organization navigation, field app, passport, evidence PDFs, AI adapter, notifications, security documentation, and the marketing site. Phases 3 through 8 in `06-phased-plan.md`. Paid vendors stay behind env adapters.
+Passport, evidence PDFs, AI adapter, notifications, security documentation, and the marketing site. Phases 5 through 8 in `06-phased-plan.md`. Phase 4 code is on `main` after this merge and is not published. Paid vendors stay behind env adapters.
