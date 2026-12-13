@@ -155,13 +155,14 @@ export async function evaluateReminders(actor: Actor, now = new Date(), mailer: 
 export async function evaluateWeekly(actor: Actor, now = new Date(), mailer: Mailer = getMailer()) {
   assertCan(actor, "write_operations");
   const windowStart = weekStart(now);
-  const horizon = new Date(now.getTime() + 30 * DAY_MS);
+  const today = calendarDay(now);
+  const horizon = new Date(today.getTime() + 30 * DAY_MS);
   const organizationId = actor.organizationId;
   const [corrective, training, documents, incidents] = await Promise.all([
     db(actor).correctiveAction.count({ where: { organizationId, status: "OPEN" } }),
-    db(actor).trainingRecord.count({ where: { organizationId, expiresOn: { not: null, lte: horizon } } }),
-    db(actor).safetyDocument.count({ where: { organizationId, archived: false, expiresOn: { not: null, lte: horizon } } }),
-    db(actor).incidentReport.count({ where: { organizationId, status: { not: "ARCHIVED" } } }),
+    db(actor).trainingRecord.count({ where: { organizationId, status: "RECORDED", expiresOn: { gte: today, lte: horizon } } }),
+    db(actor).safetyDocument.count({ where: { organizationId, archived: false, expiresOn: { gte: today, lte: horizon } } }),
+    db(actor).incidentReport.count({ where: { organizationId, status: { in: ["OPEN", "UNDER_REVIEW"] } } }),
   ]);
   const title = "Weekly summary";
   const body = [
@@ -172,15 +173,22 @@ export async function evaluateWeekly(actor: Actor, now = new Date(), mailer: Mai
     "Counts only. This is not a compliance determination.",
   ].join("\n");
   const saved = await remember(actor, { rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "IN_APP", windowStart, title, body });
-  if (saved.created && (await channelEnabled(actor, "WEEKLY_SUMMARY", "EMAIL"))) {
-    const admins = await db(actor).membership.findMany({
-      where: { organizationId, role: "ADMIN" },
-      include: { user: { select: { email: true } } },
+  if (await channelEnabled(actor, "WEEKLY_SUMMARY", "EMAIL")) {
+    const already = await db(actor).notificationDelivery.findFirst({
+      where: { organizationId, rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "EMAIL", windowStart },
     });
-    const emailed = await remember(actor, { rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "EMAIL", windowStart, title, body });
-    if (emailed.created) {
+    if (!already) {
+      const admins = await db(actor).membership.findMany({
+        where: { organizationId, role: "ADMIN" },
+        include: { user: { select: { email: true } } },
+      });
+      let delivered = admins.length > 0;
       for (const admin of admins) {
-        await mailer.sendNotice({ to: admin.user.email, subject: "CalSite weekly summary", text: body });
+        const result = await mailer.sendNotice({ to: admin.user.email, subject: "CalSite weekly summary", text: body });
+        if (!result.delivered) delivered = false;
+      }
+      if (delivered) {
+        await remember(actor, { rule: "WEEKLY_SUMMARY", entityId: organizationId, channel: "EMAIL", windowStart, title, body });
       }
     }
   }
