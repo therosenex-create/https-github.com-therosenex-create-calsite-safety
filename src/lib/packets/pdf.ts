@@ -1,21 +1,32 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { getPacketExport } from "../services/packets";
+import { formatPacific } from "../time";
 
 export const PACKET_PDF_DISCLAIMER = "This file is a company record. It is not proof of legal compliance.";
+export const PACKET_PDF_DEMO = "Demonstration company record.";
 
 type PacketView = Awaited<ReturnType<typeof getPacketExport>>;
 
 function pdfSafe(value: string) {
-  return value.replace(/[^\n\r\t\x20-\x7e\u00a1-\u00ff]/g, "?").replaceAll("\u00a0", " ");
+  return value
+    .replaceAll("\u2014", "-")
+    .replaceAll("\u2013", "-")
+    .replaceAll("\u2018", "'")
+    .replaceAll("\u2019", "'")
+    .replaceAll("\u201c", '"')
+    .replaceAll("\u201d", '"')
+    .replaceAll("\u2026", "...")
+    .replace(/[^\n\r\t\x20-\x7e\u00a1-\u00ff]/g, "?")
+    .replaceAll("\u00a0", " ");
 }
 
-export function packetPdfLines(view: PacketView) {
-  const created = view.packet.createdAt.toISOString().slice(0, 10);
+export function packetPdfLines(view: PacketView, options: { demonstration?: boolean } = {}) {
   const lines = [
+    ...(options.demonstration ? [PACKET_PDF_DEMO] : []),
     "CalSite",
     view.packet.title,
     view.packet.project?.name ?? "No project",
-    created,
+    formatPacific("en", view.packet.createdAt),
     view.packet.purposeNote,
     "Index",
   ];
@@ -50,13 +61,16 @@ function wrap(text: string, font: PDFFont, size: number, width: number) {
   return lines.length > 0 ? lines : [""];
 }
 
-export async function buildPacketPdf(view: PacketView) {
+export async function buildPacketPdf(view: PacketView, options: { demonstration?: boolean } = {}) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   let page = doc.addPage([612, 792]);
   let y = 750;
   const drawFooter = (target: PDFPage) => {
+    if (options.demonstration) {
+      target.drawText(PACKET_PDF_DEMO, { x: 48, y: 40, size: 8, font, color: rgb(0.2, 0.24, 0.3) });
+    }
     target.drawText(PACKET_PDF_DISCLAIMER, { x: 48, y: 28, size: 8, font, color: rgb(0.2, 0.24, 0.3) });
   };
   const ensure = (needed: number) => {
@@ -72,15 +86,10 @@ export async function buildPacketPdf(view: PacketView) {
       y -= size + 4;
     }
   };
-  const lines = packetPdfLines(view);
-  write(lines[0] ?? "CalSite", 10, bold);
-  write(lines[1] ?? "", 18, bold);
-  write(lines[2] ?? "", 11, font);
-  write(lines[3] ?? "", 11, font);
-  write(lines[4] ?? "", 11, font);
-  y -= 8;
-  for (const line of lines.slice(5)) {
-    write(line, line === "Index" || line === "Records" || line === PACKET_PDF_DISCLAIMER ? 12 : 10, line === PACKET_PDF_DISCLAIMER ? bold : font);
+  const lines = packetPdfLines(view, options);
+  for (const line of lines) {
+    const emphasis = line === "Index" || line === "Records" || line === PACKET_PDF_DISCLAIMER || line === PACKET_PDF_DEMO || line === view.packet.title;
+    write(line, emphasis ? 12 : 10, emphasis ? bold : font);
   }
   drawFooter(page);
   const bytes = await doc.save();

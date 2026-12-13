@@ -1,10 +1,11 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
-import { PACKET_PDF_DISCLAIMER } from "../src/lib/packets/pdf";
+import { PACKET_PDF_DEMO, PACKET_PDF_DISCLAIMER } from "../src/lib/packets/pdf";
 import { addPacketItem, createPacket, exportPacketPdf } from "../src/lib/services/packets";
+import { formatPacific } from "../src/lib/time";
 import { createProject } from "../src/lib/services/work";
-import { createCompany, projectInput } from "./helpers";
+import { addWorker, createCompany, projectInput } from "./helpers";
 
 function decodeHex(value: string) {
   return [...value.matchAll(/<([0-9A-Fa-f\s]+)>/g)].map((match) => {
@@ -32,6 +33,7 @@ describe("evidence packet PDF", () => {
   it("contains the index and the disclaimer, and another company cannot download it", async () => {
     const admin = await createCompany("Packet PDF Co");
     const other = await createCompany("Packet Other Co");
+    const worker = await addWorker(admin);
     const project = await createProject(admin, projectInput({ name: "Packet Job" }));
     const meeting = await prisma.safetyMeeting.create({
       data: {
@@ -47,9 +49,12 @@ describe("evidence packet PDF", () => {
     const packet = await createPacket(admin, {
       projectId: project.id,
       title: "December packet",
-      purposeNote: "Records for this jobsite.",
+      purposeNote: "Records for this jobsite \u2014 the crew\u2019s notes.",
     });
     await addPacketItem(admin, { packetId: packet.id, kind: "MEETING", recordId: meeting.id });
+
+    await expect(exportPacketPdf(worker, packet.id)).rejects.toMatchObject({ code: "forbidden" });
+    expect(await prisma.evidencePacketPdf.count({ where: { packetId: packet.id } })).toBe(0);
 
     const file = await exportPacketPdf(admin, packet.id);
     expect(file.bytes.subarray(0, 5).toString()).toBe("%PDF-");
@@ -58,6 +63,12 @@ describe("evidence packet PDF", () => {
     expect(text).toContain("Ladder setup");
     expect(text).toContain(PACKET_PDF_DISCLAIMER);
     expect(text).toContain("not proof of legal compliance");
+    expect(text).toContain("Records for this jobsite - the crew's notes.");
+    const storedPacket = await prisma.evidencePacket.findUniqueOrThrow({ where: { id: packet.id } });
+    expect(text).toContain(formatPacific("en", storedPacket.createdAt));
+
+    const demo = await exportPacketPdf({ ...admin, isDemonstration: true }, packet.id);
+    expect(pdfText(demo.bytes)).toContain(PACKET_PDF_DEMO);
 
     const stored = await prisma.evidencePacketPdf.findFirstOrThrow({ where: { id: file.id } });
     expect(stored.organizationId).toBe(admin.organizationId);

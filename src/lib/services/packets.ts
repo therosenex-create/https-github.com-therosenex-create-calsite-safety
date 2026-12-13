@@ -177,8 +177,9 @@ export async function getPacketExport(actor: Actor, id: string) {
 }
 
 export async function exportPacketPdf(actor: Actor, id: string) {
+  assertCan(actor, "write_operations");
   const view = await getPacketExport(actor, id);
-  const built = await buildPacketPdf(view);
+  const built = await buildPacketPdf(view, { demonstration: actor.isDemonstration });
   if (built.bytes.byteLength > MAX_FILE_BYTES) throw new AppError("file_too_large");
   const fileName = `${view.packet.title.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "packet"}.pdf`;
   bindTenant(actor);

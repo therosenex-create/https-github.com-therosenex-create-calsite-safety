@@ -36,7 +36,7 @@ export default async function PacketDetail({ params }: { params: Promise<{ id: s
       <p className="mt-3 whitespace-pre-wrap text-sm">{view.packet.purposeNote}</p>
       <p className="mt-3 flex flex-wrap gap-4 text-sm">
         <Link className="underline" href={`/app/packets/${view.packet.id}/print`}>{t(locale, "actions.print")}</Link>
-        <a className="underline" href={`/api/packets/${view.packet.id}/pdf`}>{t(locale, "packet.download")}</a>
+        {actor.role !== "WORKER" ? <a className="underline" href={`/api/packets/${view.packet.id}/pdf`}>{t(locale, "packet.download")}</a> : null}
       </p>
       <ul className="mt-4 space-y-2 text-sm">
         {view.included.map((item) => (
