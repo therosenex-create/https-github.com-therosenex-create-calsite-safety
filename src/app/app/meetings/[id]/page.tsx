@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { QueueAttendance } from "@/components/queue-attendance";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
 import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
@@ -97,6 +98,15 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
           <button className="btn" type="submit">{t(locale, "actions.acknowledge")}</button>
           <p className="hint">{t(locale, "hints.attendanceSelf")}</p>
         </form>
+        <QueueAttendance
+          meetingId={meeting.id}
+          organizationId={actor.organizationId}
+          userId={actor.userId}
+          label={t(locale, "offline.saveAttendance")}
+          sentLabel={t(locale, "offline.sent")}
+          queuedLabel={t(locale, "offline.queued")}
+          failedLabel={t(locale, "offline.failed")}
+        />
         {canWrite ? (
           <div className="mt-4">
             <ActionForm action={attendanceAction.bind(null, meeting.id)} submitLabel={t(locale, "actions.save")}>

@@ -24,15 +24,18 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 - **PR 32** — kiosk signing copy, and the duplicate-site build skip. Merged to `main` as `040fc1f`. The project page and the printed poster say the code is for signing today's tailgate, not a read-only job view or a safety passport. Not live, for the same credit skip.
 
+- **PR 37** — field photo resize and a signed-in project code. Merged to `main` as `2057c1e`. A photo is resized on the phone to 1600 pixels and saved as JPEG at quality 0.7. `/go/{project}` asks a signed-out person to sign in. Not live until a production publish runs.
+
 ## In development
 
-This pull request: field photo resize and a signed-in project code.
+This pull request: offline field queue.
 
-- A field photo is resized on the phone to a 1600 pixel longest edge and saved as JPEG at quality 0.7 before upload. Object storage stays off.
-- If the phone is offline, the photo stays on the screen with a retry. It is not stored in a queue.
-- `/go/{project}` asks a signed-out person to sign in. A signed-in person from another company gets not found.
-- Worker-facing screens used by this change have English and Spanish, and a test fails when a key is missing.
-- Browser profiles: iPhone SE, iPhone 14, iPhone 15, Pixel 7, iPad (gen 7), and desktop, all in Chromium. These are not physical devices, and WebKit was not used.
+- Checklist answers, an incident draft, and tailgate attendance can be saved on the phone and sent when the network returns.
+- The phone shows only the signed-in person's company. Another company's draft stays stored and is not displayed.
+- Sending the same client id again does not create a second record. Attendance time is the server time.
+- Photos are not queued. The service worker still does not cache `/app` HTML.
+- A browser test signs up, saves an incident while offline, reconnects, and finds that one incident. It runs on iPhone SE, iPhone 14, iPhone 15, Pixel 7, iPad, and desktop, in Chromium. These are not physical devices.
+- Deploy previews build. Netlify requires a team sign-in for non-production deploys, so this machine receives 401 before the app. The browser test runs in CI against the local server.
 
 ## Publishing one batch at a time
 
@@ -70,7 +73,11 @@ Earlier backup before the share-grant migration: `backup-2026-12-12-share-grants
 
 Earlier backups, not deleted: `backup-2026-12-12-admin-totp` `br-blue-base-bflqwy4q`, `backup-2026-12-12-kiosk-app-role` `br-flat-leaf-bfm7eqkp`, and `backup-2026-12-12-rls-audit` `br-fragrant-dust-bf7plb8m`.
 
-No database change in this pull request.
+Backup branch before the field-sync migration: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`, parent `br-proud-heart-bfif2lz1`. No compute endpoint. Not deleted.
+
+Migration in this pull request:
+
+- `20261213110000_field_sync` — `field_sync_receipts`, company-scoped, so a replay does not write a second record.
 
 Production row counts on 12 Dec 2026, before the field-sync migration is applied: organizations 1, users 1, memberships 1, projects 1, project_assignments 2, employees 2, inspections 2, safety_documents 5, safety_meetings 1, incident_reports 0, audit_events 14, subscriptions 1, iipp_programs 1, iipp_elements 9, login_attempts 2, admin_totp 0, _prisma_migrations 25. `field_sync_receipts` is not on production. Backup before that migration, already created and not deleted: `backup-2026-12-12-field-sync`, id `br-spring-lake-bfqd2th5`.
 
@@ -93,7 +100,7 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The kiosk copy test checks the English and Spanish signing-only wording. The existing crew-sign test still checks that rotating the link rejects the old token.
+The field-sync test checks one replay, server time for attendance, and a second company that cannot read or reuse the first company's receipt. The queue filter hides the other company's text.
 
 ## Remaining work
 

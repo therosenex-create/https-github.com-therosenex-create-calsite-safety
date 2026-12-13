@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { InspectionPhoto } from "@/components/inspection-photo";
+import { OfflineChecklist } from "@/components/offline-checklist";
 import { EnumOptions, SelectField, TextArea, TextField } from "@/components/fields";
 import { can } from "@/lib/authz";
 import { promptsFor } from "@/lib/checklists";
@@ -15,7 +16,6 @@ import { formatDateOnly, utcToPacificInput } from "@/lib/time";
 import { INSPECTION_CATEGORIES } from "@/lib/checklists";
 import {
   archiveInspectionAction,
-  checklistAction,
   correctiveActionCreate,
   correctiveActionUpdate,
   findingAction,
@@ -54,20 +54,23 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
         <p className="hint">{t(locale, "hints.checklist")}</p>
         {canCapture ? (
           <div className="mt-4 w-full">
-            <ActionForm action={checklistAction.bind(null, inspection.id)} submitLabel={t(locale, "actions.save")} wide>
-              {prompts.map((prompt) => {
-                const current = byKey.get(prompt.key);
-                return (
-                  <fieldset key={prompt.key} className="w-full rounded-md border border-line p-3">
-                    <legend className="px-1 text-sm font-semibold">{locale === "es" ? prompt.es : prompt.en}</legend>
-                    <select className="input mt-2 w-full min-h-12 text-base" name={`result_${prompt.key}`} defaultValue={current?.result ?? "UNANSWERED"}>
-                      <EnumOptions locale={locale} group="check" values={["UNANSWERED", "YES", "NO", "NA"]} />
-                    </select>
-                    <input className="input mt-2 w-full min-h-12 text-base" name={`note_${prompt.key}`} aria-label={t(locale, "fields.note")} defaultValue={current?.note ?? ""} />
-                  </fieldset>
-                );
-              })}
-            </ActionForm>
+            <OfflineChecklist
+              inspectionId={inspection.id}
+              organizationId={actor.organizationId}
+              userId={actor.userId}
+              saveLabel={t(locale, "actions.save")}
+              sentLabel={t(locale, "offline.sent")}
+              queuedLabel={t(locale, "offline.queued")}
+              failedLabel={t(locale, "offline.failed")}
+              noteLabel={t(locale, "fields.note")}
+              options={["UNANSWERED", "YES", "NO", "NA"].map((value) => ({ value, label: t(locale, `enum.check.${value}`) }))}
+              prompts={prompts.map((prompt) => ({
+                key: prompt.key,
+                label: locale === "es" ? prompt.es : prompt.en,
+                result: byKey.get(prompt.key)?.result ?? "UNANSWERED",
+                note: byKey.get(prompt.key)?.note ?? "",
+              }))}
+            />
           </div>
         ) : (
           <ul className="mt-3 space-y-3 text-sm">
@@ -88,6 +91,7 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.photos")}</h2>
         <p className="hint">{t(locale, "hints.photo")}</p>
+        <p className="hint">{t(locale, "offline.photos")}</p>
         <ul className="mt-3 space-y-2 text-sm">
           {inspection.photos.length === 0 ? <li className="text-muted">{t(locale, "empty.photos")}</li> : null}
           {inspection.photos.map((photo) => (

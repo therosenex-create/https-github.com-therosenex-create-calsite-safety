@@ -5,6 +5,7 @@ import { PRIVACY_EMAIL } from "@/lib/brand";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t, type Locale } from "@/lib/i18n";
 import { navFor, type NavItem } from "@/lib/navigation";
+import { FieldOutbox } from "@/components/field-outbox";
 import { setLocaleAction, signOutAction } from "@/server/actions";
 
 function BillingBanner({ actor, locale }: { actor: Actor; locale: Locale }) {
@@ -109,6 +110,16 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
           <NavLinks locale={locale} items={[...primary, ...more]} className="space-y-1 text-navy" />
         </nav>
         <main id="content" className="min-w-0 flex-1 px-4 py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-10">
+          {actor.orgKind === "CONTRACTOR" ? (
+            <FieldOutbox
+              organizationId={actor.organizationId}
+              userId={actor.userId}
+              pendingLabel={t(locale, "offline.pending")}
+              syncedLabel={t(locale, "offline.synced")}
+              failedLabel={t(locale, "offline.failed")}
+              retryLabel={t(locale, "offline.retry")}
+            />
+          ) : null}
           {children}
         </main>
       </div>
