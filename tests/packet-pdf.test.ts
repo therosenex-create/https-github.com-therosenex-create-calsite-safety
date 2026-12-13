@@ -49,7 +49,7 @@ describe("evidence packet PDF", () => {
     const packet = await createPacket(admin, {
       projectId: project.id,
       title: "December packet",
-      purposeNote: "Records for this jobsite \u2014 the crew\u2019s notes.",
+      purposeNote: "Records for this jobsite\u00a0\u2014 the crew\u2019s notes.\nSecond line of the note.",
     });
     await addPacketItem(admin, { packetId: packet.id, kind: "MEETING", recordId: meeting.id });
 
@@ -64,6 +64,8 @@ describe("evidence packet PDF", () => {
     expect(text).toContain(PACKET_PDF_DISCLAIMER);
     expect(text).toContain("not proof of legal compliance");
     expect(text).toContain("Records for this jobsite - the crew's notes.");
+    expect(text).toContain("Second line of the note.");
+    expect(text).not.toContain("notes. Second");
     const storedPacket = await prisma.evidencePacket.findUniqueOrThrow({ where: { id: packet.id } });
     expect(text).toContain(formatPacific("en", storedPacket.createdAt));
 

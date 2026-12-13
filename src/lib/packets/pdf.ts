@@ -9,6 +9,7 @@ type PacketView = Awaited<ReturnType<typeof getPacketExport>>;
 
 function pdfSafe(value: string) {
   return value
+    .replaceAll("\u00a0", " ")
     .replaceAll("\u2014", "-")
     .replaceAll("\u2013", "-")
     .replaceAll("\u2018", "'")
@@ -16,8 +17,7 @@ function pdfSafe(value: string) {
     .replaceAll("\u201c", '"')
     .replaceAll("\u201d", '"')
     .replaceAll("\u2026", "...")
-    .replace(/[^\n\r\t\x20-\x7e\u00a1-\u00ff]/g, "?")
-    .replaceAll("\u00a0", " ");
+    .replace(/[^\n\r\t\x20-\x7e\u00a1-\u00ff]/g, "?");
 }
 
 export function packetPdfLines(view: PacketView, options: { demonstration?: boolean } = {}) {
@@ -45,19 +45,25 @@ export function packetPdfLines(view: PacketView, options: { demonstration?: bool
 }
 
 function wrap(text: string, font: PDFFont, size: number, width: number) {
-  const words = pdfSafe(text).split(/\s+/).filter(Boolean);
   const lines: string[] = [];
-  let current = "";
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (font.widthOfTextAtSize(next, size) > width && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
+  for (const paragraph of pdfSafe(text).split(/\r?\n/)) {
+    const words = paragraph.split(/[ \t]+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      continue;
     }
+    let current = "";
+    for (const word of words) {
+      const next = current ? `${current} ${word}` : word;
+      if (font.widthOfTextAtSize(next, size) > width && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    }
+    if (current) lines.push(current);
   }
-  if (current) lines.push(current);
   return lines.length > 0 ? lines : [""];
 }
 
