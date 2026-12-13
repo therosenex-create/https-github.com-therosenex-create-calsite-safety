@@ -32,13 +32,13 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: evidence packet PDF.
+This pull request: audit list download.
 
-- Downloading a packet writes a PDF with a cover, an index, the linked record text, and a footer that says it is not proof of legal compliance.
-- The bytes are stored on `evidence_packet_pdfs`, not as a signature record and not as a safety document.
-- Another company cannot download it.
+- An admin can download the same audit list already shown on the page. The download does not create a second log.
+- Update and delete of `audit_events` still fail. Insert still works.
+- Another company's events are not in the file.
 
-This migration is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
+No new migration. Production stays on `354c29e77336` until a backup branch can be created.
 
 ## Publishing one batch at a time
 
@@ -121,4 +121,4 @@ The packet PDF test checks that the file contains the index and the disclaimer, 
 
 ## Remaining work
 
-The audit download, AI adapter, notifications, security documentation, and the marketing site. The rest of Phase 5, then Phases 6 through 8 in `06-phased-plan.md`. The packet PDF migration is not published. Paid vendors stay behind env adapters.
+AI adapter, notifications, security documentation, and the marketing site. Phases 6 through 8 in `06-phased-plan.md`. Phase 5 code is not published. Paid vendors stay behind env adapters.
