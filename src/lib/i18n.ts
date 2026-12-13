@@ -888,6 +888,7 @@ const enums: Record<string, [string, string]> = {
   "MembershipRole.ADMIN": ["Admin", "Administrador"],
   "MembershipRole.SAFETY_MANAGER": ["Safety manager", "Gerente de seguridad"],
   "MembershipRole.WORKER": ["Worker", "Trabajador"],
+  "MembershipRole.ORG_REVIEWER": ["Organization reviewer", "Revisor de la organización"],
   "ProjectStatus.PLANNED": ["Planned", "Planeado"],
   "ProjectStatus.ACTIVE": ["Active", "Activo"],
   "ProjectStatus.ON_HOLD": ["On hold", "En pausa"],

@@ -563,7 +563,7 @@ export const inviteSchema = z.object({
   name: text(2, 120),
   email: z.string().trim().email("invalid").max(200).transform((value) => value.toLowerCase()),
   password: passwordSchema,
-  role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER"]),
+  role: z.enum(["ADMIN", "SAFETY_MANAGER", "WORKER", "ORG_REVIEWER"]),
 });
 
 const blankText = z.string().trim().max(80, "too_big").optional().or(z.literal(""));

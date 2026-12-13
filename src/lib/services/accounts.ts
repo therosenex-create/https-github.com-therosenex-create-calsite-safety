@@ -158,6 +158,20 @@ export async function assertExclusiveCompany(tx: MemberDb, actor: Actor, userId:
   if (memberships.some((row) => row.organizationId !== actor.organizationId)) throw new AppError("shared_account");
 }
 
+export type AssignableRole = "ADMIN" | "SAFETY_MANAGER" | "WORKER" | "ORG_REVIEWER";
+
+export function rolesFor(kind: "CONTRACTOR" | "AGENCY", current?: AssignableRole): AssignableRole[] {
+  const base: AssignableRole[] = kind === "AGENCY"
+    ? ["ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"]
+    : ["ADMIN", "SAFETY_MANAGER", "WORKER"];
+  if (current && !base.includes(current)) return [current, ...base];
+  return base;
+}
+
+function roleFits(kind: "CONTRACTOR" | "AGENCY", role: AssignableRole) {
+  return rolesFor(kind).includes(role);
+}
+
 export async function inviteMember(actor: Actor, input: unknown) {
   assertCan(actor, "manage_members");
   const data = parseInput(inviteSchema, input);
@@ -166,6 +180,7 @@ export async function inviteMember(actor: Actor, input: unknown) {
     await lockWorkspace(tx, actor.organizationId);
     const organization = await tx.organization.findUnique({ where: { id: actor.organizationId } });
     if (!organization) throw new AppError("not_found");
+    if (!roleFits(organization.kind, data.role)) throw new AppError("forbidden");
     if (organization.closedAt) throw new AppError("workspace_closed");
     let user = await tx.user.findUnique({ where: { email: data.email } });
     if (!user) {
@@ -192,12 +207,14 @@ export async function inviteMember(actor: Actor, input: unknown) {
   });
 }
 
-export async function updateMemberRole(actor: Actor, membershipId: string, role: "ADMIN" | "SAFETY_MANAGER" | "WORKER") {
+export async function updateMemberRole(actor: Actor, membershipId: string, role: "ADMIN" | "SAFETY_MANAGER" | "WORKER" | "ORG_REVIEWER") {
   assertCan(actor, "manage_members");
   const membership = await prisma.membership.findFirst({
     where: { id: membershipId, organizationId: actor.organizationId },
+    include: { organization: { select: { kind: true } } },
   });
   if (!membership) throw new AppError("not_found");
+  if (!roleFits(membership.organization.kind, role) && role !== membership.role) throw new AppError("forbidden");
   if (membership.role === "ADMIN" && role !== "ADMIN") {
     const admins = await prisma.membership.count({
       where: { organizationId: actor.organizationId, role: "ADMIN" },

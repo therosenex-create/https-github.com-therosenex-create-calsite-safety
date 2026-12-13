@@ -683,7 +683,7 @@ export async function inviteAction(_prev: ActionState, formData: FormData): Prom
 
 export async function roleAction(membershipId: string, formData: FormData) {
   const role = String(formData.get("role") ?? "");
-  if (role !== "ADMIN" && role !== "SAFETY_MANAGER" && role !== "WORKER") return;
+  if (role !== "ADMIN" && role !== "SAFETY_MANAGER" && role !== "WORKER" && role !== "ORG_REVIEWER") return;
   try {
     await updateMemberRole(await getActor(), membershipId, role);
   } catch (error) {
