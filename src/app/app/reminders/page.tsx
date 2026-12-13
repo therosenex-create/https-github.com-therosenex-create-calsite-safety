@@ -1,14 +1,18 @@
-import { evaluateReminders } from "@/lib/services/reminders";
+import { evaluateReminders, evaluateWeekly } from "@/lib/services/reminders";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 
 export default async function RemindersPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
-  const reminders = await evaluateReminders(actor);
+  const [reminders, weekly] = await Promise.all([evaluateReminders(actor), evaluateWeekly(actor)]);
   return (
     <div>
       <h1 className="font-serif text-3xl text-navy">{t(locale, "reminders.title")}</h1>
       <p className="note mt-3">{t(locale, "reminders.intro")}</p>
+      <section className="card mt-4">
+        <h2 className="font-serif text-2xl">{t(locale, "weekly.title")}</h2>
+        <p className="mt-2 whitespace-pre-wrap text-sm">{weekly.body}</p>
+      </section>
       <ul className="mt-4 space-y-3">
         {reminders.length === 0 ? <li className="text-sm text-muted">{t(locale, "reminders.empty")}</li> : null}
         {reminders.map((reminder) => (
