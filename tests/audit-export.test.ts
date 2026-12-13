@@ -11,6 +11,12 @@ describe("audit export", () => {
     const worker = await addWorker(admin);
     const project = await createProject(admin, projectInput({ name: "AUDIT-EXPORT-JOB" }));
 
+    const starter = {
+      ...admin,
+      access: { ...admin.access, features: new Set([...admin.access.features].filter((feature) => feature !== "audit_export")) },
+    };
+    await expect(exportAuditCsv(starter)).rejects.toMatchObject({ code: "plan_upgrade_required" });
+
     const csv = await exportAuditCsv(admin);
     expect(csv.split("\n")[0]).toBe("created_at,action,entity_type,entity_id,actor_name,actor_email,actor_role");
     expect(csv).toContain("create_project");

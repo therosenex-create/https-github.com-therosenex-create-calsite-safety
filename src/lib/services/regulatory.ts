@@ -1,6 +1,6 @@
 import type { ApplicabilityState, Prisma, ReviewStatus } from "@prisma/client";
 import type { Actor } from "../actor";
-import { assertCan } from "../authz";
+import { assertCan, assertFeature } from "../authz";
 import { prisma as unscoped, tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { programShape, revisionShape, samePlan, snapshotElements } from "../iipp-plan";
@@ -478,6 +478,7 @@ function csvCell(value: string) {
 
 /** The same admin list as a download. This does not write a second log. */
 export async function exportAuditCsv(actor: Actor) {
+  assertFeature(actor, "audit_export");
   const events = await listAudit(actor);
   const lines = ["created_at,action,entity_type,entity_id,actor_name,actor_email,actor_role"];
   for (const event of events) {
