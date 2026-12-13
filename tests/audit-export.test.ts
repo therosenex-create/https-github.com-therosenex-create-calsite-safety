@@ -17,7 +17,10 @@ describe("audit export", () => {
     };
     await expect(exportAuditCsv(starter)).rejects.toMatchObject({ code: "plan_upgrade_required" });
 
+    await prisma.user.update({ where: { id: admin.userId }, data: { name: "=1+1" } });
     const csv = await exportAuditCsv(admin);
+    expect(csv).toContain(`"'=1+1"`);
+    expect(csv.split("\n").some((line) => line.startsWith("="))).toBe(false);
     expect(csv.split("\n")[0]).toBe("created_at,action,entity_type,entity_id,actor_name,actor_email,actor_role");
     expect(csv).toContain("create_project");
     expect(csv).toContain(project.id);

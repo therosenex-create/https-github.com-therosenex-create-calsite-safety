@@ -472,8 +472,9 @@ export async function listAudit(actor: Actor) {
 }
 
 function csvCell(value: string) {
-  if (/[",\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
-  return value;
+  let text = value.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+  if (/^[=+\-@\t]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
 }
 
 /** The same admin list as a download. This does not write a second log. */

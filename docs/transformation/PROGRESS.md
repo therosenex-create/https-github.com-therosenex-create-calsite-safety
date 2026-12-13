@@ -32,7 +32,13 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: weekly summary.
+This pull request: Phase 7 QA.
+
+- The audit download treats a leading `=`, `+`, `-`, `@`, or tab as text, and a carriage return stays inside one cell.
+- The operations runbook records the admin authenticator break-glass: delete only that person's `admin_totp` row after a backup. No password reset and no hidden bypass.
+- Row-level security and admin TOTP already shipped. This pull request adds no migration. A new database branch was not created because the project is at its branch limit.
+
+The weekly summary already on main:
 
 - One counts-only summary per company per week. It does not include incident text.
 - A second pass the same week does not add a row or send another email. The next week does.
