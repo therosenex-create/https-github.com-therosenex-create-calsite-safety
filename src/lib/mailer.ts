@@ -20,6 +20,12 @@ export type DeletionNotice = {
   message: string | null;
 };
 
+export type NoticeMessage = {
+  to: string;
+  subject: string;
+  text: string;
+};
+
 export type MailResult = {
   delivered: boolean;
   provider: string;
@@ -30,6 +36,7 @@ export interface Mailer {
   sendInvitation(message: InvitationMessage): Promise<MailResult>;
   sendPasswordReset(message: PasswordResetMessage): Promise<MailResult>;
   sendDeletionNotice(message: DeletionNotice): Promise<MailResult>;
+  sendNotice(message: NoticeMessage): Promise<MailResult>;
 }
 
 function providerName() {
@@ -54,6 +61,9 @@ class UnconfiguredMailer implements Mailer {
     return this.result();
   }
   async sendDeletionNotice(): Promise<MailResult> {
+    return this.result();
+  }
+  async sendNotice(): Promise<MailResult> {
     return this.result();
   }
 }
@@ -94,6 +104,10 @@ class ResendMailer implements Mailer {
       `Reset your ${PRODUCT_NAME} password`,
       `Hello ${message.name},\n\nUse this link to set a new password. It works once and expires in ${message.expiresMinutes} minutes:\n\n${message.link}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\n${PRODUCT_NAME}`,
     );
+  }
+
+  sendNotice(message: NoticeMessage) {
+    return this.send(message.to, message.subject, message.text);
   }
 
   sendDeletionNotice(message: DeletionNotice) {

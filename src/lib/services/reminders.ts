@@ -1,0 +1,153 @@
+import { Prisma } from "@prisma/client";
+import type { Actor } from "../actor";
+import { assertCan } from "../authz";
+import { bindTenant, tenantPrisma } from "../db";
+import { getMailer, type Mailer } from "../mailer";
+import { pacificLocalToUtc, pacificTodayInput } from "../time";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RULES = ["TRAINING_EXPIRING", "DOCUMENT_EXPIRING", "CORRECTIVE_OVERDUE"] as const;
+
+function db(actor: Actor) {
+  bindTenant(actor);
+  return tenantPrisma;
+}
+
+function dayStart(now = new Date()) {
+  return pacificLocalToUtc(`${pacificTodayInput(now)}T00:00`);
+}
+
+function isUnique(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+async function remember(
+  actor: Actor,
+  input: { rule: string; entityId: string; channel: string; windowStart: Date; title: string; body: string },
+) {
+  const where = {
+    organizationId: actor.organizationId,
+    rule: input.rule,
+    entityId: input.entityId,
+    channel: input.channel,
+    windowStart: input.windowStart,
+  };
+  const existing = await db(actor).notificationDelivery.findFirst({ where });
+  if (existing) return { row: existing, created: false };
+  try {
+    const row = await db(actor).notificationDelivery.create({
+      data: { ...where, title: input.title, body: input.body },
+    });
+    return { row, created: true };
+  } catch (error) {
+    if (!isUnique(error)) throw error;
+    const row = await db(actor).notificationDelivery.findFirstOrThrow({ where });
+    return { row, created: false };
+  }
+}
+
+async function channelEnabled(actor: Actor, rule: string, channel: string) {
+  const ruleRow = await db(actor).notificationRule.findFirst({
+    where: { organizationId: actor.organizationId, rule, channel },
+  });
+  return ruleRow ? ruleRow.enabled : true;
+}
+
+function calendarDay(now: Date) {
+  return new Date(`${pacificTodayInput(now)}T00:00:00.000Z`);
+}
+
+export async function evaluateReminders(actor: Actor, now = new Date(), mailer: Mailer = getMailer()) {
+  assertCan(actor, "write_operations");
+  const windowStart = dayStart(now);
+  const today = calendarDay(now);
+  const horizon = new Date(today.getTime() + 30 * DAY_MS);
+  const organizationId = actor.organizationId;
+  const notices: { title: string; body: string }[] = [];
+
+  if (await channelEnabled(actor, "TRAINING_EXPIRING", "IN_APP")) {
+    const rows = await db(actor).trainingRecord.findMany({
+      where: { organizationId, status: "RECORDED", expiresOn: { gte: today, lte: horizon } },
+      select: { id: true, topic: true, expiresOn: true },
+      take: 200,
+    });
+    for (const row of rows) {
+      const title = "Training date is due";
+      const body = `${row.topic} has a date of ${row.expiresOn?.toISOString().slice(0, 10) ?? ""}.`;
+      await remember(actor, { rule: "TRAINING_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
+    }
+  }
+
+  if (await channelEnabled(actor, "DOCUMENT_EXPIRING", "IN_APP")) {
+    const rows = await db(actor).safetyDocument.findMany({
+      where: { organizationId, archived: false, expiresOn: { gte: today, lte: horizon } },
+      select: { id: true, title: true, expiresOn: true },
+      take: 200,
+    });
+    for (const row of rows) {
+      const title = "File date is due";
+      const body = `${row.title} has a date of ${row.expiresOn?.toISOString().slice(0, 10) ?? ""}.`;
+      await remember(actor, { rule: "DOCUMENT_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
+    }
+  }
+
+  if (await channelEnabled(actor, "CORRECTIVE_OVERDUE", "IN_APP")) {
+    const rows = await db(actor).correctiveAction.findMany({
+      where: { organizationId, status: "OPEN", dueDate: { not: null, lt: today } },
+      select: { id: true, dueDate: true },
+      take: 200,
+    });
+    for (const row of rows) {
+      const title = "Corrective action is overdue";
+      const body = `An open corrective action has a due date of ${row.dueDate?.toISOString().slice(0, 10) ?? ""}.`;
+      await remember(actor, { rule: "CORRECTIVE_OVERDUE", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
+    }
+  }
+
+  if (notices.length > 0 && (await channelEnabled(actor, "REMINDER_EMAIL", "EMAIL"))) {
+    const admins = await db(actor).membership.findMany({
+      where: { organizationId, role: "ADMIN" },
+      include: { user: { select: { email: true } } },
+    });
+    const text = notices.map((notice) => `${notice.title}\n${notice.body}`).join("\n\n");
+    for (const admin of admins) {
+      const already = await db(actor).notificationDelivery.findFirst({
+        where: { organizationId, rule: "REMINDER_EMAIL", entityId: admin.userId, channel: "EMAIL", windowStart },
+      });
+      if (already) continue;
+      const result = await mailer.sendNotice({
+        to: admin.user.email,
+        subject: "CalSite reminders",
+        text: `${text}\n\nThese are company reminders. They are not a compliance determination.`,
+      });
+      if (result.delivered) {
+        await remember(actor, {
+          rule: "REMINDER_EMAIL",
+          entityId: admin.userId,
+          channel: "EMAIL",
+          windowStart,
+          title: "Reminders",
+          body: text,
+        });
+      }
+    }
+  }
+
+  return db(actor).notificationDelivery.findMany({
+    where: { organizationId, channel: "IN_APP", rule: { in: [...RULES] }, windowStart },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+}
+
+export async function listReminders(actor: Actor) {
+  assertCan(actor, "write_operations");
+  return db(actor).notificationDelivery.findMany({
+    where: { organizationId: actor.organizationId, channel: "IN_APP", rule: { in: [...RULES] } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+}

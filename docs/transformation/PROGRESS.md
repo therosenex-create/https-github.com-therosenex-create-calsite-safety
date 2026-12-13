@@ -32,14 +32,18 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: recommendations that are not records.
+This pull request: in-app reminders.
+
+- Training with a date inside 30 days, a file with an expiration date inside 30 days, and an open corrective action past its due date show on the company reminder list.
+- A file with no expiration date does not. Another company's records do not.
+- A second pass the same day does not add another row and does not send a second email. Email goes only to an admin of this company.
+- The existing mailer is used. When email is not configured, no new mail service is called.
+
+Migration `20261213160000_reminders` is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
+
+The recommendation work in the parent branch:
 
 - A recommendation is saved as pending review. It is written in the app from the words the person typed. No outside model is called.
-- The text says it needs human review and does not replace a qualified safety professional or a competent person.
-- It does not appear on the incident list. Accepting an incident recommendation does. Rejecting one leaves official records unchanged.
-- Medical detail is not a field on the recommendation.
-
-Migration `20261213150000_ai_drafts` is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
 
 ## Publishing one batch at a time
 
@@ -83,6 +87,10 @@ Backup branch before the reviewer migration: `backup-2026-12-12-org-reviewer`, i
 
 Migration in this pull request:
 
+- `20261213160000_reminders` — reminder rows and a nullable file expiration date. Existing files stay undated. Not applied on production.
+
+The recommendation migration is on the parent branch and is also not applied on production:
+
 - `20261213150000_ai_drafts` — recommendations waiting for a person. No existing rows are rewritten. Not applied on production.
 
 Already on `main` and not applied on production:
@@ -122,8 +130,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The recommendation test checks that a pending incident draft is absent from the incident list, that accepting it adds the incident, and that rejecting one leaves the incident list unchanged.
+The reminder test checks one row for a second pass the same day, that another company is left out, and that the email goes only to this company's admin.
 
 ## Remaining work
 
-Reminders, the weekly summary, security documentation, and the marketing site. The rest of Phase 6, then Phases 7 and 8 in `06-phased-plan.md`. This recommendation migration is not published. Paid vendors stay behind env adapters.
+The weekly summary, security documentation, and the marketing site. The rest of Phase 6, then Phases 7 and 8 in `06-phased-plan.md`. The reminder migration is not published. Paid vendors stay behind env adapters.

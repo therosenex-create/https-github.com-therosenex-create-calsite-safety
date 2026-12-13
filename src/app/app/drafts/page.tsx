@@ -36,7 +36,7 @@ export default async function DraftsPage() {
         <h2 className="font-serif text-xl">{t(locale, "draft.kind.INCIDENT")}</h2>
         <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
         <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
-        <label className="block text-sm">{t(locale, "draft.when")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="occurredAt" type="datetime-local" required /></label>
+        <label className="block text-sm">{t(locale, "draft.when")} ({t(locale, "draft.pacific")})<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="occurredAt" type="datetime-local" required /></label>
         <label className="block text-sm">{t(locale, "fields.location")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="location" /></label>
         <label className="block text-sm">{t(locale, "draft.type")}
           <select className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="incidentType" required>
@@ -70,8 +70,18 @@ export default async function DraftsPage() {
             <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
             <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
             <Projects projects={projectChoices} locale={locale} />
-            <label className="block text-sm">{t(locale, "draft.when")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="scheduledAt" type="datetime-local" required /></label>
+            <label className="block text-sm">{t(locale, "draft.when")} ({t(locale, "draft.pacific")})<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="scheduledAt" type="datetime-local" required /></label>
             <label className="block text-sm">{t(locale, "draft.leader")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="leaderName" required /></label>
+            <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
+          </form>
+          <form className="card space-y-3" action={createDraftAction}>
+            <input type="hidden" name="kind" value="INSPECTION_SUMMARY" />
+            <h2 className="font-serif text-xl">{t(locale, "draft.kind.INSPECTION_SUMMARY")}</h2>
+            <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
+            <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
+            <Projects projects={projectChoices} locale={locale} />
+            <label className="block text-sm">{t(locale, "draft.when")} ({t(locale, "draft.pacific")})<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="inspectedAt" type="datetime-local" required /></label>
+            <label className="block text-sm">{t(locale, "draft.inspector")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="inspectorName" required /></label>
             <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
           </form>
           <form className="card space-y-3" action={createDraftAction}>
@@ -80,11 +90,20 @@ export default async function DraftsPage() {
             <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
             <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
             <Projects projects={projectChoices} locale={locale} />
-            <label className="block text-sm">{t(locale, "draft.when")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="inspectedAt" type="datetime-local" required /></label>
+            <label className="block text-sm">{t(locale, "draft.when")} ({t(locale, "draft.pacific")})<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="inspectedAt" type="datetime-local" required /></label>
             <label className="block text-sm">{t(locale, "draft.inspector")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="inspectorName" required /></label>
             <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
           </form>
         </>
+      ) : null}
+      {actor.role !== "WORKER" ? (
+        <form className="card space-y-3" action={createDraftAction}>
+          <input type="hidden" name="kind" value="IIPP_SUGGESTION" />
+          <h2 className="font-serif text-xl">{t(locale, "draft.kind.IIPP_SUGGESTION")}</h2>
+          <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
+          <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
+          <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
+        </form>
       ) : null}
       {actor.role !== "WORKER" && findings.length > 0 ? (
         <form className="card space-y-3" action={createDraftAction}>

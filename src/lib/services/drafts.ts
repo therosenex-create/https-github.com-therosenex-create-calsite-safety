@@ -20,6 +20,7 @@ export const DRAFT_KINDS = ["TOOLBOX_TALK", "CHECKLIST", "IIPP_SUGGESTION", "INS
 export type DraftKind = (typeof DRAFT_KINDS)[number];
 
 const optional = z.string().trim().max(160).optional().or(z.literal("")).transform((value) => value || null);
+const personName = z.string().trim().max(120, "too_big").optional().or(z.literal("")).transform((value) => value || null);
 const draftSchema = z
   .object({
     kind: z.enum(DRAFT_KINDS),
@@ -32,10 +33,10 @@ const draftSchema = z
     severity: optional,
     occurredAt: optional,
     scheduledAt: optional,
-    leaderName: optional,
+    leaderName: personName,
     inspectedAt: optional,
-    inspectorName: optional,
-    responsibleName: optional,
+    inspectorName: personName,
+    responsibleName: personName,
     dueDate: optional,
   })
   .strict();
