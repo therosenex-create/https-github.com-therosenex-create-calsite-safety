@@ -38,7 +38,7 @@ This pull request: organization navigation.
 
 ## Publishing one batch at a time
 
-On. A production build of calsite-safety runs only when the commit message contains `[publish]`. Other merges to `main` are skipped and do not spend 15 credits. Pull-request previews still build. `stellular-meerkat-c8f2ae` still skips every build and is not deleted. Stop builds stays off.
+On. A production build of calsite-safety runs only when the commit message contains `[publish]`. The offline queue merge `9a13d127` was skipped on purpose. This commit publishes it. Other merges to `main` are skipped and do not spend 15 credits. Pull-request previews still build. `stellular-meerkat-c8f2ae` still skips every build and is not deleted. Stop builds stays off.
 
 The Netlify production branch is still `main`. This environment has no Netlify login, so the site setting was not changed. To publish a batch, merge or push one commit whose message contains `[publish]`. That build still runs `npx prisma migrate deploy` before `npm run build`.
 
