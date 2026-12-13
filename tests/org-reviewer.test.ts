@@ -20,6 +20,7 @@ describe("organization reviewer", () => {
     expect(() => assertCan(reviewer, "view_monitoring")).not.toThrow();
     expect(() => assertCan(reviewer, "manage_members")).toThrow(/forbidden/);
     expect(() => assertCan(reviewer, "manage_billing")).toThrow(/forbidden/);
+    expect(() => assertCan(reviewer, "manage_solicitations")).toThrow(/forbidden/);
     await expect(requestMonitoring(reviewer, {})).rejects.toMatchObject({ code: "forbidden" });
     await expect(
       inviteMember(agency, { name: "Nope", email: `worker-${Date.now()}@example.com`, password: "Correct-Horse-2", role: "WORKER" }),
