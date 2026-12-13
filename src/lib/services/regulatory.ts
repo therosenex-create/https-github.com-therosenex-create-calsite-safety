@@ -470,3 +470,26 @@ export async function listAudit(actor: Actor) {
     include: { actor: { select: { name: true, email: true } } },
   });
 }
+
+function csvCell(value: string) {
+  if (/[",\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
+  return value;
+}
+
+/** The same admin list as a download. This does not write a second log. */
+export async function exportAuditCsv(actor: Actor) {
+  const events = await listAudit(actor);
+  const lines = ["created_at,action,entity_type,entity_id,actor_name,actor_email,actor_role"];
+  for (const event of events) {
+    lines.push([
+      event.createdAt.toISOString(),
+      event.action,
+      event.entityType,
+      event.entityId,
+      event.actor.name,
+      event.actor.email,
+      event.actorRole,
+    ].map(csvCell).join(","));
+  }
+  return lines.join("\n");
+}

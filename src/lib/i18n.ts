@@ -783,6 +783,7 @@ const rows = [
   ["agency.audit", "Audit history", "Historial de auditoría"],
   ["agency.settings", "Organization settings", "Ajustes de la organización"],
   ["audit.readOnly", "Admins can read this log. They cannot edit past events in the app.", "Los administradores pueden leer este registro. No pueden editar eventos pasados en la aplicación."],
+  ["audit.download", "Download this list", "Descargar esta lista"],
   ["agency.openSolicitations", "Open solicitations", "Convocatorias abiertas"],
   ["agency.dueThisWeek", "Due in 7 days", "Vencen en 7 días"],
   ["agency.responses", "Bid responses", "Respuestas"],
