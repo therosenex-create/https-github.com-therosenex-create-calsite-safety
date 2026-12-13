@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader, TextArea, TextField } from "@/components/fields";
 import { StatusPill } from "@/components/status-pill";
+import { can } from "@/lib/authz";
 import { formatMoney } from "@/lib/bid-math";
 import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export default async function SolicitationDetailPage({ params }: { params: Promi
   const { id } = await params;
   const [{ actor, data }, locale] = await Promise.all([load(id), getLocale()]);
   const { solicitation: row, addenda, responses, unsealed } = data;
-  const canWrite = actor.role !== "WORKER" && actor.access.writable;
+  const canWrite = can(actor, "manage_solicitations") && actor.access.writable;
   const accepting = isAcceptingBids(row);
   const canAward = canWrite && unsealed && (row.status === "CLOSED" || row.status === "OPEN");
   const hidden = <input type="hidden" name="solicitationId" value={row.id} />;

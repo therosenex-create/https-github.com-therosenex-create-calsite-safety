@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { CheckBox, PageHeader, SelectField, TextArea, TextField } from "@/components/fields";
 import { StatusPill } from "@/components/status-pill";
+import { can } from "@/lib/authz";
 import { formatMoney } from "@/lib/bid-math";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
@@ -13,7 +14,7 @@ import { solicitationCreateAction } from "@/server/platform-actions";
 export default async function SolicitationsPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
   const rows = await listAgencySolicitations(actor);
-  const canWrite = actor.role !== "WORKER" && actor.access.writable;
+  const canWrite = can(actor, "manage_solicitations") && actor.access.writable;
   return (
     <div>
       <PageHeader title={t(locale, "nav.solicitations")} subtitle={t(locale, "sol.intro")} />

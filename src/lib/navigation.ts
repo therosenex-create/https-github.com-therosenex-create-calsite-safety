@@ -72,7 +72,7 @@ export function navFor(
   if (kind === "AGENCY") {
     const primary = role === "ORG_REVIEWER" ? agencyPrimary.filter(([href]) => href !== "/app/audit") : agencyPrimary;
     const moreBase = legacyEnabled ? [...agencyLegacy, ...agencyMore] : agencyMore;
-    const more = role === "ORG_REVIEWER" ? moreBase.filter(([href]) => href !== "/app/billing") : moreBase;
+    const more = role === "ORG_REVIEWER" ? moreBase.filter(([href]) => href !== "/app/billing" && href !== "/app/solicitations") : moreBase;
     return { primary, more };
   }
   if (role === "WORKER") return { primary: fieldPrimary, more: fieldMore };

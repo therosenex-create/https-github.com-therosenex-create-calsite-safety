@@ -32,6 +32,8 @@ describe("organization reviewer", () => {
 
     expect(navFor("AGENCY", false, "ORG_REVIEWER").primary.map(([href]) => href)).not.toContain("/app/audit");
     expect(navFor("AGENCY", false, "ORG_REVIEWER").more.map(([href]) => href)).not.toContain("/app/billing");
+    expect(navFor("AGENCY", true, "ORG_REVIEWER").more.map(([href]) => href)).not.toContain("/app/solicitations");
+    expect(navFor("AGENCY", true, "ADMIN").more.map(([href]) => href)).toContain("/app/solicitations");
     expect(navFor("AGENCY", false, "ADMIN").primary.map(([href]) => href)).toContain("/app/audit");
     expect(navFor("AGENCY", false, "ADMIN").more.map(([href]) => href)).toContain("/app/billing");
     expect(rolesFor("AGENCY", "WORKER")).toEqual(["WORKER", "ADMIN", "SAFETY_MANAGER", "ORG_REVIEWER"]);
