@@ -57,7 +57,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     highlights: [
       "Up to 15 workers and 3 active projects",
       "Tailgates, IIPP, training, inspections, incidents",
-      "Share a compliance summary with an organization you choose",
+      "Share a safety summary with an organization you choose",
     ],
   },
   CONTRACTOR_PRO: {
@@ -85,7 +85,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     annualCents: 449000,
     features: [...contractorBase, "crew_sign", "bid_desk", "bid_assistant", "audit_export"],
     limits: { maxWorkers: null, maxActiveProjects: null, maxMonitoredContractors: 0, maxOpenSolicitations: 0 },
-    highlights: ["Unlimited workers and projects", "Everything in Pro", "Audit log export", "Priority support"],
+    highlights: ["Unlimited workers and projects", "Everything in Pro", "Audit log export"],
   },
   AGENCY_STANDARD: {
     key: "AGENCY_STANDARD",
@@ -97,7 +97,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     features: ["solicitations", "monitoring"],
     limits: { maxWorkers: 0, maxActiveProjects: 0, maxMonitoredContractors: 25, maxOpenSolicitations: 15 },
     highlights: [
-      "Monitor up to 25 contractors' safety compliance",
+      "Monitor up to 25 contractors",
       "Consent-based summaries: counts and statuses only",
       "No compliance score",
       "Organization audit trail",
@@ -112,7 +112,7 @@ export const PLANS: Record<PlanKey, Plan> = {
     annualCents: 1199000,
     features: ["solicitations", "monitoring", "audit_export"],
     limits: { maxWorkers: 0, maxActiveProjects: 0, maxMonitoredContractors: null, maxOpenSolicitations: null },
-    highlights: ["Unlimited contractor monitoring", "Consent-based safety summaries", "Audit log export", "Priority support"],
+    highlights: ["Unlimited contractor monitoring", "Consent-based safety summaries", "Audit log export"],
   },
 };
 

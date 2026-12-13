@@ -1,6 +1,6 @@
 # CalSite
 
-Safer Sites. Smarter Compliance.
+CALSite – Construction Safety. Connected.
 
 CalSite is a multi-tenant workspace for California contractors to keep jobsite safety records and a source-linked requirement register. It is operational software, not a legal opinion, a Cal/OSHA filing service, or a compliance score.
 

@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/session";
 
 export const metadata = {
   title: "Pricing",
-  description: "CalSite plans for construction safety compliance and reporting, with a 14-day free trial.",
+  description: "CalSite plans for construction safety records. No compliance score and no agency filing.",
 };
 
 export default async function PricingPage() {
@@ -23,6 +23,7 @@ export default async function PricingPage() {
       <main id="content" className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="max-w-3xl font-serif text-4xl text-navy">{t(locale, "pricing.title")}</h1>
         <p className="mt-3 max-w-3xl text-muted">{t(locale, "pricing.lead")}</p>
+        <p className="mt-3 max-w-3xl text-sm leading-6">{t(locale, "pricing.limits")}</p>
         <p className="mt-2 text-sm font-semibold text-pine">{t(locale, "signup.trial").replace("14", String(TRIAL_DAYS))}</p>
         {sections.map(([kind, label, href]) => (
           <section key={kind} className="mt-10">
