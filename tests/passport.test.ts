@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
 import { sha256 } from "../src/lib/fingerprint";
 import { rotateKiosk } from "../src/lib/services/crew-sign";
-import { issuePassport, openPassport, revokePassport } from "../src/lib/services/passport";
+import { issuePassport, openPassport, revokePassport, savePassportItems } from "../src/lib/services/passport";
+import { formatPacific } from "../src/lib/time";
 import { createInspection, createProject } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
 
@@ -20,7 +21,7 @@ describe("project safety passport", () => {
         createdById: admin.userId,
         title: "Trenching",
         topic: "Trenching",
-        scheduledAt: new Date("2026-12-01T16:00:00.000Z"),
+        scheduledAt: new Date("2026-12-02T04:00:00.000Z"),
         leaderName: "Ada Admin",
         discussionPoints: "secret discussion alpha",
       },
@@ -87,6 +88,13 @@ describe("project safety passport", () => {
     expect(view.project.code).toBe("PAL");
     expect(view.items.map((item) => item.label).sort()).toEqual(["IIPP binder", "Trenching", "housekeeping"].sort());
     expect(view.items.find((item) => item.kind === "INSPECTION")?.openFindings).toBe(1);
+    expect(formatPacific("en", view.items.find((item) => item.kind === "MEETING")?.at)).toContain("Dec 1, 2026");
+
+    await savePassportItems(admin, projectA.id, [{ kind: "MEETING", recordId: meetingA.id }]);
+    const saved = await openPassport(issued.token);
+    expect(saved.items.map((item) => item.label)).toEqual(["Trenching"]);
+    await expect(issuePassport(admin, projectA.id, [])).rejects.toMatchObject({ code: "invalid" });
+    expect((await openPassport(issued.token)).project.name).toBe("Project Alpha");
     expect(rendered).not.toContain("secret discussion");
     expect(rendered).not.toContain("Walkway narrative secret");
     expect(rendered).not.toContain("Exposed rebar narrative");

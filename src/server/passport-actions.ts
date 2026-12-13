@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { PassportKind } from "@/lib/services/passport";
-import { issuePassport, revokePassport } from "@/lib/services/passport";
+import { issuePassport, revokePassport, savePassportItems } from "@/lib/services/passport";
 import { getActor } from "@/lib/session";
 
 function itemsFrom(formData: FormData) {
@@ -21,6 +21,11 @@ function itemsFrom(formData: FormData) {
 export async function issuePassportAction(projectId: string, formData: FormData) {
   const issued = await issuePassport(await getActor(), projectId, itemsFrom(formData));
   redirect(`/app/projects/${projectId}?passport=${encodeURIComponent(issued.token)}`);
+}
+
+export async function savePassportItemsAction(projectId: string, formData: FormData) {
+  await savePassportItems(await getActor(), projectId, itemsFrom(formData));
+  redirect(`/app/projects/${projectId}`);
 }
 
 export async function revokePassportAction(projectId: string) {

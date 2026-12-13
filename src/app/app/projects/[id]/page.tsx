@@ -12,9 +12,9 @@ import { getActor, getLocale } from "@/lib/session";
 import { getProjectDashboard } from "@/lib/services/reporting";
 import { getProject, listEmployeeOptions, projectTailgateStatus } from "@/lib/services/work";
 import { issuedKioskMatches, kioskStatus } from "@/lib/services/crew-sign";
-import { issuedPassportMatches, listPassportChoices, passportStatus } from "@/lib/services/passport";
+import { activePassportItems, issuedPassportMatches, listPassportChoices, passportStatus } from "@/lib/services/passport";
 import { archiveProjectAction, assignCrewAction, removeCrewAction, updateProjectAction } from "@/server/actions";
-import { issuePassportAction, revokePassportAction } from "@/server/passport-actions";
+import { issuePassportAction, revokePassportAction, savePassportItemsAction } from "@/server/passport-actions";
 import { disableKioskAction, rotateKioskAction } from "@/server/sign-actions";
 import { formatDateOnly, toDateInput } from "@/lib/time";
 
@@ -44,13 +44,15 @@ export default async function ProjectDetail({
     actor.role === "WORKER" ? Promise.resolve(false) : issuedKioskMatches(actor, project.id, query.kiosk ?? ""),
   ]);
   const canWrite = actor.role !== "WORKER";
-  const [passportActive, passportIssued, choices] = canWrite
+  const [passportActive, passportIssued, choices, markedItems] = canWrite
     ? await Promise.all([
         passportStatus(actor, project.id),
         issuedPassportMatches(actor, project.id, query.passport ?? ""),
         listPassportChoices(actor, project.id),
+        activePassportItems(actor, project.id),
       ])
-    : [null, false, { meetings: [], inspections: [], documents: [] }] as const;
+    : [null, false, { meetings: [], inspections: [], documents: [] }, []] as const;
+  const marked = new Set(markedItems.map((item) => `${item.kind}:${item.recordId}`));
   const origin = await siteUrl({ allowRequestHost: true });
   const projectGate = origin ? `${origin}/go/${project.id}` : "";
   const legacy = legacyNonSafetyFeaturesEnabled();
@@ -222,26 +224,26 @@ export default async function ProjectDetail({
             </div>
           ) : null}
           {passportActive ? <p className="note mt-3">{t(locale, "passport.active")}</p> : null}
-          <form className="mt-4 space-y-3" action={issuePassportAction.bind(null, project.id)}>
+          <form className="mt-4 space-y-3" action={(passportActive ? savePassportItemsAction : issuePassportAction).bind(null, project.id)}>
             {choices.meetings.map((meeting) => (
               <label key={meeting.id} className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="checkbox" name="item" value={`MEETING:${meeting.id}`} />
+                <input type="checkbox" name="item" value={`MEETING:${meeting.id}`} defaultChecked={marked.has(`MEETING:${meeting.id}`)} />
                 <span>{t(locale, "passport.kind.MEETING")} · {meeting.title}</span>
               </label>
             ))}
             {choices.inspections.map((inspection) => (
               <label key={inspection.id} className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="checkbox" name="item" value={`INSPECTION:${inspection.id}`} />
+                <input type="checkbox" name="item" value={`INSPECTION:${inspection.id}`} defaultChecked={marked.has(`INSPECTION:${inspection.id}`)} />
                 <span>{t(locale, "passport.kind.INSPECTION")} · {inspection.category}</span>
               </label>
             ))}
             {choices.documents.map((document) => (
               <label key={document.id} className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="checkbox" name="item" value={`DOCUMENT:${document.id}`} />
+                <input type="checkbox" name="item" value={`DOCUMENT:${document.id}`} defaultChecked={marked.has(`DOCUMENT:${document.id}`)} />
                 <span>{t(locale, "passport.kind.DOCUMENT")} · {document.title}</span>
               </label>
             ))}
-            <button className="btn min-h-14" type="submit">{t(locale, "passport.issue")}</button>
+            <button className="btn min-h-14" type="submit">{t(locale, passportActive ? "passport.save" : "passport.issue")}</button>
           </form>
           {passportActive ? (
             <form className="mt-3" action={revokePassportAction.bind(null, project.id)}>

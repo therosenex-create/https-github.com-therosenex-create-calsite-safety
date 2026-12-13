@@ -117,12 +117,9 @@ export async function listPassportChoices(actor: Actor, projectId: string) {
   return { meetings, inspections, documents };
 }
 
-export async function issuePassport(actor: Actor, projectId: string, items: PassportItemInput[]) {
-  assertCan(actor, "write_operations");
-  const project = await requireProject(actor, projectId);
-  const chosen = dedupe(items);
+async function labeledItems(actor: Actor, projectId: string, items: PassportItemInput[]) {
   const labeled: { organizationId: string; kind: PassportKind; recordId: string; label: string }[] = [];
-  for (const item of chosen) {
+  for (const item of dedupe(items)) {
     labeled.push({
       organizationId: actor.organizationId,
       kind: item.kind,
@@ -130,24 +127,58 @@ export async function issuePassport(actor: Actor, projectId: string, items: Pass
       label: await labelFor(actor, projectId, item.kind, item.recordId),
     });
   }
+  return labeled;
+}
+
+async function activePassport(actor: Actor, projectId: string) {
+  return db(actor).projectPassport.findFirst({
+    where: { organizationId: actor.organizationId, projectId, revokedAt: null },
+    select: { id: true, items: { select: { kind: true, recordId: true } } },
+  });
+}
+
+export async function activePassportItems(actor: Actor, projectId: string) {
+  await requireProject(actor, projectId);
+  const passport = await activePassport(actor, projectId);
+  return passport?.items ?? [];
+}
+
+export async function issuePassport(actor: Actor, projectId: string, items: PassportItemInput[]) {
+  assertCan(actor, "write_operations");
+  const project = await requireProject(actor, projectId);
+  if (await activePassport(actor, projectId)) throw new AppError("invalid");
+  const labeled = await labeledItems(actor, projectId, items);
   const issued = newPassportToken();
-  await db(actor).$transaction(async (tx) => {
-    await tx.projectPassport.updateMany({
-      where: { organizationId: actor.organizationId, projectId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    await tx.projectPassport.create({
-      data: {
-        organizationId: actor.organizationId,
-        projectId,
-        tokenHash: issued.tokenHash,
-        createdByUserId: actor.userId,
-        items: { create: labeled },
-      },
-    });
+  await db(actor).projectPassport.create({
+    data: {
+      organizationId: actor.organizationId,
+      projectId,
+      tokenHash: issued.tokenHash,
+      createdByUserId: actor.userId,
+      items: { create: labeled },
+    },
   });
   await audit(tenantPrisma, actor, "issue_passport", "Project", projectId, { items: labeled.length });
   return { token: issued.token, project };
+}
+
+export async function savePassportItems(actor: Actor, projectId: string, items: PassportItemInput[]) {
+  assertCan(actor, "write_operations");
+  await requireProject(actor, projectId);
+  const passport = await activePassport(actor, projectId);
+  if (!passport) throw new AppError("not_found");
+  const labeled = await labeledItems(actor, projectId, items);
+  await db(actor).$transaction(async (tx) => {
+    await tx.projectPassportItem.deleteMany({
+      where: { passportId: passport.id, organizationId: actor.organizationId },
+    });
+    if (labeled.length > 0) {
+      await tx.projectPassportItem.createMany({
+        data: labeled.map((item) => ({ ...item, passportId: passport.id })),
+      });
+    }
+  });
+  await audit(tenantPrisma, actor, "save_passport_items", "Project", projectId, { items: labeled.length });
 }
 
 export async function revokePassport(actor: Actor, projectId: string) {

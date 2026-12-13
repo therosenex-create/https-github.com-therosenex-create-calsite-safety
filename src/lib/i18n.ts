@@ -531,6 +531,7 @@ const rows = [
   ["passport.intro", "A read-only list of records this company chose to show for this project. It is not a signing code, and it is not proof of compliance.", "Una lista de solo lectura de los registros que esta empresa eligió mostrar para este proyecto. No es un código para firmar, y no es prueba de cumplimiento."],
   ["passport.tokenOnce", "Copy this passport link now. Only a hash is stored. Revoke it to make this code stop working.", "Copie este enlace del pasaporte ahora. Solo se guarda un hash. Revóquelo para que este código deje de funcionar."],
   ["passport.issue", "Issue passport", "Emitir pasaporte"],
+  ["passport.save", "Save what this link shows", "Guardar lo que muestra este enlace"],
   ["passport.revoke", "Revoke passport", "Revocar pasaporte"],
   ["passport.active", "A passport link is active. The code itself is not stored.", "Hay un enlace de pasaporte activo. El código en sí no se guarda."],
   ["passport.empty", "Nothing on this passport is still visible.", "Nada en este pasaporte sigue visible."],

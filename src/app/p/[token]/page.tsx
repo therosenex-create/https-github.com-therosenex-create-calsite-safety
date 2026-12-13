@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { openPassport } from "@/lib/services/passport";
 import { setLocaleAction } from "@/server/actions";
-import { formatDateOnly } from "@/lib/time";
+import { formatPacific } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export default async function PassportPage({ params }: { params: Promise<{ token
           <li key={`${item.kind}-${item.recordId}`} className="card">
             <p className="text-sm font-semibold">{t(locale, `passport.kind.${item.kind}`)}</p>
             <p className="mt-1">{item.label}</p>
-            <p className="mt-1 text-sm text-muted">{formatDateOnly(locale, item.at)}</p>
+            <p className="mt-1 text-sm text-muted">{formatPacific(locale, item.at)}</p>
             {item.status ? <p className="mt-1 text-sm">{t(locale, `enum.InspectionStatus.${item.status}`)}</p> : null}
             {item.openFindings !== null ? <p className="mt-1 text-sm">{t(locale, "passport.openFindings")} {item.openFindings}</p> : null}
           </li>
