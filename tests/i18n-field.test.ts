@@ -9,6 +9,7 @@ const roots = [
   "src/app/app/tailgates",
   "src/app/app/meetings",
   "src/app/k",
+  "src/app/p",
   "src/app/go",
   "src/components/inspection-photo.tsx",
   "src/components/kiosk-frame.tsx",

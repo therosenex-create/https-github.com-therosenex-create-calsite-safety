@@ -32,11 +32,13 @@ The same repo is linked to a second site, `stellular-meerkat-c8f2ae`. It still s
 
 ## In development
 
-This pull request: keep a reviewer off solicitation controls.
+This pull request: project safety passport.
 
-- A reviewer does not see Solicitations in the menu, including when the legacy switch is on.
-- Create, award, and grant actions on those pages show only for someone allowed to manage solicitations.
-- The reviewer role itself is already on `main` and is not published. Production stays on `354c29e77336` until a backup branch can be created. No Neon branch was deleted.
+- A project can issue a passport link that is separate from the kiosk signing code. Only the hash is stored.
+- The public page lists meetings, inspections, and documents the contractor marked for that project. It omits discussion text, inspection summaries, finding descriptions, and file bytes.
+- A token for another project, another company, or a revoked passport is not found. The kiosk link still opens the signing page.
+
+This migration is not applied on production. Production stays on `354c29e77336` until a backup branch can be created.
 
 ## Publishing one batch at a time
 
@@ -80,6 +82,10 @@ Backup branch before the reviewer migration: `backup-2026-12-12-org-reviewer`, i
 
 Migration in this pull request:
 
+- `20261213130000_project_passports` — `project_passports` and `project_passport_items`. No existing rows are rewritten. Not applied on production.
+
+The reviewer migration is already on `main` and is also not applied on production:
+
 - `20261213120000_org_reviewer` — adds enum value `ORG_REVIEWER`. Existing memberships are unchanged.
 
 The field-sync migration is in the parent pull request:
@@ -107,8 +113,8 @@ Additive only. No customer rows deleted or rewritten.
 
 ## Test results
 
-The reviewer test checks monitoring access, a refused invite, a refused grant request, a refused billing permission, a refused solicitation permission, and a menu that omits solicitations when the legacy switch is on.
+The passport test checks that a marked meeting on project A is visible, a meeting on project B is not, a revoked token is not found, and a kiosk token does not open the passport.
 
 ## Remaining work
 
-Passport, evidence PDFs, AI adapter, notifications, security documentation, and the marketing site. Phases 5 through 8 in `06-phased-plan.md`. Phase 4 code is on `main` after this merge and is not published. Paid vendors stay behind env adapters.
+Evidence PDFs, the audit download, AI adapter, notifications, security documentation, and the marketing site. The rest of Phase 5, then Phases 6 through 8 in `06-phased-plan.md`. This passport migration is not published. Paid vendors stay behind env adapters.
