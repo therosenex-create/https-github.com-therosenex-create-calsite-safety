@@ -115,6 +115,14 @@ describe("recommendations", () => {
     expect(meeting.scheduledAt.toISOString()).toBe(pacificLocalToUtc("2026-12-12T07:00").toISOString());
 
     await expect(createDraft(admin, {
+      kind: "TOOLBOX_TALK",
+      title: "Long name",
+      notes: "Set the feet",
+      projectId: project.id,
+      scheduledAt: "2026-12-12T07:00",
+      leaderName: "x".repeat(121),
+    })).rejects.toMatchObject({ code: "too_big" });
+    await expect(createDraft(admin, {
       kind: "INCIDENT",
       title: "Too long",
       notes: "x".repeat(3201),

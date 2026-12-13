@@ -23,6 +23,7 @@ const rows = [
   ["draft.kind", "Kind", "Tipo"],
   ["draft.notes", "What should the recommendation cover?", "¿Qué debe cubrir la recomendación?"],
   ["draft.when", "When", "Cuándo"],
+  ["draft.pacific", "Pacific time", "Hora del Pacífico"],
   ["draft.type", "Type", "Tipo"],
   ["draft.severity", "Severity", "Gravedad"],
   ["draft.leader", "Leader", "Quién dirige"],
