@@ -366,6 +366,7 @@ const rows = [
   ["dash.expired", "Date on the record is past", "La fecha del registro ya pasó"],
   ["dash.expiring", "Date on the record is within 30 days", "La fecha del registro está dentro de 30 días"],
   ["packet.intro", "An evidence packet is an organizational record. It is not a filing and it is not a certification.", "Un paquete de evidencia es un registro de la organización. No es una presentación ni una certificación."],
+  ["packet.download", "Download PDF", "Descargar PDF"],
   ["packet.purpose", "Purpose note", "Nota de propósito"],
   ["packet.missing", "Not included in this packet", "No incluido en este paquete"],
   ["packet.withheld", "This incident is not visible to your role.", "Este incidente no es visible para su rol."],

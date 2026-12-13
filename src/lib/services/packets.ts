@@ -2,6 +2,9 @@ import type { Actor } from "../actor";
 import { assertCan } from "../authz";
 import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
+import { MAX_FILE_BYTES } from "../files";
+import { sha256 } from "../fingerprint";
+import { buildPacketPdf } from "../packets/pdf";
 import { packetItemSchema, packetSchema, parseInput } from "../validation";
 import { audit } from "./common";
 
@@ -171,6 +174,28 @@ export async function getPacketExport(actor: Actor, id: string) {
     included,
     missingKinds: PACKET_KINDS.filter((kind) => !present.has(kind)),
   };
+}
+
+export async function exportPacketPdf(actor: Actor, id: string) {
+  assertCan(actor, "write_operations");
+  const view = await getPacketExport(actor, id);
+  const built = await buildPacketPdf(view, { demonstration: actor.isDemonstration });
+  if (built.bytes.byteLength > MAX_FILE_BYTES) throw new AppError("file_too_large");
+  const fileName = `${view.packet.title.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "packet"}.pdf`;
+  bindTenant(actor);
+  const row = await prisma.evidencePacketPdf.create({
+    data: {
+      organizationId: actor.organizationId,
+      packetId: view.packet.id,
+      fileName,
+      bytes: built.bytes,
+      sha256: sha256(built.bytes),
+      byteSize: built.bytes.byteLength,
+      createdById: actor.userId,
+    },
+  });
+  await audit(prisma, actor, "export_packet_pdf", "EvidencePacket", view.packet.id, { pdfId: row.id, byteSize: built.bytes.byteLength });
+  return { id: row.id, fileName, bytes: built.bytes };
 }
 
 export async function listPacketChoices(actor: Actor, projectId: string | null) {
