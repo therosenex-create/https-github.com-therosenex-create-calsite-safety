@@ -53,52 +53,57 @@ async function channelEnabled(actor: Actor, rule: string, channel: string) {
   return ruleRow ? ruleRow.enabled : true;
 }
 
+function calendarDay(now: Date) {
+  return new Date(`${pacificTodayInput(now)}T00:00:00.000Z`);
+}
+
 export async function evaluateReminders(actor: Actor, now = new Date(), mailer: Mailer = getMailer()) {
   assertCan(actor, "write_operations");
   const windowStart = dayStart(now);
-  const horizon = new Date(now.getTime() + 30 * DAY_MS);
+  const today = calendarDay(now);
+  const horizon = new Date(today.getTime() + 30 * DAY_MS);
   const organizationId = actor.organizationId;
   const notices: { title: string; body: string }[] = [];
 
   if (await channelEnabled(actor, "TRAINING_EXPIRING", "IN_APP")) {
     const rows = await db(actor).trainingRecord.findMany({
-      where: { organizationId, expiresOn: { not: null, lte: horizon } },
+      where: { organizationId, status: "RECORDED", expiresOn: { gte: today, lte: horizon } },
       select: { id: true, topic: true, expiresOn: true },
       take: 200,
     });
     for (const row of rows) {
       const title = "Training date is due";
       const body = `${row.topic} has a date of ${row.expiresOn?.toISOString().slice(0, 10) ?? ""}.`;
-      const saved = await remember(actor, { rule: "TRAINING_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
-      if (saved.created) notices.push({ title, body });
+      await remember(actor, { rule: "TRAINING_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
     }
   }
 
   if (await channelEnabled(actor, "DOCUMENT_EXPIRING", "IN_APP")) {
     const rows = await db(actor).safetyDocument.findMany({
-      where: { organizationId, archived: false, expiresOn: { not: null, lte: horizon } },
+      where: { organizationId, archived: false, expiresOn: { gte: today, lte: horizon } },
       select: { id: true, title: true, expiresOn: true },
       take: 200,
     });
     for (const row of rows) {
       const title = "File date is due";
       const body = `${row.title} has a date of ${row.expiresOn?.toISOString().slice(0, 10) ?? ""}.`;
-      const saved = await remember(actor, { rule: "DOCUMENT_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
-      if (saved.created) notices.push({ title, body });
+      await remember(actor, { rule: "DOCUMENT_EXPIRING", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
     }
   }
 
   if (await channelEnabled(actor, "CORRECTIVE_OVERDUE", "IN_APP")) {
     const rows = await db(actor).correctiveAction.findMany({
-      where: { organizationId, status: "OPEN", dueDate: { not: null, lt: windowStart } },
+      where: { organizationId, status: "OPEN", dueDate: { not: null, lt: today } },
       select: { id: true, dueDate: true },
       take: 200,
     });
     for (const row of rows) {
       const title = "Corrective action is overdue";
       const body = `An open corrective action has a due date of ${row.dueDate?.toISOString().slice(0, 10) ?? ""}.`;
-      const saved = await remember(actor, { rule: "CORRECTIVE_OVERDUE", entityId: row.id, channel: "IN_APP", windowStart, title, body });
-      if (saved.created) notices.push({ title, body });
+      await remember(actor, { rule: "CORRECTIVE_OVERDUE", entityId: row.id, channel: "IN_APP", windowStart, title, body });
+      notices.push({ title, body });
     }
   }
 
@@ -109,25 +114,33 @@ export async function evaluateReminders(actor: Actor, now = new Date(), mailer: 
     });
     const text = notices.map((notice) => `${notice.title}\n${notice.body}`).join("\n\n");
     for (const admin of admins) {
-      const saved = await remember(actor, {
-        rule: "REMINDER_EMAIL",
-        entityId: admin.userId,
-        channel: "EMAIL",
-        windowStart,
-        title: "Reminders",
-        body: text,
+      const already = await db(actor).notificationDelivery.findFirst({
+        where: { organizationId, rule: "REMINDER_EMAIL", entityId: admin.userId, channel: "EMAIL", windowStart },
       });
-      if (saved.created) {
-        await mailer.sendNotice({
-          to: admin.user.email,
-          subject: "CalSite reminders",
-          text: `${text}\n\nThese are company reminders. They are not a compliance determination.`,
+      if (already) continue;
+      const result = await mailer.sendNotice({
+        to: admin.user.email,
+        subject: "CalSite reminders",
+        text: `${text}\n\nThese are company reminders. They are not a compliance determination.`,
+      });
+      if (result.delivered) {
+        await remember(actor, {
+          rule: "REMINDER_EMAIL",
+          entityId: admin.userId,
+          channel: "EMAIL",
+          windowStart,
+          title: "Reminders",
+          body: text,
         });
       }
     }
   }
 
-  return listReminders(actor);
+  return db(actor).notificationDelivery.findMany({
+    where: { organizationId, channel: "IN_APP", rule: { in: [...RULES] }, windowStart },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
 }
 
 export async function listReminders(actor: Actor) {
