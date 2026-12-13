@@ -9,6 +9,8 @@ type PacketView = Awaited<ReturnType<typeof getPacketExport>>;
 
 function pdfSafe(value: string) {
   return value
+    .replaceAll("\r\n", "\n")
+    .replaceAll("\r", "\n")
     .replaceAll("\u00a0", " ")
     .replaceAll("\u2014", "-")
     .replaceAll("\u2013", "-")

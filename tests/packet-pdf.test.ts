@@ -49,7 +49,7 @@ describe("evidence packet PDF", () => {
     const packet = await createPacket(admin, {
       projectId: project.id,
       title: "December packet",
-      purposeNote: "Records for this jobsite\u00a0\u2014 the crew\u2019s notes.\nSecond line of the note.",
+      purposeNote: "Records for this jobsite\u00a0\u2014 the crew\u2019s notes.\rSecond line of the note.",
     });
     await addPacketItem(admin, { packetId: packet.id, kind: "MEETING", recordId: meeting.id });
 
