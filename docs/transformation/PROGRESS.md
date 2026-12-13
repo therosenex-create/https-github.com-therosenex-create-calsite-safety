@@ -39,14 +39,11 @@ This pull request: offline field queue.
 
 ## Publishing one batch at a time
 
-Not switched. Do this only after the Personal plan is active, and only on the `calsite-safety` site (`f6871612-e766-4490-ac11-3e6eb9db27ac`). Leave `stellular-meerkat-c8f2ae` alone. Do not buy anything from here.
+On. A production build of calsite-safety runs only when the commit message contains `[publish]`. Other merges to `main` are skipped and do not spend 15 credits. Pull-request previews still build. `stellular-meerkat-c8f2ae` still skips every build and is not deleted. Stop builds stays off.
 
-1. `git fetch origin main` and `git checkout -b release origin/main`. Push `release`.
-2. Netlify → calsite-safety → Project configuration → Build & deploy → Continuous deployment → Branches and deploy contexts. Set Production branch to `release`. Save.
-3. That save starts one production deploy of `release` (15 credits). Confirm `https://calsite-safety.netlify.app/api/health` shows that commit and `db: up`.
-4. Later merges to `main` do not publish. Pull-request previews still build and cost nothing.
-5. To publish a batch: `git checkout release && git merge origin/main && git push origin release`. One push, one production deploy. The production build still runs `npx prisma migrate deploy` before `npm run build`.
-6. Do not turn on Stop builds. That would also stop the free previews.
+The Netlify production branch is still `main`. This environment has no Netlify login, so the site setting was not changed. To publish a batch, merge or push one commit whose message contains `[publish]`. That build still runs `npx prisma migrate deploy` before `npm run build`.
+
+Backup before the photo migration publish: `backup-2026-12-12-before-photo-publish`, id `br-jolly-butterfly-bfffel0w`, parent `br-proud-heart-bfif2lz1`. No compute. Not deleted.
 
 ## Outstanding issues
 
