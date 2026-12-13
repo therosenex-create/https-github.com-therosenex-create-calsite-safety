@@ -85,13 +85,6 @@ export default async function DraftsPage() {
             <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
           </form>
           <form className="card space-y-3" action={createDraftAction}>
-            <input type="hidden" name="kind" value="IIPP_SUGGESTION" />
-            <h2 className="font-serif text-xl">{t(locale, "draft.kind.IIPP_SUGGESTION")}</h2>
-            <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
-            <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
-            <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
-          </form>
-          <form className="card space-y-3" action={createDraftAction}>
             <input type="hidden" name="kind" value="CHECKLIST" />
             <h2 className="font-serif text-xl">{t(locale, "draft.kind.CHECKLIST")}</h2>
             <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
@@ -102,6 +95,15 @@ export default async function DraftsPage() {
             <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
           </form>
         </>
+      ) : null}
+      {actor.role !== "WORKER" ? (
+        <form className="card space-y-3" action={createDraftAction}>
+          <input type="hidden" name="kind" value="IIPP_SUGGESTION" />
+          <h2 className="font-serif text-xl">{t(locale, "draft.kind.IIPP_SUGGESTION")}</h2>
+          <label className="block text-sm">{t(locale, "fields.title")}<input className="mt-1 w-full min-h-11 rounded-md border border-line px-3" name="title" required /></label>
+          <label className="block text-sm">{t(locale, "draft.notes")}<textarea className="mt-1 w-full rounded-md border border-line px-3 py-2" name="notes" required rows={3} /></label>
+          <button className="btn min-h-14" type="submit">{t(locale, "draft.save")}</button>
+        </form>
       ) : null}
       {actor.role !== "WORKER" && findings.length > 0 ? (
         <form className="card space-y-3" action={createDraftAction}>
