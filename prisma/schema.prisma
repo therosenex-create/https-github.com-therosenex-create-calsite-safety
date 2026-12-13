@@ -300,6 +300,8 @@ model Organization {
   kioskLinks                 KioskLink[]
   projectPassports           ProjectPassport[]
   aiDrafts                   AiDraft[]
+  notificationRules          NotificationRule[]
+  notificationDeliveries     NotificationDelivery[]
   signatureEvents            SignatureEvent[]
   signatureVoids             SignatureVoid[]
   signedPdfs                 SignedRecordPdf[]
@@ -689,6 +691,7 @@ model SafetyDocument {
   objectKey      String?      @map("object_key")
   inspectionId   String?      @map("inspection_id")
   archived       Boolean      @default(false)
+  expiresOn      DateTime?    @map("expires_on")
   createdById    String       @map("created_by_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
@@ -1515,6 +1518,35 @@ model AiDraft {
 
   @@index([organizationId, status])
   @@map("ai_drafts")
+}
+
+model NotificationRule {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  rule           String
+  channel        String
+  enabled        Boolean      @default(true)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, rule, channel])
+  @@map("notification_rules")
+}
+
+model NotificationDelivery {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  rule           String
+  entityId       String       @map("entity_id")
+  channel        String
+  windowStart    DateTime     @map("window_start")
+  title          String
+  body           String       @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, rule, entityId, channel, windowStart])
+  @@index([organizationId, createdAt])
+  @@map("notification_deliveries")
 }
 
 model SignatureEvent {
