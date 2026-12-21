@@ -1,6 +1,8 @@
 # Store publishing plan
 
-This is the January 2027 plan for listing CalSite on the Apple App Store and Google Play. The November home-screen install is the web app (manifest, icons, service worker, `/install`). This document does not add Capacitor, a Trusted Web Activity, or store accounts.
+This is the January 2027 plan for listing FieldBrim on the Apple App Store and Google Play. The November home-screen install is the web app (manifest, icons, service worker, `/install`). This document does not add Capacitor, a Trusted Web Activity, or store accounts.
+
+The public product name is FieldBrim. The public domain is `fieldbrim.com`. Until DNS cutover, the live host is still `https://calsite-safety.netlify.app`. The Netlify site slug stays `calsite-safety`.
 
 The web app stays the product. A store build should load the production site and add a few native capabilities. Do not statically export Next.js for the stores. Sign-in, server actions, and Prisma need the server.
 
@@ -32,7 +34,7 @@ You also need:
 - A phone number and a name for the store contact, not only a shared inbox that nobody reads
 - A demo company on production for the reviewer, marked as demonstration data, with no real employee, injury, or medical notes
 
-Set `AUTH_URL` on the Netlify site `calsite-safety` to the public origin (the custom domain, or `https://calsite-safety.netlify.app` if there is no custom domain). Auth.js and the printed install QR both use that origin.
+Set `AUTH_URL` on the Netlify site `calsite-safety` to the public origin (`https://fieldbrim.com` after DNS cutover, or `https://calsite-safety.netlify.app` while that host is still the live origin). Auth.js and the printed install QR both use that origin.
 
 ## Bundle id
 
@@ -51,7 +53,7 @@ Do not add these for the home-screen release. They pull in Xcode and Android SDK
 - `@capacitor/camera` for jobsite photos and a drawn signature
 - `@capacitor/push-notifications` for a tailgate due today or a new incident assignment
 - `@capacitor/preferences` (or filesystem) for offline drafts on the device
-- `capacitor.config.ts` with `appId: "co.rosenex.calsite"`, `appName: "CalSite"`, and `server.url` set to the production origin. `webDir` can be a tiny local shell. This app cannot be a static `out/` folder.
+- `capacitor.config.ts` with `appId: "co.rosenex.calsite"`, `appName: "FieldBrim"`, and `server.url` set to the production origin. `webDir` can be a tiny local shell. This app cannot be a static `out/` folder. The bundle id stays `co.rosenex.calsite` so a later store listing does not need a new install identity.
 - `ios/` and `android/` generated projects, committed so CI and a second machine can archive without regenerating blindly
 - App icons generated from `public/icons/icon-1024.png` (already in the repo, full-bleed navy, same mark as the favicon)
 - iOS privacy manifest `PrivacyInfo.xcprivacy`, camera and photo usage strings, and a push entitlement

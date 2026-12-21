@@ -1,8 +1,8 @@
-# CalSite
+# FieldBrim
 
-CALSite – Construction Safety. Connected.
+FieldBrim – Construction Safety. Connected.
 
-CalSite is a multi-tenant workspace for California contractors to keep jobsite safety records and a source-linked requirement register. It is operational software, not a legal opinion, a Cal/OSHA filing service, or a compliance score.
+FieldBrim (`fieldbrim.com`) is a multi-tenant workspace for California contractors to keep jobsite safety records and a source-linked requirement register. It is operational software, not a legal opinion, a Cal/OSHA filing service, or a compliance score. Internal technical identifiers such as the `calsite` database and the Netlify site slug `calsite-safety` stay unchanged. Until DNS cutover, the live host is still `https://calsite-safety.netlify.app`.
 
 Guidance in the product is labeled as guidance. A license number stored in the app is not treated as a valid license. Requirements stay `potentially applicable` or `pending qualified review` until someone at the company records a reason.
 
@@ -128,7 +128,7 @@ Still deferred: live agency APIs, invitation email, object-storage uploads, bill
 ## Phase 2 additions
 
 - Company qualified-review notes for the partially read Title 8 entries. The note does not edit the catalog and is not a certification.
-- Manual CSLB and DIR checks can attach a company file. The timestamp is the server clock. No status means CalSite verified the number.
+- Manual CSLB and DIR checks can attach a company file. The timestamp is the server clock. No status means FieldBrim verified the number.
 - Permit records and city-source notes start empty. A city name does not load an ordinance.
 - Password changes and "End sessions" increment a session version so older JWTs stop at the next request.
 - A content-security policy sets `frame-ancestors 'none'` and `object-src 'none'`. Phase 3 replaced the script policy with a per-request nonce.

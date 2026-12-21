@@ -11,7 +11,7 @@ import { formatPacific } from "@/lib/time";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Open public solicitations",
-  description: "Open public works solicitations posted by agencies on CalSite.",
+  description: "Open public works solicitations posted by agencies on FieldBrim.",
 };
 
 export default async function PublicBidsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

@@ -1,4 +1,4 @@
-# CalSite launch readiness
+# FieldBrim launch readiness
 
 Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid desk). Owner checks each box before the matching phase goes live.
 
@@ -10,7 +10,7 @@ Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid des
 - [ ] From a trusted machine, run `npx prisma migrate deploy` against production. Apply any of these not yet on production (the live site last ran PWA #10, before Crew Sign): `20261124230000_crew_sign`, `20261124234500_crew_sign_guards`, `20261125013718_password_reset_geolocation`, `20261203093755_bid_desk`.
 - [ ] Confirm Netlify env vars: `DATABASE_URL`, `AUTH_SECRET` (32+ random bytes), `APP_URL` and `AUTH_URL`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain. Optional: `ANTHROPIC_API_KEY` for the bid assistant (rules engine works without it).
 - [ ] Deploy, then check `/api/health` reports version `0.3.0` and database `ok`.
-- [ ] Move from `calsite-safety.netlify.app` to a custom domain with HTTPS; update `EMAIL_FROM` and the PWA install URL.
+- [ ] Move from `calsite-safety.netlify.app` to `fieldbrim.com` with HTTPS; update `EMAIL_FROM` and the PWA install URL. The Netlify site slug stays `calsite-safety` until a later host change.
 - [ ] Never run the demo seed on production (`ALLOW_DEMO_SEED` stays unset).
 
 ### Security
@@ -26,7 +26,7 @@ Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid des
 - [ ] Each IIPP template and checklist cites its source (8 CCR 3203 IIPP, 8 CCR 1509 construction IIPP and Code of Safe Practices, 8 CCR 1510 tailgate meetings every 10 working days, 8 CCR 3395 heat illness, 8 CCR 342 serious injury reporting within 8 hours, 8 CCR 14300 Log 300/300A/301).
 - [ ] A qualified safety professional (CSP or CHST) reviews the requirement register before launch; record reviewer and date in the register.
 - [ ] Re-check every cited section against the current Title 8 text on dir.ca.gov; set an annual review date in-app.
-- [ ] App language keeps the disclaimer that CalSite is a recordkeeping tool and the employer remains responsible for compliance.
+- [ ] App language keeps the disclaimer that FieldBrim is a recordkeeping tool and the employer remains responsible for compliance.
 - [ ] Spanish (ES) text reviewed by a native speaker for the tailgate and signature attestations.
 
 ### Go-to-market (CA)

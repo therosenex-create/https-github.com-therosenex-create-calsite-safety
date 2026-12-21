@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PRODUCT_NAME } from "../brand";
 import type { getPacketExport } from "../services/packets";
 import { formatPacific } from "../time";
 
@@ -25,7 +26,7 @@ function pdfSafe(value: string) {
 export function packetPdfLines(view: PacketView, options: { demonstration?: boolean } = {}) {
   const lines = [
     ...(options.demonstration ? [PACKET_PDF_DEMO] : []),
-    "CalSite",
+    PRODUCT_NAME,
     view.packet.title,
     view.packet.project?.name ?? "No project",
     formatPacific("en", view.packet.createdAt),

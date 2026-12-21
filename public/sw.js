@@ -1,4 +1,4 @@
-/* CalSite service worker.
+/* FieldBrim service worker.
  *
  * Cache policy for an authenticated safety-records app:
  * - Never cache /api, /auth, session, or RSC payloads.
@@ -10,7 +10,7 @@
  * deleted on activate. The new worker does not take control of an open page,
  * so a sign-up redirect is not replaced by the offline screen.
  */
-const PWA_CACHE = "calsite-static-v2";
+const PWA_CACHE = "calsite-static-v3";
 
 function isSensitivePath(pathname) {
   const path = pathname.toLowerCase();

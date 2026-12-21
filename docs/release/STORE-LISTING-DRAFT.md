@@ -4,9 +4,11 @@ Draft for the Owner. Not submitted. This file does not enroll in the Apple Devel
 
 The product people can install today is the home-screen web app at `/install`. A store build is not in the repo.
 
+The public product name is **FieldBrim**. The public domain is `fieldbrim.com`. Until DNS cutover, the live host is still `https://calsite-safety.netlify.app`.
+
 ## Listing text
 
-Name: CalSite
+Name: FieldBrim
 
 Subtitle: Construction Safety. Connected.
 
@@ -19,21 +21,24 @@ Jobsite safety records in English and Spanish. Tailgates, inspections, incidents
 Full description:
 
 ```
-CALSite – Construction Safety. Connected.
+FieldBrim – Construction Safety. Connected.
 
-CalSite is a workspace for a construction company to keep jobsite safety records. English and Spanish. It runs on a phone at the jobsite and in a browser.
+FieldBrim is a workspace for a construction company to keep jobsite safety records. English and Spanish. It runs on a phone at the jobsite and in a browser.
 
 A company can record projects, crews, tailgates with attendance, training, inspections and photos, corrective actions, incidents, and files. An IIPP workspace follows the headings in 8 CCR §3203. A catalog links to official sources and states what it does not cover.
 
 A recommendation is written from the words a person typed. It stays a draft until a person accepts it. It is not sent to an outside model. It is not a company record until that acceptance.
 
-CalSite does not give a compliance score. It does not file reports with Cal/OSHA or any other agency, and it does not submit certified payroll. It does not look up CSLB or DIR, and a number typed into the app is not a valid license. It does not contain every California, city, or county requirement.
+FieldBrim does not give a compliance score. It does not file reports with Cal/OSHA or any other agency, and it does not submit certified payroll. It does not look up CSLB or DIR, and a number typed into the app is not a valid license. It does not contain every California, city, or county requirement.
 
 The software supports documentation. It does not replace a qualified safety professional or a competent person, and it does not transfer an employer's legal safety duties.
 
-Privacy policy: https://calsite-safety.netlify.app/privacy
+Privacy policy: https://fieldbrim.com/privacy
 Support: info@rosenex.co
+Website: https://fieldbrim.com
 ```
+
+Until DNS for `fieldbrim.com` is live, the same pages are served at `https://calsite-safety.netlify.app/privacy`.
 
 Short description, if a store field is under 80 characters:
 

@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { PRODUCT_NAME } from "./brand";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -63,6 +64,6 @@ export function totpMatches(secret: string, code: string, at = Date.now()) {
 }
 
 export function otpauthUrl(email: string, secret: string) {
-  const label = encodeURIComponent(`CalSite:${email}`);
-  return `otpauth://totp/${label}?secret=${secret}&issuer=CalSite&algorithm=SHA1&digits=6&period=30`;
+  const label = encodeURIComponent(`${PRODUCT_NAME}:${email}`);
+  return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(PRODUCT_NAME)}&algorithm=SHA1&digits=6&period=30`;
 }

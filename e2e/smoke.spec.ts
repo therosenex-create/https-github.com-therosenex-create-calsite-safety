@@ -102,14 +102,14 @@ test("privacy and terms are public, including the deletion request", async ({ pa
   await page.goto("/privacy");
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
-  await expect(page.locator("#content")).toContainText("CalSite");
+  await expect(page.locator("#content")).toContainText("FieldBrim");
   await expect(page.locator("#deletion")).toContainText("info@rosenex.co");
   await expect(page.locator("#categories")).toContainText("injury or illness");
   await expect(page.getByLabel("Your name")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send deletion request" })).toBeVisible();
   await page.goto("/terms");
   await expect(page.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible();
-  await expect(page.locator("#content")).toContainText("CalSite");
+  await expect(page.locator("#content")).toContainText("FieldBrim");
 });
 
 test("signed-out visitors are sent to sign-in and files need a session", async ({ page, request }) => {
@@ -156,7 +156,7 @@ test("a new company signs up, records a project and an incident @mobile", async 
 
 test("home page positions the product and states the safety guardrail", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CALSite – Construction Safety. Connected.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("FieldBrim – Construction Safety. Connected.");
   await expect(page.locator("#content")).toContainText("not a company record");
   await expect(page.locator("#content")).toContainText("compliance score");
   await expect(page.locator("footer")).toContainText("competent person");
