@@ -1,4 +1,4 @@
-# CalSite platform: agencies, contractors, and subscriptions
+# FieldBrim platform: agencies, contractors, and subscriptions
 
 ## Two sides, one tenant model
 

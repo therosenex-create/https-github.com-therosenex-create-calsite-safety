@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/session";
 
 export const metadata = {
   title: "Pricing",
-  description: "CalSite plans for construction safety records. No compliance score and no agency filing.",
+  description: "FieldBrim plans for construction safety records. No compliance score and no agency filing.",
 };
 
 export default async function PricingPage() {

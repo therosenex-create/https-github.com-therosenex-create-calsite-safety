@@ -90,7 +90,7 @@ Publish the safety records on main. [publish]
 - [ ] `GET /api/health` returns `ok: true`, `db: up`, and the new commit. A canceled deploy with “no content change” means this publish did not run.
 - [ ] The latest finished migration is `20261213160000_reminders`.
 - [ ] `admin_totp` is still 0, unless the admin enrolled on purpose.
-- [ ] `/` shows “CALSite – Construction Safety. Connected.” and says a recommendation is not a company record.
+- [ ] `/` shows “FieldBrim – Construction Safety. Connected.” and says a recommendation is not a company record.
 - [ ] `/pricing` still shows Starter $59, Pro $179, Enterprise $449, Organization Standard $399, and Organization Enterprise $1,199.
 - [ ] `/privacy` loads without a sign-in and names info@rosenex.co.
 - [ ] `/bids` returns 404.

@@ -2,6 +2,8 @@
 
 Draft for the Owner. The public policy at `/privacy` is unchanged. Do not treat this file as the policy, and do not send it to Apple, Google, or a customer.
 
+The product named on the public policy is **FieldBrim**. The public policy URL is `https://fieldbrim.com/privacy`. Until DNS cutover, the live host is still `https://calsite-safety.netlify.app/privacy`.
+
 Contact on the public page: info@rosenex.co. The page loads without a sign-in. Account deletion is in Settings after sign-in, and on `/privacy#deletion` for someone who cannot sign in.
 
 ## Already stated on `/privacy`

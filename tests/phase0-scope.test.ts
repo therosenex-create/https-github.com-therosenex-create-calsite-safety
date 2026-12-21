@@ -140,8 +140,8 @@ describe("navigation scope", () => {
 
 describe("safety positioning copy", () => {
   it("names the product and states the guardrail in English and Spanish", () => {
-    expect(en["landing.lead"]).toBe("CALSite – Construction Safety. Connected.");
-    expect(es["landing.lead"]).toBe("CALSite – Seguridad en construcción. Conectada.");
+    expect(en["landing.lead"]).toBe("FieldBrim – Construction Safety. Connected.");
+    expect(es["landing.lead"]).toBe("FieldBrim – Seguridad en construcción. Conectada.");
     expect(en["landing.not2"]).toMatch(/does not file/i);
     expect(en["landing.not3"]).toMatch(/compliance score/);
     expect(en["landing.not4"]).toMatch(/not a company record/);

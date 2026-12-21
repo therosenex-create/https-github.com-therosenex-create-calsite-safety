@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { Actor } from "../actor";
 import { assertCan } from "../authz";
+import { PRODUCT_NAME } from "../brand";
 import { bindTenant, tenantPrisma } from "../db";
 import { getMailer, type Mailer } from "../mailer";
 import { pacificLocalToUtc, pacificTodayInput } from "../time";
@@ -129,7 +130,7 @@ export async function evaluateReminders(actor: Actor, now = new Date(), mailer: 
       if (already) continue;
       const result = await mailer.sendNotice({
         to: admin.user.email,
-        subject: "CalSite reminders",
+        subject: `${PRODUCT_NAME} reminders`,
         text: `${text}\n\nThese are company reminders. They are not a compliance determination.`,
       });
       if (result.delivered) {
@@ -184,7 +185,7 @@ export async function evaluateWeekly(actor: Actor, now = new Date(), mailer: Mai
       });
       let delivered = admins.length > 0;
       for (const admin of admins) {
-        const result = await mailer.sendNotice({ to: admin.user.email, subject: "CalSite weekly summary", text: body });
+        const result = await mailer.sendNotice({ to: admin.user.email, subject: `${PRODUCT_NAME} weekly summary`, text: body });
         if (!result.delivered) delivered = false;
       }
       if (delivered) {

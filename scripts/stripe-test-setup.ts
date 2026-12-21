@@ -2,7 +2,7 @@
  * Creates the billing plans in Stripe TEST mode and prints the env vars to paste into Netlify.
  * The Stripe product display name stays "Site Safety" on purpose: a rerun finds products by
  * plan_key metadata and must not rename them. Product ids are not changed here. Rename the
- * display name in the Stripe dashboard if Checkout should say CalSite.
+ * display name in the Stripe dashboard if Checkout should say FieldBrim.
  *
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:test-setup
  *

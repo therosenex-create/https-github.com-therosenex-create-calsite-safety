@@ -4,6 +4,7 @@ import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { siteUrl } from "@/lib/site-url";
 
 // Same canonical origin as emailed links (AUTH_URL, APP_URL or Netlify URL).
+// Public domain is fieldbrim.com. Until DNS cutover, the live host remains calsite-safety.netlify.app.
 const FALLBACK = "https://calsite-safety.netlify.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

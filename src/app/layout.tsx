@@ -10,6 +10,13 @@ export const metadata: Metadata = {
   title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
   description:
     "Construction safety records for contractors. English and Spanish on a phone at the jobsite. It does not give a compliance score or file with an agency.",
+  openGraph: {
+    siteName: PRODUCT_NAME,
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

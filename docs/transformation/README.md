@@ -1,5 +1,7 @@
 # CalSite transformation — Phase 1 executive summary
 
+Historical audit. The user-facing product name is now FieldBrim (`fieldbrim.com`). This file keeps the name used at the time of the audit.
+
 Commit audited: `a3cef2bbb546` (PR 23 merged). This pass changed no application behavior, did not migrate production, and did not touch Netlify or Stripe. Evidence is from the repo at that commit, the existing Vitest suite, and a local Postgres 16 database loaded only with synthetic companies.
 
 ## What is already true
