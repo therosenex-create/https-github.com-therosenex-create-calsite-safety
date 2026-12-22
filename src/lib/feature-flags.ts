@@ -10,6 +10,8 @@
 // ComplianceShare monitoring (/app/contractors, /app/sharing) is safety
 // reporting and is not in this list. The EMR field stays on Settings.
 
+import { AppError } from "./errors";
+
 type Env = Record<string, string | undefined>;
 
 /** Signed-in routes hidden while the switch is off. Child paths are included. */
@@ -48,4 +50,15 @@ export function isLegacyNonSafetyPath(path: string): boolean {
 /** True when this request should 404 because the legacy switch is off. */
 export function legacyRouteHidden(path: string, env: Env = process.env): boolean {
   return !legacyNonSafetyFeaturesEnabled(env) && isLegacyNonSafetyPath(path);
+}
+
+/**
+ * Server actions and services for hidden bid, solicitation, permit, contract,
+ * and public-works surfaces call this. Pages already 404; the actions must
+ * refuse the same way while the switch is off.
+ */
+export function assertLegacyFeaturesEnabled(env: Env = process.env): void {
+  if (!legacyNonSafetyFeaturesEnabled(env)) {
+    throw new AppError("not_found");
+  }
 }

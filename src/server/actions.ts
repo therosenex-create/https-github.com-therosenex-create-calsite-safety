@@ -8,6 +8,7 @@ import { signIn, signOut } from "@/auth";
 import { AppError, isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
+import { assertLegacyFeaturesEnabled } from "@/lib/feature-flags";
 import { getActor, getLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
@@ -87,7 +88,7 @@ import {
   updateEmrStatistic,
   updatePrequalProfile,
 } from "@/lib/services/bids";
-import { prisma } from "@/lib/db";
+import { bindTenant, tenantPrisma } from "@/lib/db";
 import type { ActionState } from "@/components/action-form";
 
 function values(formData: FormData, keys: string[]) {
@@ -120,7 +121,8 @@ export async function signOutAction() {
 export async function switchOrgAction(formData: FormData) {
   const actor = await getActor();
   const organizationId = String(formData.get("organizationId") ?? "");
-  const membership = await prisma.membership.findFirst({
+  bindTenant(actor);
+  const membership = await tenantPrisma.membership.findFirst({
     where: { userId: actor.userId, organizationId },
   });
   if (!membership) return;
@@ -654,6 +656,7 @@ export async function updateOrgAction(_prev: ActionState, formData: FormData): P
 
 export async function licenseCheckAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await recordLicenseCheck(await getActor(), values(formData, ["kind", "status", "note", "documentId"]));
   } catch (error) {
     return fail(error);
@@ -749,6 +752,7 @@ export async function reviewAction(_prev: ActionState, formData: FormData): Prom
 
 export async function permitAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await createPermit(await getActor(), values(formData, ["projectId", "authorityName", "jurisdictionLabel", "permitType", "permitNumber", "permitCategory", "status", "appliedOn", "issuedOn", "expiresOn", "closedOn", "notes", "officialUrl", "documentId"]));
   } catch (error) {
     return fail(error);
@@ -779,6 +783,7 @@ export async function smokePlanAction(_prev: ActionState, formData: FormData): P
 
 export async function publicWorksAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await createPublicWorksRecord(await getActor(), values(formData, ["projectId", "awardingBody", "registrationEvidenceNote", "registrationDocumentId", "wageDeterminationId", "wageNote", "apprenticeshipCraft", "apprenticeshipNote"]));
   } catch (error) {
     return fail(error);
@@ -789,6 +794,7 @@ export async function publicWorksAction(_prev: ActionState, formData: FormData):
 
 export async function payrollAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await createPayrollDraft(await getActor(), values(formData, ["projectId", "weekEnding", "note"]));
   } catch (error) {
     return fail(error);
@@ -799,6 +805,7 @@ export async function payrollAction(_prev: ActionState, formData: FormData): Pro
 
 export async function citySourceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await createCitySource(await getActor(), values(formData, ["cityName", "countyName", "subject", "officialUrl", "notes", "agencyKind", "contactName", "contactPhone", "contactEmail", "caltransDistrictNote"]));
   } catch (error) {
     return fail(error);
@@ -809,6 +816,7 @@ export async function citySourceAction(_prev: ActionState, formData: FormData): 
 
 export async function localRuleAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await createLocalRule(await getActor(), values(formData, ["projectId", "requirementId", "topic", "ruleText", "citationUrl", "rationale", "reviewStatus", "documentId"]));
   } catch (error) {
     return fail(error);
@@ -819,6 +827,7 @@ export async function localRuleAction(_prev: ActionState, formData: FormData): P
 
 export async function closeoutAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await saveCloseoutItem(await getActor(), values(formData, ["projectId", "itemKey", "note", "documentId", "signoffName", "acknowledgedNotASignature"]));
   } catch (error) {
     return fail(error);
@@ -830,6 +839,7 @@ export async function closeoutAction(_prev: ActionState, formData: FormData): Pr
 export async function contractDocumentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
   try {
+    assertLegacyFeaturesEnabled();
     const file = formData.get("file");
     let upload: { name: string; mimeType: string; bytes: Buffer } | null = null;
     if (file instanceof File && file.size > 0) {
@@ -851,6 +861,7 @@ export async function contractDocumentAction(_prev: ActionState, formData: FormD
 export async function contractDraftAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let documentId = "";
   try {
+    assertLegacyFeaturesEnabled();
     const draft = await createContractDraft(await getActor(), values(formData, ["contractDocumentId", "clauseReference", "quote", "requirementId"]));
     documentId = draft.contractDocumentId;
   } catch (error) {
@@ -862,6 +873,7 @@ export async function contractDraftAction(_prev: ActionState, formData: FormData
 
 export async function contractAcceptAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     const draft = await acceptContractDraft(await getActor(), values(formData, ["draftId", "reason", "dueOn"]));
     revalidatePath(`/app/contracts/${draft.contractDocumentId}`);
   } catch (error) {
@@ -872,6 +884,7 @@ export async function contractAcceptAction(_prev: ActionState, formData: FormDat
 
 export async function contractTaskAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await updateContractTask(await getActor(), values(formData, ["taskId", "status", "documentId"]));
   } catch (error) {
     return fail(error);
@@ -882,6 +895,7 @@ export async function contractTaskAction(_prev: ActionState, formData: FormData)
 
 export async function contractImpactAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await recordAddendumReview(await getActor(), values(formData, ["contractDocumentId", "note"]));
   } catch (error) {
     return fail(error);
@@ -942,6 +956,7 @@ const BID_FIELDS = [
 export async function bidCreateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
   try {
+    assertLegacyFeaturesEnabled();
     const bid = await createBid(await getActor(), values(formData, BID_FIELDS));
     id = bid.id;
   } catch (error) {
@@ -954,6 +969,7 @@ export async function bidCreateAction(_prev: ActionState, formData: FormData): P
 async function bidMutation(formData: FormData, run: () => Promise<unknown>): Promise<ActionState> {
   const bidId = String(formData.get("bidId") ?? "");
   try {
+    assertLegacyFeaturesEnabled();
     await run();
   } catch (error) {
     return fail(error);
@@ -1003,6 +1019,7 @@ export async function bidDraftItemsAction(_prev: ActionState, formData: FormData
 export async function bidConvertAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let projectId = "";
   try {
+    assertLegacyFeaturesEnabled();
     const project = await convertBidToProject(await getActor(), {
       bidId: String(formData.get("bidId") ?? ""),
       streetAddress: String(formData.get("streetAddress") ?? ""),
@@ -1018,6 +1035,7 @@ export async function bidConvertAction(_prev: ActionState, formData: FormData): 
 
 export async function prequalProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
+    assertLegacyFeaturesEnabled();
     await updatePrequalProfile(await getActor(), values(formData, ["emrRate", "emrYear", "bondingNote"]));
   } catch (error) {
     return fail(error);

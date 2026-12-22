@@ -1,10 +1,14 @@
+import { redirect } from "next/navigation";
 import { evaluateReminders, evaluateWeekly } from "@/lib/services/reminders";
+import { can } from "@/lib/authz";
 import { t } from "@/lib/i18n";
+import { rethrowPageError } from "@/lib/page-errors";
 import { getActor, getLocale } from "@/lib/session";
 
 export default async function RemindersPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
-  const [reminders, weekly] = await Promise.all([evaluateReminders(actor), evaluateWeekly(actor)]);
+  if (!can(actor, "write_operations")) redirect("/app");
+  const [reminders, weekly] = await Promise.all([evaluateReminders(actor), evaluateWeekly(actor)]).catch(rethrowPageError);
   return (
     <div>
       <h1 className="font-serif text-3xl text-navy">{t(locale, "reminders.title")}</h1>

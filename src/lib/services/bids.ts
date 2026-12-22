@@ -6,6 +6,7 @@ import { computeBidTotals } from "../bid-math";
 import { priceGuideItem } from "../bid-price-guide";
 import { tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
+import { assertLegacyFeaturesEnabled } from "../feature-flags";
 import { pacificYear } from "../time";
 import {
   bidAddendumSchema,
@@ -120,6 +121,7 @@ export async function listBids(actor: Actor) {
 }
 
 export async function createBid(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_desk");
@@ -174,6 +176,7 @@ export async function getBid(actor: Actor, id: string) {
 }
 
 export async function updateBidSettings(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(bidSettingsSchema, input);
@@ -193,6 +196,7 @@ export async function updateBidSettings(actor: Actor, input: unknown) {
 }
 
 export async function addBidAddendum(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(bidAddendumSchema, input);
@@ -214,6 +218,7 @@ export async function addBidAddendum(actor: Actor, input: unknown) {
 }
 
 export async function acknowledgeBidAddendum(actor: Actor, addendumId: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const row = await prisma.bidAddendum.findFirst({ where: { id: addendumId, organizationId: actor.organizationId } });
@@ -233,6 +238,7 @@ async function nextSort(bidId: string) {
 }
 
 export async function addBidLineItem(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   // A price guide pick fills any blank description, unit, or unit price with the guide's typical values.
@@ -271,6 +277,7 @@ export async function addBidLineItem(actor: Actor, input: unknown) {
 }
 
 export async function deleteBidLineItem(actor: Actor, itemId: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const row = await prisma.bidLineItem.findFirst({ where: { id: itemId, organizationId: actor.organizationId } });
@@ -285,6 +292,7 @@ export async function runBidAssistant(
   input: unknown,
   options: { claude?: (text: string) => Promise<AssistResult> } = {},
 ) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_assistant");
@@ -318,6 +326,7 @@ export async function runBidAssistant(
 }
 
 export async function addDraftItemsFromRun(actor: Actor, runId: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const run = await prisma.bidAssistRun.findFirst({ where: { id: runId, organizationId: actor.organizationId } });
@@ -355,6 +364,7 @@ export async function addDraftItemsFromRun(actor: Actor, runId: string) {
 }
 
 export async function convertBidToProject(actor: Actor, input: { bidId: string; streetAddress: string }) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const bid = await requireBid(actor, input.bidId);
@@ -443,6 +453,7 @@ export async function getPrequalPacket(actor: Actor, now = new Date()) {
 }
 
 export async function updatePrequalProfile(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   const data = parseInput(prequalProfileSchema, input);

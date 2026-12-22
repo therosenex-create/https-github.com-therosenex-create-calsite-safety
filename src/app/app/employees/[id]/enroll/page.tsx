@@ -7,7 +7,7 @@ import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { CONSENT_BODY, employeeName } from "@/lib/sign/format";
-import { prisma } from "@/lib/db";
+import { getSignerCredential } from "@/lib/services/crew-sign";
 import { getEmployee } from "@/lib/services/work";
 import { enrollSignerAction, revokeSignerAction } from "@/server/sign-actions";
 
@@ -21,10 +21,7 @@ export default async function EnrollPage({ params }: { params: Promise<{ id: str
     if (isAppError(error) && error.code === "not_found") notFound();
     throw error;
   });
-  const credential = await prisma.signerCredential.findFirst({
-    where: { employeeId: person.id, organizationId: actor.organizationId },
-    include: { consentText: true },
-  });
+  const credential = await getSignerCredential(actor, person.id);
   const active = credential && !credential.revokedAt;
   const name = employeeName(person);
   return (

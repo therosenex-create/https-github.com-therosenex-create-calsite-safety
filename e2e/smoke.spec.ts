@@ -97,6 +97,25 @@ test("public pages send security headers with a per-request CSP nonce", async ({
   expect(first.headers()["x-powered-by"]).toBeUndefined();
 });
 
+test("marketing pages return 200 and appear in the sitemap", async ({ page, request }) => {
+  for (const path of ["/features", "/help", "/contact", "/security"]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+  }
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  for (const path of ["/features", "/help", "/contact", "/security", "/pricing"]) {
+    expect(xml).toContain(path);
+  }
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Features" }).first()).toBeVisible();
+  await expect(page.locator("footer")).toContainText("Help Center");
+  await expect(page.locator("footer")).toContainText("Security and Privacy");
+});
+
 test("privacy and terms are public, including the deletion request", async ({ page }) => {
   await page.context().clearCookies();
   await page.goto("/privacy");
@@ -156,7 +175,8 @@ test("a new company signs up, records a project and an incident @mobile", async 
 
 test("home page positions the product and states the safety guardrail", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("FieldBrim – Construction Safety. Connected.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your Entire Construction Safety Program. One Platform.");
+  await expect(page.locator("#content")).toContainText("safety documentation, inspections, employee training, tailgate meetings, projects, and compliance records");
   await expect(page.locator("#content")).toContainText("not a company record");
   await expect(page.locator("#content")).toContainText("compliance score");
   await expect(page.locator("footer")).toContainText("competent person");

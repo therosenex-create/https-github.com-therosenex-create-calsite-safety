@@ -1101,20 +1101,38 @@ export async function verifyOrganization(organizationId: string, recordId?: stri
   const events = await loadOrgChain(organizationId);
   const chain = verifyChain(events);
   const scoped = recordId ? events.filter((event) => event.recordId === recordId) : events;
+  const db = companyDb(organizationId);
   const pdf = recordId
-    ? await companyDb(organizationId).signedRecordPdf.findFirst({
+    ? await db.signedRecordPdf.findFirst({
         where: { organizationId, recordId },
         orderBy: { revision: "desc" },
         select: { id: true, sha256: true, revision: true, fileName: true, recordType: true },
       })
     : null;
+  const meeting = recordId
+    ? await db.safetyMeeting.findFirst({
+        where: { id: recordId, organizationId },
+        select: { id: true },
+      })
+    : null;
+  const unknownRecord = Boolean(recordId) && scoped.length === 0 && !pdf && !meeting;
   return {
     ok: chain.ok && (!recordId || scoped.length > 0),
     reason: chain.ok ? undefined : chain.reason,
     eventCount: scoped.length,
     chainEventCount: events.length,
     pdf,
+    unknownRecord,
   };
+}
+
+export async function getSignerCredential(actor: Actor, employeeId: string) {
+  bindTenant(actor);
+  if (actor.role === "WORKER") throw new AppError("forbidden");
+  return tenantPrisma.signerCredential.findFirst({
+    where: { employeeId, organizationId: actor.organizationId },
+    include: { consentText: true },
+  });
 }
 
 export async function readSignedPdf(actor: Actor, id: string) {

@@ -12,7 +12,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date(process.env.CALSITE_BUILD_TIME || Date.now());
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE}/`, lastModified, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE}/features`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/pricing`, lastModified, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/help`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE}/contact`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE}/security`, lastModified, changeFrequency: "yearly", priority: 0.4 },
     { url: `${SITE}/install`, lastModified, changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE}/privacy`, lastModified, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE}/terms`, lastModified, changeFrequency: "yearly", priority: 0.3 },

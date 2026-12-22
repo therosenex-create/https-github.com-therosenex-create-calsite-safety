@@ -155,6 +155,18 @@ export function PublicFooter({ locale }: { locale: Locale }) {
     <footer className="mx-auto max-w-5xl px-4 py-8 text-sm text-muted">
       <p className="max-w-3xl leading-6">{t(locale, "footer.guardrail")}</p>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+        <Link className="underline" href="/features">
+          {t(locale, "footer.features")}
+        </Link>
+        <Link className="underline" href="/help">
+          {t(locale, "footer.help")}
+        </Link>
+        <Link className="underline" href="/contact">
+          {t(locale, "footer.contact")}
+        </Link>
+        <Link className="underline" href="/security">
+          {t(locale, "footer.security")}
+        </Link>
         <Link className="underline" href="/privacy">
           {t(locale, "footer.privacy")}
         </Link>
@@ -178,13 +190,37 @@ export function PublicHeader({ locale }: { locale: Locale }) {
         </Link>
         <nav className="flex items-center gap-2" aria-label="Public">
           {legacyNonSafetyFeaturesEnabled() ? (
-            <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/bids">
+            <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/bids">
               {t(locale, "nav.publicBids")}
             </Link>
           ) : null}
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold sm:flex" href="/pricing">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href="/features">
+            {t(locale, "nav.features")}
+          </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href="/pricing">
             {t(locale, "nav.pricing")}
           </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/help">
+            {t(locale, "nav.help")}
+          </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/contact">
+            {t(locale, "nav.contact")}
+          </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/security">
+            {t(locale, "nav.security")}
+          </Link>
+          <details className="relative md:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm font-semibold">
+              {t(locale, "nav.menu")}
+            </summary>
+            <div className="absolute right-0 z-40 mt-1 w-56 rounded-lg border border-line bg-white p-2 text-navy shadow-card">
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/features">{t(locale, "nav.features")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/pricing">{t(locale, "nav.pricing")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/help">{t(locale, "nav.help")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/contact">{t(locale, "nav.contact")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/security">{t(locale, "nav.security")}</Link>
+            </div>
+          </details>
           <form action={setLocaleAction}>
             <input type="hidden" name="locale" value={locale === "es" ? "en" : "es"} />
             <button className="min-h-11 rounded-md px-3 text-sm font-semibold" type="submit">
