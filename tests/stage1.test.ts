@@ -4,7 +4,7 @@ import { can } from "../src/lib/authz";
 import { bindTenant, tenantPrisma } from "../src/lib/db";
 import { assertLegacyFeaturesEnabled, legacyNonSafetyFeaturesEnabled } from "../src/lib/feature-flags";
 import { routeAllowed } from "../src/lib/route-policy";
-import { enrollSigner, getSignerCredential, verifyOrganization } from "../src/lib/services/crew-sign";
+import { createSignRequest, enrollSigner, getSignerCredential, verifyOrganization } from "../src/lib/services/crew-sign";
 import { createBid } from "../src/lib/services/bids";
 import { createSolicitation } from "../src/lib/services/solicitations";
 import { createEmployee, createProject, getEmployee } from "../src/lib/services/work";
@@ -62,6 +62,17 @@ describe("S1.3 signature verify unknown id", () => {
     expect(unknown.ok).toBe(false);
     const whole = await verifyOrganization(admin.organizationId);
     expect(whole.unknownRecord).toBe(false);
+    const pending = await createSignRequest(admin, {
+      recordType: "JHA_SIGNOFF",
+      title: "Pending JHA",
+      body: "Awaiting the owner signature.",
+      language: "en",
+      formCode: "JHA",
+    });
+    const unsigned = await verifyOrganization(admin.organizationId, pending.recordId);
+    expect(unsigned.unknownRecord).toBe(false);
+    expect(unsigned.ok).toBe(false);
+    expect(unsigned.eventCount).toBe(0);
   });
 });
 

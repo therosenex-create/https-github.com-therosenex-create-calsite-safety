@@ -1097,6 +1097,22 @@ export async function ownerSign(actor: Actor, input: unknown, ctx: SignContext =
   return { eventId: event.id, pdfId: pdf.id };
 }
 
+async function knownSignableRecord(
+  db: ReturnType<typeof companyDb>,
+  organizationId: string,
+  recordId: string,
+) {
+  const [meeting, request, training, inspection, program, credential] = await Promise.all([
+    db.safetyMeeting.findFirst({ where: { id: recordId, organizationId }, select: { id: true } }),
+    db.signRequest.findFirst({ where: { recordId, organizationId }, select: { id: true } }),
+    db.trainingRecord.findFirst({ where: { id: recordId, organizationId }, select: { id: true } }),
+    db.inspection.findFirst({ where: { id: recordId, organizationId }, select: { id: true } }),
+    db.iippProgram.findFirst({ where: { id: recordId, organizationId }, select: { id: true } }),
+    db.signerCredential.findFirst({ where: { id: recordId, organizationId }, select: { id: true } }),
+  ]);
+  return Boolean(meeting || request || training || inspection || program || credential);
+}
+
 export async function verifyOrganization(organizationId: string, recordId?: string) {
   const events = await loadOrgChain(organizationId);
   const chain = verifyChain(events);
@@ -1109,13 +1125,8 @@ export async function verifyOrganization(organizationId: string, recordId?: stri
         select: { id: true, sha256: true, revision: true, fileName: true, recordType: true },
       })
     : null;
-  const meeting = recordId
-    ? await db.safetyMeeting.findFirst({
-        where: { id: recordId, organizationId },
-        select: { id: true },
-      })
-    : null;
-  const unknownRecord = Boolean(recordId) && scoped.length === 0 && !pdf && !meeting;
+  const known = recordId ? await knownSignableRecord(db, organizationId, recordId) : true;
+  const unknownRecord = Boolean(recordId) && scoped.length === 0 && !pdf && !known;
   return {
     ok: chain.ok && (!recordId || scoped.length > 0),
     reason: chain.ok ? undefined : chain.reason,

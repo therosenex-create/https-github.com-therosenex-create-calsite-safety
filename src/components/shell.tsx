@@ -190,7 +190,7 @@ export function PublicHeader({ locale }: { locale: Locale }) {
         </Link>
         <nav className="flex items-center gap-2" aria-label="Public">
           {legacyNonSafetyFeaturesEnabled() ? (
-            <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/bids">
+            <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href="/bids">
               {t(locale, "nav.publicBids")}
             </Link>
           ) : null}
@@ -214,6 +214,9 @@ export function PublicHeader({ locale }: { locale: Locale }) {
               {t(locale, "nav.menu")}
             </summary>
             <div className="absolute right-0 z-40 mt-1 w-56 rounded-lg border border-line bg-white p-2 text-navy shadow-card">
+              {legacyNonSafetyFeaturesEnabled() ? (
+                <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/bids">{t(locale, "nav.publicBids")}</Link>
+              ) : null}
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/features">{t(locale, "nav.features")}</Link>
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/pricing">{t(locale, "nav.pricing")}</Link>
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/help">{t(locale, "nav.help")}</Link>
