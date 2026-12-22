@@ -11,6 +11,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   if (actor.role === "WORKER") notFound();
   const recordId = params.record?.trim() || "";
   const result = await verifyOrganization(actor.organizationId, recordId || undefined);
+  if (result.unknownRecord) notFound();
   return (
     <div>
       <p className="text-sm"><Link href="/app/sign">{t(locale, "nav.sign")}</Link></p>

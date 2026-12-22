@@ -8,6 +8,7 @@ export default async function NotFound() {
     <main className="mx-auto max-w-lg px-4 py-16">
       <h1 className="font-serif text-3xl text-navy">{t(locale, "notFound.title")}</h1>
       <p className="mt-2 text-sm text-muted">{t(locale, "notFound.body")}</p>
+      <p className="mt-2 text-sm text-muted">{t(locale, "notFound.forbidden")}</p>
       <Link className="btn mt-6" href="/app">{t(locale, "notFound.back")}</Link>
     </main>
   );

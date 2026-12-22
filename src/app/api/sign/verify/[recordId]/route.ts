@@ -7,6 +7,9 @@ export async function GET(_request: Request, context: { params: Promise<{ record
   if (actor.role === "WORKER") return Response.json({ ok: false }, { status: 403, headers: { "Cache-Control": "no-store" } });
   const { recordId } = await context.params;
   const result = await verifyOrganization(actor.organizationId, recordId);
+  if (result.unknownRecord) {
+    return Response.json({ ok: false, recordId }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   return Response.json(
     {
       ok: result.ok,

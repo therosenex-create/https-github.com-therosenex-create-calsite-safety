@@ -4,6 +4,7 @@ import { StatusPill } from "@/components/status-pill";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { listProjectOptions, listTailgateCadence, listTailgates } from "@/lib/services/work";
+import { TailgateLibrary } from "@/components/tailgate-library";
 import { tailgateTopicLabel } from "@/lib/tailgate-topics";
 import { formatDateOnly } from "@/lib/time";
 
@@ -98,6 +99,7 @@ export default async function TailgatesPage({ searchParams }: { searchParams: Pr
         </div>
       ) : null}
       <Pager page={result.page} total={result.total} pageSize={result.pageSize} previous={t(locale, "common.prev")} next={t(locale, "common.next")} hrefFor={pageHref} />
+      <TailgateLibrary locale={locale} />
     </div>
   );
 }

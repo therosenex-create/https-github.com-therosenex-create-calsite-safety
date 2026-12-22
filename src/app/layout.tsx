@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   applicationName: PRODUCT_NAME,
   title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
   description:
-    "Construction safety records for contractors. English and Spanish on a phone at the jobsite. It does not give a compliance score or file with an agency.",
+    "Your Entire Construction Safety Program. One Platform. Contractors manage safety documentation, inspections, employee training, tailgate meetings, projects, and compliance records in one platform. It does not give a compliance score or file with an agency.",
   openGraph: {
     siteName: PRODUCT_NAME,
     type: "website",

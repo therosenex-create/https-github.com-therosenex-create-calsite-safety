@@ -3,6 +3,7 @@ import type { Actor } from "../actor";
 import { assertCan, assertFeature, assertKind } from "../authz";
 import { prisma as unscoped, tenantPrisma as prisma, bindTenant } from "../db";
 import { AppError } from "../errors";
+import { assertLegacyFeaturesEnabled } from "../feature-flags";
 import { parseInput, solicitationAddendumSchema, solicitationResponseSchema, solicitationSchema } from "../validation";
 import { assertMonitoringCapacity, assertSolicitationCapacity } from "./billing";
 import { audit } from "./common";
@@ -78,6 +79,7 @@ export async function listAgencySolicitations(actor: Actor) {
 }
 
 export async function createSolicitation(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "solicitations");
@@ -93,6 +95,7 @@ export async function createSolicitation(actor: Actor, input: unknown) {
 }
 
 export async function publishSolicitation(actor: Actor, id: string, now = new Date()) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   assertFeature(actor, "solicitations");
@@ -106,6 +109,7 @@ export async function publishSolicitation(actor: Actor, id: string, now = new Da
 }
 
 export async function addSolicitationAddendum(actor: Actor, input: unknown) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const data = parseInput(solicitationAddendumSchema, input);
@@ -129,6 +133,7 @@ export async function addSolicitationAddendum(actor: Actor, input: unknown) {
 }
 
 export async function closeSolicitation(actor: Actor, id: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
@@ -141,6 +146,7 @@ export async function closeSolicitation(actor: Actor, id: string) {
 }
 
 export async function cancelSolicitation(actor: Actor, id: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
@@ -158,6 +164,7 @@ export async function cancelSolicitation(actor: Actor, id: string) {
  * compliance summary with the agency.
  */
 export async function awardSolicitation(actor: Actor, id: string, responseId: string, now = new Date()) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "manage_solicitations");
   const row = await requireOwnSolicitation(actor, id);
@@ -367,6 +374,7 @@ export async function getOpportunity(actor: Actor, id: string) {
 }
 
 export async function joinPlanHolders(actor: Actor, solicitationId: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   assertFeature(actor, "opportunities");
@@ -382,6 +390,7 @@ export async function joinPlanHolders(actor: Actor, solicitationId: string) {
 }
 
 export async function submitBidResponse(actor: Actor, input: unknown, now = new Date()) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   assertFeature(actor, "opportunities");
@@ -413,6 +422,7 @@ export async function submitBidResponse(actor: Actor, input: unknown, now = new 
 }
 
 export async function withdrawBidResponse(actor: Actor, solicitationId: string, now = new Date()) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "respond_solicitations");
   const row = await requireVisibleSolicitation(solicitationId);
@@ -430,6 +440,7 @@ export async function withdrawBidResponse(actor: Actor, solicitationId: string, 
 
 /** Copies a solicitation into the contractor's own bid desk for estimating. */
 export async function importToBidDesk(actor: Actor, solicitationId: string) {
+  assertLegacyFeaturesEnabled();
   bindTenant(actor);
   assertCan(actor, "write_operations");
   assertFeature(actor, "bid_desk");

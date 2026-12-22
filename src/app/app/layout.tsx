@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [actor, locale, jar] = await Promise.all([getActor(), getLocale(), headers()]);
   const path = jar.get("x-pathname") ?? "/app";
   if (legacyRouteHidden(path)) notFound();
-  if (!routeAllowed(actor.orgKind, path)) redirect("/app");
+  if (!routeAllowed(actor.orgKind, path, actor.role)) redirect("/app");
   if (actor.role === "ADMIN" && path !== "/app/mfa") {
     const status = await totpStatus(actor);
     if (status.required && !status.enabled) redirect("/app/mfa");

@@ -19,7 +19,9 @@
     "postinstall": "prisma generate",
     "test:e2e": "playwright test --trace off",
     "check": "npm run lint && npm run typecheck && npm test",
-    "stripe:test-setup": "tsx scripts/stripe-test-setup.ts"
+    "stripe:test-setup": "tsx scripts/stripe-test-setup.ts",
+    "catalog:load": "tsx scripts/load-regulatory-catalog.ts",
+    "catalog:review-sheet": "tsx scripts/write-catalog-review-sheet.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

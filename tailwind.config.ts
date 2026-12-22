@@ -17,6 +17,10 @@ const config: Config = {
         pine: "#0F6E56",
         clay: "#9F1239",
         amber: "#8A5A00",
+        orange: {
+          DEFAULT: "#C2410C",
+          deep: "#9A3412",
+        },
       },
       fontFamily: {
         sans: ["Avenir Next", "Segoe UI", "Helvetica Neue", "sans-serif"],

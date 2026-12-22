@@ -7,6 +7,7 @@ import { getStripe } from "@/lib/billing/stripe";
 import { AppError, isAppError } from "@/lib/errors";
 import { errorText } from "@/lib/i18n";
 import { logServerEvent } from "@/lib/log";
+import { assertLegacyFeaturesEnabled } from "@/lib/feature-flags";
 import { getActor, getLocale } from "@/lib/session";
 import { openBillingPortal, startCheckout } from "@/lib/services/billing";
 import { requestMonitoring, respondToShare, revokeShare, setShareScopes, stopMonitoring } from "@/lib/services/monitoring";
@@ -123,6 +124,7 @@ const SOLICITATION_FIELDS = [
 export async function solicitationCreateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
   try {
+    assertLegacyFeaturesEnabled();
     id = (await createSolicitation(await getActor(), values(formData, SOLICITATION_FIELDS))).id;
   } catch (error) {
     return fail(error);
@@ -137,27 +139,38 @@ function solicitationPaths(formData: FormData) {
 }
 
 export async function solicitationPublishAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(solicitationPaths(formData), async () => publishSolicitation(await getActor(), field(formData, "solicitationId")));
+  return run(solicitationPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return publishSolicitation(await getActor(), field(formData, "solicitationId"));
+  });
 }
 
 export async function solicitationCloseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(solicitationPaths(formData), async () => closeSolicitation(await getActor(), field(formData, "solicitationId")));
+  return run(solicitationPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return closeSolicitation(await getActor(), field(formData, "solicitationId"));
+  });
 }
 
 export async function solicitationCancelAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(solicitationPaths(formData), async () => cancelSolicitation(await getActor(), field(formData, "solicitationId")));
+  return run(solicitationPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return cancelSolicitation(await getActor(), field(formData, "solicitationId"));
+  });
 }
 
 export async function solicitationAddendumAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(solicitationPaths(formData), async () =>
-    addSolicitationAddendum(await getActor(), values(formData, ["solicitationId", "issuedOn", "summary"])),
-  );
+  return run(solicitationPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return addSolicitationAddendum(await getActor(), values(formData, ["solicitationId", "issuedOn", "summary"]));
+  });
 }
 
 export async function solicitationAwardAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run([...solicitationPaths(formData), "/app/contractors"], async () =>
-    awardSolicitation(await getActor(), field(formData, "solicitationId"), field(formData, "responseId")),
-  );
+  return run([...solicitationPaths(formData), "/app/contractors"], async () => {
+    assertLegacyFeaturesEnabled();
+    return awardSolicitation(await getActor(), field(formData, "solicitationId"), field(formData, "responseId"));
+  });
 }
 
 export async function monitoringRequestAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -178,22 +191,30 @@ function opportunityPaths(formData: FormData) {
 }
 
 export async function opportunityJoinAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(opportunityPaths(formData), async () => joinPlanHolders(await getActor(), field(formData, "solicitationId")));
+  return run(opportunityPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return joinPlanHolders(await getActor(), field(formData, "solicitationId"));
+  });
 }
 
 export async function opportunitySubmitAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(opportunityPaths(formData), async () =>
-    submitBidResponse(await getActor(), values(formData, ["solicitationId", "bidTotal", "addendaAcknowledged", "note"])),
-  );
+  return run(opportunityPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return submitBidResponse(await getActor(), values(formData, ["solicitationId", "bidTotal", "addendaAcknowledged", "note"]));
+  });
 }
 
 export async function opportunityWithdrawAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run(opportunityPaths(formData), async () => withdrawBidResponse(await getActor(), field(formData, "solicitationId")));
+  return run(opportunityPaths(formData), async () => {
+    assertLegacyFeaturesEnabled();
+    return withdrawBidResponse(await getActor(), field(formData, "solicitationId"));
+  });
 }
 
 export async function opportunityImportAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let id = "";
   try {
+    assertLegacyFeaturesEnabled();
     id = (await importToBidDesk(await getActor(), field(formData, "solicitationId"))).id;
   } catch (error) {
     return fail(error);

@@ -1,6 +1,11 @@
 import { beforeEach, afterAll } from "vitest";
 import { prisma } from "../src/lib/db";
 
+// Existing bid, solicitation, permit, and contract tests exercise the hidden
+// services. Production keeps LEGACY_NON_SAFETY_FEATURES off; Stage 1 tests
+// that cover the off path unset this flag themselves.
+process.env.LEGACY_NON_SAFETY_FEATURES = "true";
+
 const tables = [
   "deletion_requests",
   "password_reset_tokens",
