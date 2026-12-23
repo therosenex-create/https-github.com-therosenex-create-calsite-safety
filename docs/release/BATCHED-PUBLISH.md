@@ -92,7 +92,7 @@ Publish the safety records on main. [publish]
 - [ ] `admin_totp` is still 0, unless the admin enrolled on purpose.
 - [ ] `/` shows “FieldBrim – Construction Safety. Connected.” and says a recommendation is not a company record.
 - [ ] `/pricing` still shows Starter $59, Pro $179, Enterprise $449, Organization Standard $399, and Organization Enterprise $1,199.
-- [ ] `/privacy` loads without a sign-in and names info@rosenex.co.
+- [ ] `/privacy` loads without a sign-in and names info@fieldbrim.com.
 - [ ] `/bids` returns 404.
 - [ ] Sign-in still loads. Do not reset the password to prove it.
 

@@ -34,7 +34,7 @@ FieldBrim does not give a compliance score. It does not file reports with Cal/OS
 The software supports documentation. It does not replace a qualified safety professional or a competent person, and it does not transfer an employer's legal safety duties.
 
 Privacy policy: https://fieldbrim.com/privacy
-Support: info@rosenex.co
+Support: info@fieldbrim.com
 Website: https://fieldbrim.com
 ```
 
@@ -50,7 +50,7 @@ Jobsite safety records. No compliance score. No agency filing.
 
 Use `PRIVACY-DETAILS-DRAFT.md` before filling Apple's nutrition labels or Google's Data safety form. Do not mark injury or illness notes as “not collected.” The incident form can store them.
 
-Account deletion exists. A signed-in person uses Settings. A person who cannot sign in uses `/privacy#deletion` or info@rosenex.co. Company safety records stay.
+Account deletion exists. A signed-in person uses Settings. A person who cannot sign in uses `/privacy#deletion` or info@fieldbrim.com. Company safety records stay.
 
 ## Screenshots to take later
 
