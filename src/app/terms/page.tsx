@@ -4,12 +4,18 @@ import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { L, privacyEffective, termsSections } from "@/lib/privacy-copy";
+import { marketingMetadata } from "@/lib/seo";
 import { getLocale } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Terms",
-  description: `Terms of use for ${PRODUCT_NAME}. The product keeps company records. It is not a legal opinion or an agency filing.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return marketingMetadata({
+    locale,
+    path: "/terms",
+    title: locale === "es" ? "Términos" : "Terms",
+    description: `Terms of use for ${PRODUCT_NAME}. The product keeps company records. It is not a legal opinion or an agency filing.`,
+  });
+}
 
 export default async function TermsPage() {
   const locale = await getLocale();

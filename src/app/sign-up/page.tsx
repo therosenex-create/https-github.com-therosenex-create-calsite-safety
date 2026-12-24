@@ -8,6 +8,13 @@ import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Create a company",
+  description: "Create a FieldBrim contractor or organization workspace. 14-day trial, no card required.",
+  robots: { index: false, follow: false },
+};
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;

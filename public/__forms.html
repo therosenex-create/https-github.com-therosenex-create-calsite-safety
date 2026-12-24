@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FieldBrim forms</title>
+  </head>
+  <body>
+    <!-- Static skeletons so Netlify can detect Next.js forms at deploy time. -->
+    <form name="demo-request" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="demo-request" />
+      <input type="hidden" name="subject" value="FieldBrim demo request from %{formName}" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="email" type="email" />
+      <input name="company" />
+      <input name="role" />
+      <input name="phone" />
+      <input name="crewSize" />
+      <textarea name="message"></textarea>
+    </form>
+    <form name="business-inquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="business-inquiry" />
+      <input type="hidden" name="subject" value="FieldBrim business inquiry from %{formName}" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="email" type="email" />
+      <input name="company" />
+      <input name="topic" />
+      <textarea name="message"></textarea>
+    </form>
+  </body>
+</html>

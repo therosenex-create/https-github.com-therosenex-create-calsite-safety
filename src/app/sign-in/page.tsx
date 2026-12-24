@@ -7,6 +7,13 @@ import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 import { signInAction } from "@/server/actions";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to a FieldBrim company workspace.",
+  robots: { index: false, follow: false },
+};
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ revoked?: string; reset?: string; deleted?: string }> }) {
   const params = await searchParams;

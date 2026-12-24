@@ -1,0 +1,5 @@
+Contact: mailto:info@fieldbrim.com
+Expires: 2027-12-24T00:00:00.000Z
+Preferred-Languages: en, es
+Canonical: https://fieldbrim.com/.well-known/security.txt
+Policy: https://fieldbrim.com/security

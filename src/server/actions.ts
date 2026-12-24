@@ -9,6 +9,7 @@ import { AppError, isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { assertLegacyFeaturesEnabled } from "@/lib/feature-flags";
+import { safeInternalPath } from "@/lib/locale-path";
 import { getActor, getLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
@@ -112,6 +113,8 @@ export async function setLocaleAction(formData: FormData) {
   const locale: Locale = formData.get("locale") === "es" ? "es" : "en";
   const jar = await cookies();
   jar.set("locale", locale, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  const next = String(formData.get("next") ?? "").trim();
+  if (next) redirect(safeInternalPath(next));
 }
 
 export async function signOutAction() {

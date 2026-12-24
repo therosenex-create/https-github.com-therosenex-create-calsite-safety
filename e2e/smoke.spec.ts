@@ -98,7 +98,7 @@ test("public pages send security headers with a per-request CSP nonce", async ({
 });
 
 test("marketing pages return 200 and appear in the sitemap", async ({ page, request }) => {
-  for (const path of ["/features", "/help", "/contact", "/security"]) {
+  for (const path of ["/features", "/help", "/contact", "/security", "/demo"]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     await page.goto(path);
@@ -107,7 +107,7 @@ test("marketing pages return 200 and appear in the sitemap", async ({ page, requ
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
-  for (const path of ["/features", "/help", "/contact", "/security", "/pricing"]) {
+  for (const path of ["/features", "/help", "/contact", "/security", "/pricing", "/demo", "/es"]) {
     expect(xml).toContain(path);
   }
   await page.goto("/");
@@ -175,12 +175,11 @@ test("a new company signs up, records a project and an incident @mobile", async 
 
 test("home page positions the product and states the safety guardrail", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your Entire Construction Safety Program. One Platform.");
-  await expect(page.locator("#content")).toContainText("safety documentation, inspections, employee training, tailgate meetings, projects, and compliance records");
-  await expect(page.locator("#content")).toContainText("not a company record");
-  await expect(page.locator("#content")).toContainText("compliance score");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep the jobsite safety record your crew can stand behind.");
+  await expect(page.locator("#content")).toContainText("construction safety software for California contractors");
   await expect(page.locator("footer")).toContainText("competent person");
   await expect(page.locator("footer")).toContainText("human review");
+  await expect(page.getByRole("link", { name: "Book a demo" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open bids" })).toHaveCount(0);
   await page.goto("/pricing");
   await expect(page.locator("#content")).toContainText("competent person");

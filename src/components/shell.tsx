@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { requestNow } from "@/lib/time";
 import type { Actor } from "@/lib/actor";
 import { PRIVACY_EMAIL } from "@/lib/brand";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t, type Locale } from "@/lib/i18n";
+import { isMarketingPath, stripLocalePrefix, withLocalePrefix } from "@/lib/locale-path";
 import { navFor, type NavItem } from "@/lib/navigation";
 import { FieldOutbox } from "@/components/field-outbox";
 import { setLocaleAction, signOutAction } from "@/server/actions";
@@ -150,42 +152,60 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
   );
 }
 
+function publicHref(locale: Locale, path: string) {
+  return withLocalePrefix(path, locale);
+}
+
 export function PublicFooter({ locale }: { locale: Locale }) {
   return (
-    <footer className="mx-auto max-w-5xl px-4 py-8 text-sm text-muted">
-      <p className="max-w-3xl leading-6">{t(locale, "footer.guardrail")}</p>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-        <Link className="underline" href="/features">
-          {t(locale, "footer.features")}
-        </Link>
-        <Link className="underline" href="/help">
-          {t(locale, "footer.help")}
-        </Link>
-        <Link className="underline" href="/contact">
-          {t(locale, "footer.contact")}
-        </Link>
-        <Link className="underline" href="/security">
-          {t(locale, "footer.security")}
-        </Link>
-        <Link className="underline" href="/privacy">
-          {t(locale, "footer.privacy")}
-        </Link>
-        <Link className="underline" href="/terms">
-          {t(locale, "footer.terms")}
-        </Link>
-        <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
-          {PRIVACY_EMAIL}
-        </a>
+    <footer className="border-t border-line bg-sand">
+      <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-muted">
+        <p className="max-w-3xl leading-6">{t(locale, "footer.guardrail")}</p>
+        <p className="mt-3 max-w-3xl leading-6">
+          <Link className="font-semibold text-navy underline" href={publicHref(locale, "/scope")}>
+            {t(locale, "footer.scope")}
+          </Link>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+          <Link className="underline" href={publicHref(locale, "/features")}>
+            {t(locale, "footer.features")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/demo")}>
+            {t(locale, "nav.demo")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/help")}>
+            {t(locale, "footer.help")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/contact")}>
+            {t(locale, "footer.contact")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/security")}>
+            {t(locale, "footer.security")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/privacy")}>
+            {t(locale, "footer.privacy")}
+          </Link>
+          <Link className="underline" href={publicHref(locale, "/terms")}>
+            {t(locale, "footer.terms")}
+          </Link>
+          <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
+            {PRIVACY_EMAIL}
+          </a>
+        </div>
       </div>
     </footer>
   );
 }
 
-export function PublicHeader({ locale }: { locale: Locale }) {
+export async function PublicHeader({ locale }: { locale: Locale }) {
+  const pathname = (await headers()).get("x-pathname") ?? "/";
+  const bare = stripLocalePrefix(pathname);
+  const nextLocale = locale === "es" ? "en" : "es";
+  const nextPath = isMarketingPath(pathname) ? withLocalePrefix(bare, nextLocale) : pathname;
   return (
     <header className="pwa-header bg-navy text-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="font-serif text-2xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+        <Link href={publicHref(locale, "/")} className="font-serif text-2xl">
           {t(locale, "brand")}
         </Link>
         <nav className="flex items-center gap-2" aria-label="Public">
@@ -194,20 +214,17 @@ export function PublicHeader({ locale }: { locale: Locale }) {
               {t(locale, "nav.publicBids")}
             </Link>
           ) : null}
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href="/features">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href={publicHref(locale, "/features")}>
             {t(locale, "nav.features")}
           </Link>
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href="/pricing">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold md:flex" href={publicHref(locale, "/pricing")}>
             {t(locale, "nav.pricing")}
           </Link>
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/help">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href={publicHref(locale, "/help")}>
             {t(locale, "nav.help")}
           </Link>
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/contact">
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href={publicHref(locale, "/contact")}>
             {t(locale, "nav.contact")}
-          </Link>
-          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/security">
-            {t(locale, "nav.security")}
           </Link>
           <details className="relative md:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm font-semibold">
@@ -217,25 +234,29 @@ export function PublicHeader({ locale }: { locale: Locale }) {
               {legacyNonSafetyFeaturesEnabled() ? (
                 <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/bids">{t(locale, "nav.publicBids")}</Link>
               ) : null}
-              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/features">{t(locale, "nav.features")}</Link>
-              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/pricing">{t(locale, "nav.pricing")}</Link>
-              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/help">{t(locale, "nav.help")}</Link>
-              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/contact">{t(locale, "nav.contact")}</Link>
-              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/security">{t(locale, "nav.security")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/features")}>{t(locale, "nav.features")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/pricing")}>{t(locale, "nav.pricing")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/demo")}>{t(locale, "nav.demo")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/help")}>{t(locale, "nav.help")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/contact")}>{t(locale, "nav.contact")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/security")}>{t(locale, "nav.security")}</Link>
             </div>
           </details>
           <form action={setLocaleAction}>
-            <input type="hidden" name="locale" value={locale === "es" ? "en" : "es"} />
+            <input type="hidden" name="locale" value={nextLocale} />
+            <input type="hidden" name="next" value={nextPath} />
             <button className="min-h-11 rounded-md px-3 text-sm font-semibold" type="submit">
               {locale === "es" ? "EN" : "ES"}
             </button>
           </form>
+          <Link className="hidden min-h-11 items-center rounded-md bg-orange px-3 text-sm font-semibold text-white hover:bg-orange-deep sm:inline-flex" href={publicHref(locale, "/demo")}>
+            {t(locale, "nav.demo")}
+          </Link>
           <Link className="btn bg-white text-navy" href="/sign-in">
             {t(locale, "nav.signIn")}
           </Link>
         </nav>
       </div>
-      <p className="bg-navy-800 px-4 py-2 text-center text-xs leading-5">{t(locale, "banner")}</p>
     </header>
   );
 }

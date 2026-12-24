@@ -264,7 +264,7 @@ describe("PWA response headers", () => {
     expect(layout).toContain('viewportFit: "cover"');
     expect(layout).toContain('themeColor: "#0B1F3A"');
     expect(layout).toContain("siteName: PRODUCT_NAME");
-    expect(layout).not.toContain("metadataBase");
+    expect(layout).toContain("metadataBase");
     expect(layout).not.toContain("https://fieldbrim.com");
     const offline = fs.readFileSync(path.join(root, "public/offline.html"), "utf8");
     expect(offline).toContain("You're offline");
