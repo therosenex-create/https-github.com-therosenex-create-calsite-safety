@@ -47,6 +47,7 @@ Local run:
 - `npm run typecheck` — pass
 - `npm test` — 40 files, 175 tests, pass
 - `npm run build` — pass
+- `npm run test:e2e` — 35 Playwright tests, pass
 
 ## Out of scope
 
