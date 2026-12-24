@@ -47,7 +47,7 @@ export default async function HomePage() {
                 <Link className="btn bg-orange hover:bg-orange-deep" href={href("/demo")}>
                   {t(locale, "landing.demo")}
                 </Link>
-                <Link className="btn bg-white text-navy hover:bg-sand" href="/sign-up">
+                <Link className="btn bg-white text-navy hover:bg-sand" href={href("/sign-up")}>
                   {t(locale, "landing.trial")}
                 </Link>
                 <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-white underline" href={href("/pricing")}>
@@ -123,7 +123,7 @@ export default async function HomePage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(locale, "pricing.contractors")}</p>
             <h2 className="mt-1 font-serif text-2xl text-navy">{t(locale, "landing.contractorsTitle")}</h2>
             <p className="mt-2 text-sm leading-6">{t(locale, "landing.contractorsBody")}</p>
-            <Link className="btn mt-4" href="/sign-up?type=contractor">
+            <Link className="btn mt-4" href={locale === "es" ? "/es/sign-up?type=contractor" : "/sign-up?type=contractor"}>
               {t(locale, "pricing.start")}
             </Link>
           </article>
@@ -131,7 +131,7 @@ export default async function HomePage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(locale, "pricing.agencies")}</p>
             <h2 className="mt-1 font-serif text-2xl text-navy">{t(locale, "landing.agenciesTitle")}</h2>
             <p className="mt-2 text-sm leading-6">{t(locale, "landing.agenciesBody")}</p>
-            <Link className="btn mt-4" href="/sign-up?type=agency">
+            <Link className="btn mt-4" href={locale === "es" ? "/es/sign-up?type=agency" : "/sign-up?type=agency"}>
               {t(locale, "landing.agencyCta")}
             </Link>
           </article>

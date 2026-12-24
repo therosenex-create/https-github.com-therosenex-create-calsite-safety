@@ -23,7 +23,6 @@ export default auth((request) => {
     requestHeaders.set("x-locale", "es");
     const response = NextResponse.rewrite(rewritten, { request: { headers: requestHeaders } });
     response.headers.set("Content-Security-Policy", csp);
-    response.cookies.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
     return response;
   }
   if (legacyRouteHidden(path)) {

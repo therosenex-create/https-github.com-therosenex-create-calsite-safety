@@ -254,7 +254,7 @@ export async function PublicHeader({ locale }: { locale: Locale }) {
           <Link className="hidden min-h-11 items-center rounded-md bg-orange px-3 text-sm font-semibold text-white hover:bg-orange-deep sm:inline-flex" href={publicHref(locale, "/demo")}>
             {t(locale, "nav.demo")}
           </Link>
-          <Link className="btn bg-white text-navy" href="/sign-in">
+          <Link className="btn bg-white text-navy" href={publicHref(locale, "/sign-in")}>
             {t(locale, "nav.signIn")}
           </Link>
         </nav>

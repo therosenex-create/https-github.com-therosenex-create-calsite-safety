@@ -15,6 +15,7 @@ describe("Spanish marketing paths", () => {
     expect(stripLocalePrefix("/es/pricing")).toBe("/pricing");
     expect(isSpanishPath("/es/help")).toBe(true);
     expect(isMarketingPath("/es/features/tailgates")).toBe(true);
+    expect(isMarketingPath("/es/sign-in")).toBe(true);
     expect(isMarketingPath("/app")).toBe(false);
     expect(safeInternalPath("https://evil.example")).toBe("/");
   });

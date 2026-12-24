@@ -13,6 +13,10 @@ export const MARKETING_PATHS = [
   "/privacy",
   "/terms",
   "/scope",
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
 ] as const;
 
 export function isSpanishPath(pathname: string) {

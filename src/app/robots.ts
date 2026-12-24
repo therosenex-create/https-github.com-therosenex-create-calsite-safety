@@ -13,7 +13,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       userAgent: "*",
       allow: "/",
       // Signed-in app, kiosk links, auth pages and APIs are private or useless to crawlers.
-      disallow: ["/app/", "/k/", "/api/", "/sign-in", "/sign-up", "/forgot-password", "/reset-password"],
+      disallow: ["/app/", "/k/", "/api/", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/es/sign-in", "/es/sign-up", "/es/forgot-password", "/es/reset-password"],
     },
     sitemap: `${SITE}/sitemap.xml`,
   };
