@@ -316,11 +316,11 @@ describe("privacy copy and product name", () => {
     expect(webManifest.short_name).toBe(PRODUCT_NAME);
     expect(t("es", "account.delete")).toBe("Eliminar acceso");
     expect(t("es", "account.workspaceHint")).toContain(WORKSPACE_DELETE_PHRASE);
-    expect(t("en", "privacy.requestSaved")).toContain("info@rosenex.co");
+    expect(t("en", "privacy.requestSaved")).toContain("info@fieldbrim.com");
     for (const locale of ["en", "es"] as const) {
       const text = privacySections.flatMap((section) => section.paragraphs.map((paragraph) => paragraph[locale])).join("\n");
       expect(text).toContain(PRODUCT_NAME);
-      expect(text).toContain("info@rosenex.co");
+      expect(text).toContain("info@fieldbrim.com");
       expect(text).toContain("Stripe");
       expect(text).toContain("Resend");
       expect(text).toContain("Neon");

@@ -122,7 +122,7 @@ test("privacy and terms are public, including the deletion request", async ({ pa
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
   await expect(page.locator("#content")).toContainText("FieldBrim");
-  await expect(page.locator("#deletion")).toContainText("info@rosenex.co");
+  await expect(page.locator("#deletion")).toContainText("info@fieldbrim.com");
   await expect(page.locator("#categories")).toContainText("injury or illness");
   await expect(page.getByLabel("Your name")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send deletion request" })).toBeVisible();

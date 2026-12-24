@@ -83,7 +83,7 @@ Use a company you created with sign-up, not the demonstration seed, unless you a
 - [ ] Create an evidence packet and open its print view. Confirm the footer says it is not a Cal/OSHA filing
 - [ ] Attach a contract file, type a clause quote, and accept it with a reason. Confirm a task appears and the quote stayed the sentence you typed
 - [ ] Open `GET /api/health` and confirm `ok` is true
-- [ ] Open `/privacy` without signing in. Confirm the contact address is info@rosenex.co and the page is not a sign-in wall
+- [ ] Open `/privacy` without signing in. Confirm the contact address is info@fieldbrim.com and the page is not a sign-in wall
 - [ ] Enroll one worker for Crew Sign on a phone, then revoke it if this was only a trial
 - [ ] Open a project kiosk, run one tailgate where each person signs, and download the PDF
 

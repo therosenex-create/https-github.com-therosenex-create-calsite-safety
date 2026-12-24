@@ -2,7 +2,7 @@
 export const PRODUCT_NAME = "FieldBrim";
 
 /** Public privacy contact. Also the address for deletion requests from people who cannot sign in. */
-export const PRIVACY_EMAIL = "info@rosenex.co";
+export const PRIVACY_EMAIL = "info@fieldbrim.com";
 
 /**
  * Typed confirmation for the only member of a workspace that has a live Stripe subscription.

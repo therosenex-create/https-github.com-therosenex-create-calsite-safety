@@ -98,7 +98,7 @@ December, accounts:
 - [ ] Create the Google Play Console organization account (25 USD) and finish identity verification
 - [ ] Register bundle id `co.rosenex.calsite` on Apple and as the Play application id
 - [ ] Set `AUTH_URL` on Netlify site `calsite-safety` to the public origin
-- [ ] Publish the privacy policy and the deletion instructions at a public URL. The page in this repo is `/privacy`, including `#deletion`. It is public. Account deletion is in Settings after sign-in. People who cannot sign in use the form on that page or info@rosenex.co
+- [ ] Publish the privacy policy and the deletion instructions at a public URL. The page in this repo is `/privacy`, including `#deletion`. It is public. Account deletion is in Settings after sign-in. People who cannot sign in use the form on that page or info@fieldbrim.com
 - [ ] Create a demonstration company for reviewers
 
 January, product:
