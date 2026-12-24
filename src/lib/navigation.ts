@@ -58,13 +58,13 @@ const agencyMore = [
 
 const fieldPrimary = [
   ["/app", "nav.dashboard"],
-  ["/app/check-in", "nav.checkIn"],
   ["/app/tailgates", "nav.tailgates"],
   ["/app/inspections", "nav.inspections"],
   ["/app/incidents", "nav.incidents"],
 ] as const satisfies readonly NavItem[];
 
 const fieldMore = [
+  ["/app/check-in", "nav.checkIn"],
   ["/app/acknowledge", "nav.acknowledge"],
   ["/app/training", "nav.training"],
   ["/app/iipp", "nav.iipp"],

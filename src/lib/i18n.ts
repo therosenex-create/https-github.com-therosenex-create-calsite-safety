@@ -45,7 +45,7 @@ const rows = [
   ["nav.files", "Files", "Archivos"],
   ["nav.iipp", "IIPP", "IIPP"],
   ["nav.acknowledge", "Acknowledgments", "Confirmaciones"],
-  ["nav.checkIn", "Check-in", "Registro de llegada"],
+  ["nav.checkIn", "Check-in", "Llegada"],
   ["nav.requirements", "Requirements", "Requisitos"],
   ["nav.reviews", "Reviews", "Revisiones"],
   ["nav.licensing", "Licensing", "Licencias"],
