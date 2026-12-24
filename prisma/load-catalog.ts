@@ -30,7 +30,13 @@ export async function loadRegulatoryCatalog(prisma: PrismaClient) {
   for (const jurisdiction of jurisdictions) {
     const row = await prisma.jurisdiction.upsert({
       where: { code: jurisdiction.code },
-      update: { name: jurisdiction.name, kind: jurisdiction.kind, state: jurisdiction.state },
+      update: {
+        name: jurisdiction.name,
+        kind: jurisdiction.kind,
+        state: jurisdiction.state,
+        packCode: jurisdiction.packCode,
+        packStatus: jurisdiction.packStatus,
+      },
       create: jurisdiction,
     });
     jurisdictionIds.set(jurisdiction.code, row.id);
@@ -82,8 +88,11 @@ export async function loadRegulatoryCatalog(prisma: PrismaClient) {
   for (const requirement of requirements) {
     const sourceId = sourceIds.get(requirement.sourceCode);
     if (!sourceId) throw new Error(`Missing source ${requirement.sourceCode}`);
+    const source = sources.find((item) => item.code === requirement.sourceCode);
+    const packCode = source?.jurisdictionCode === "CA" ? "CA" : null;
     const payload = {
       sourceId,
+      packCode,
       title: requirement.title,
       citation: requirement.citation,
       plainLanguageEn: requirement.plainLanguageEn,

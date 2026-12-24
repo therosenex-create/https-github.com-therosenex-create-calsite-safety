@@ -81,12 +81,30 @@ export async function searchCatalog(actor: Actor, input: unknown) {
     });
   }
   if (filters.reviewStatus) and.push({ reviewStatus: filters.reviewStatus as ReviewStatus });
-  if (filters.jurisdiction) {
+  const organization = await prisma.organization.findUnique({
+    where: { id: actor.organizationId },
+    select: { regulatoryPackCode: true },
+  });
+  const filter = filters.jurisdiction?.trim() || "";
+  const filterCode = filter.toUpperCase();
+  const unconfiguredState = /^[A-Z]{2}$/.test(filterCode) && filterCode !== "CA";
+  const companyPack = organization?.regulatoryPackCode || "";
+  if (unconfiguredState || (actor.orgKind !== "AGENCY" && companyPack !== "CA")) {
+    return [];
+  }
+  and.push({
+    OR: [
+      { packCode: "CA" },
+      { source: { jurisdiction: { code: "CA" } } },
+      { source: { jurisdiction: { state: "CA" } } },
+    ],
+  });
+  if (filter) {
     and.push({
       OR: [
-        { source: { jurisdiction: { code: { equals: filters.jurisdiction, mode: "insensitive" } } } },
-        { source: { jurisdiction: { name: { contains: filters.jurisdiction, mode: "insensitive" } } } },
-        { geographicScope: { contains: filters.jurisdiction, mode: "insensitive" } },
+        { source: { jurisdiction: { code: { equals: filter, mode: "insensitive" } } } },
+        { source: { jurisdiction: { name: { contains: filter, mode: "insensitive" } } } },
+        { geographicScope: { contains: filter, mode: "insensitive" } },
       ],
     });
   }
@@ -123,7 +141,10 @@ export async function searchCatalog(actor: Actor, input: unknown) {
 }
 
 export async function listJurisdictions() {
-  return unscoped.jurisdiction.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true } });
+  return unscoped.jurisdiction.findMany({
+    orderBy: { name: "asc" },
+    select: { code: true, name: true, packCode: true, packStatus: true },
+  });
 }
 
 export async function getRequirement(id: string) {

@@ -34,7 +34,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
         <p className="mt-2 text-sm"><Link className="underline" href={`/app/meetings/${meeting.id}/print`}>{t(locale, "actions.print")}</Link></p>
         <p className="text-sm text-muted">{formatPacific(locale, meeting.scheduledAt)} · {meeting.leaderName}</p>
         <p className="mt-2 text-sm">{t(locale, `enum.PolicyBasis.${meeting.policyBasis}`)}</p>
-        {meeting.requirementCode ? <p className="text-sm">Code: {meeting.requirementCode}</p> : null}
+        {meeting.requirementCode ? <p className="text-sm">{t(locale, "meetings.code")}: {meeting.requirementCode}</p> : null}
         <p className="note mt-3">{meeting.meetingKind === "TAILGATE" && meeting.acknowledgments.some((row) => row.method === "typed_name") ? t(locale, "kiosk.legacyRoster") : meeting.meetingKind === "TAILGATE" ? t(locale, "sign.intro") : t(locale, "common.checkbox")}</p>
         {meeting.acknowledgments.length > 0 ? (
           <section className="mt-4">
@@ -42,7 +42,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
             <ul className="mt-2 space-y-1 text-sm">
               {meeting.acknowledgments.map((row) => (
                 <li key={row.id}>
-                  {row.signerName} · {t(locale, `tailgate.role.${row.roleLabel}`)} · {formatPacific(locale, row.signedAt)} · {row.method === "typed_name" ? t(locale, "kiosk.legacyRoster") : row.method}
+                  {row.signerName} · {t(locale, `tailgate.role.${row.roleLabel}`)} · {formatPacific(locale, row.signedAt)} · {row.method === "typed_name" ? t(locale, "kiosk.legacyRoster") : t(locale, `meetings.method.${row.method}`)}
                 </li>
               ))}
             </ul>
@@ -56,8 +56,8 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
                 <li key={event.id}>
                   {event.signerName} · {event.roleLabel} · {pacificStamp(event.signedAt)}
                   {event.late ? ` · ${t(locale, "kiosk.lateNote")}` : ""}
-                  {voided.has(event.id) ? " · void" : ""}
-                  {event.flagged ? " · flagged" : ""}
+                  {voided.has(event.id) ? ` · ${t(locale, "meetings.void")}` : ""}
+                  {event.flagged ? ` · ${t(locale, "meetings.flagged")}` : ""}
                 </li>
               ))}
             </ul>
@@ -67,7 +67,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
               ))}
             </ul>
             {crew.papers.map((paper) => (
-              <p key={paper.id} className="note mt-3">Signed original on paper - scan {paper.fileName}</p>
+              <p key={paper.id} className="note mt-3">{t(locale, "meetings.paperOriginal")} {paper.fileName}</p>
             ))}
             <p className="mt-3 text-sm"><Link className="underline" href={`/app/sign/verify?record=${meeting.id}`}>{t(locale, "kiosk.verify")}</Link></p>
           </section>
@@ -84,8 +84,8 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
               <TextArea label={t(locale, "kiosk.points")} name="points" required defaultValue={meeting.discussionPoints} />
               <TextArea label={t(locale, "kiosk.hazards")} name="hazards" defaultValue={meeting.hazards} />
               <SelectField label={t(locale, "fields.language")} name="language" defaultValue={meeting.language}>
-                <option value="en">English</option>
-                <option value="es">Español</option>
+                <option value="en">{t(locale, "meetings.lang.en")}</option>
+                <option value="es">{t(locale, "meetings.lang.es")}</option>
               </SelectField>
             </ActionForm>
           </section>
@@ -95,7 +95,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.attendance")}</h2>
         <form className="mt-3" action={acknowledgeAction.bind(null, meeting.id)}>
-          <button className="btn" type="submit">{t(locale, "actions.acknowledge")}</button>
+          <button className={actor.role === "WORKER" ? "btn-field w-full" : "btn"} type="submit">{t(locale, "actions.acknowledge")}</button>
           <p className="hint">{t(locale, "hints.attendanceSelf")}</p>
         </form>
         <QueueAttendance
@@ -139,8 +139,8 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
             <TextField label={t(locale, "fields.title")} name="title" required defaultValue={meeting.title} />
             <TextField label={t(locale, "fields.topic")} name="topic" required defaultValue={meeting.topic} />
             <SelectField label={t(locale, "fields.language")} name="language" defaultValue={meeting.language}>
-              <option value="en">English</option>
-              <option value="es">Español</option>
+              <option value="en">{t(locale, "meetings.lang.en")}</option>
+              <option value="es">{t(locale, "meetings.lang.es")}</option>
             </SelectField>
             <TextField label={t(locale, "fields.scheduledAt")} name="scheduledAt" type="datetime-local" required defaultValue={utcToPacificInput(meeting.scheduledAt)} hint={t(locale, "common.pacific")} />
             <TextField label={t(locale, "fields.leaderName")} name="leaderName" required defaultValue={meeting.leaderName} />

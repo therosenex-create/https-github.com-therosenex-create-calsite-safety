@@ -18,8 +18,8 @@ export const agencies = [
 ] as const;
 
 export const jurisdictions = [
-  { code: "CA", name: "California", kind: "STATE", state: "CA" },
-  { code: "US", name: "United States", kind: "FEDERAL", state: null },
+  { code: "CA", name: "California", kind: "STATE", state: "CA", packCode: "CA", packStatus: "CONFIGURED" },
+  { code: "US", name: "United States", kind: "FEDERAL", state: null, packCode: null, packStatus: "NOT_CONFIGURED" },
 ] as const;
 
 type Source = {

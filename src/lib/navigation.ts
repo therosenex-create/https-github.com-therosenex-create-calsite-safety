@@ -21,6 +21,7 @@ const contractorMore = [
   ["/app/incidents", "nav.incidents"],
   ["/app/drafts", "nav.drafts"],
   ["/app/reminders", "nav.reminders"],
+  ["/app/check-in", "nav.checkIn"],
   ["/app/documents", "nav.files"],
   ["/app/regulatory", "nav.requirements"],
   ["/app/regulatory/reviews", "nav.reviews"],
@@ -63,6 +64,10 @@ const fieldPrimary = [
 ] as const satisfies readonly NavItem[];
 
 const fieldMore = [
+  ["/app/check-in", "nav.checkIn"],
+  ["/app/acknowledge", "nav.acknowledge"],
+  ["/app/training", "nav.training"],
+  ["/app/iipp", "nav.iipp"],
   ["/app/drafts", "nav.drafts"],
   ["/app/settings", "nav.settings"],
 ] as const satisfies readonly NavItem[];

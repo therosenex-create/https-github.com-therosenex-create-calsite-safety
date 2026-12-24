@@ -10,14 +10,26 @@ Guidance in the product is labeled as guidance. A license number stored in the a
 
 | Piece | Choice |
 | --- | --- |
-| App | Next.js App Router, React, TypeScript |
+| App | Next.js 16 App Router, React, TypeScript |
 | UI | Tailwind CSS, mobile-first, English and Spanish |
 | Database | PostgreSQL with Prisma migrations |
 | Auth | Auth.js (NextAuth v5) email and password. Passwords are bcrypt hashes. Sessions are JWTs (12 hours). Authorization reads the membership row on each request |
 | Validation | Zod on every mutation |
-| Tests | Vitest against a real Postgres database |
+| Tests | Vitest against a real Postgres database. GitHub CI also runs Playwright |
 
 Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this release. Server Actions rely on Next.js same-origin checks. Cookies are `SameSite=Lax`. Document downloads are authenticated and scoped to the company.
+
+## Staging slices on draft pull request #56
+
+These slices are on the staging branch only. They are not a production publish.
+
+- Slice 1: isolation regression pack, owner-client allowlist, and a shorter worker phone path
+- Slice 2: worker acknowledgment of training, the company IIPP, and the code of safe practices, plus a protected reminder job that is not scheduled
+- Slice 3: jobsite check-in and check-out
+- Slice 4: California as the first configured regulatory pack, and project time zones
+- Slice 5: all 50 states plus the District of Columbia in the pack selector, with only California configured, and IANA time-zone validation
+- Slice 6: manager check-in view, missed check-out flag, and attendance CSV export
+- Slice 7: field sync status, camera or library photo choice, and a decision that check-in and photos need a connection
 
 ## What works
 
@@ -44,10 +56,10 @@ Auth.js is self-hosted. There is no Clerk account and no OAuth provider in this 
 - City, county, fire, water, school, or Caltrans ordinances. Contacts and notes stay empty until someone types them, and a city name does not load a rule
 - Most of Title 8. Partial summaries include the sections named in Phases 2 and 3. Sections 1724, 5144, 1716.2, 1671.1, and 1671.2 are still unread. Excavation appendix tables were not copied
 - Automated regulatory crawling. Change detection compares catalog text only when called in code and is not scheduled
-- Billing, live object-storage uploads, and invitation email. `getMailer()` records that nothing was sent
+- Billing enforcement. Billing code and Stripe checkout exist, and `BILLING_ENFORCED` defaults off, so a lapsed plan does not make the workspace read-only
+- Live object-storage uploads and invitation email. `getMailer()` records that nothing was sent
 - Password-reset email unless `EMAIL_PROVIDER=resend` is configured. Admin reset links work without email
 - A distributed login rate limiter. Failed sign-ins are counted in Postgres for 15 minutes
-- Playwright in CI. Critical paths are covered in Vitest against Postgres
 - Wage rates, certified-payroll submission, and apprentice ratios. The public-works screen stores pointers and drafts only
 
 ## Crew Sign
@@ -74,7 +86,7 @@ The demonstration seed adds a project code and three demo workers. It does not e
 - Company heat and wildfire-smoke plans tied to the existing catalog codes. The smoke plan asks how the company will check the AQI. The app does not.
 - Page CSP is set in middleware with a per-request script nonce and `strict-dynamic`. Styles still allow inline CSS.
 
-`npm audit` has no critical findings after moving to Auth.js 5.0.0-beta.32 and Vitest 5.1.0. Five high findings remain, and each published fix is a major upgrade (Prisma 7, Next.js 16, or Zod 4) that this release does not take. Those packages stay on the versions the app is tested against.
+The app runs on Next.js 16. `npm audit` in CI checks production dependencies. Prisma stays on the 6.x line this app is tested against.
 
 ## Phase 4 additions
 
@@ -123,7 +135,7 @@ The later build commands numbered local permits as Master Build phase 5, contrac
 | 7. Dashboard, packets, exports, catalog search | Phase 5 | Shipped. No compliance score |
 | 8. Production hardening | Phase 7 | Shipped as health, tests, and the runbook. A live host still needs the Owner's database and `AUTH_SECRET` |
 
-Still deferred: live agency APIs, invitation email, object-storage uploads, billing, crawlers, wage submission, Playwright, and the Prisma 7, Next.js 16, and Zod 4 upgrades.
+Still deferred: live agency APIs, invitation email, object-storage uploads, billing enforcement, crawlers, wage submission, and the Prisma 7 upgrade. Next.js 16 and Playwright in CI are already in this repository. Production publish still needs Owner approval.
 
 ## Phase 2 additions
 
@@ -199,7 +211,7 @@ The app is a Next.js server app. Netlify detects Next.js from this repo (`netlif
 4. From a trusted machine, run `npx prisma migrate deploy` against that database before sending real traffic.
 5. Do not run `npm run db:seed` on a production database.
 
-Backup, restore, health checks, and session rotation are in [docs/OPERATIONS.md](docs/OPERATIONS.md). This repository does not deploy a production site by itself.
+Backup, restore, health checks, and session rotation are in [docs/OPERATIONS.md](docs/OPERATIONS.md). This repository does not deploy a production site by itself. A production publish still needs Owner approval. Staging slices 1 through 7 are on draft pull request #56 and are not a production publish.
 
 Files live in Postgres, so more than one server instance can read them. There is no local upload disk. Larger plan sets should move to object storage later. Netlify Blobs is a fit for files, not for these relational records.
 
@@ -212,12 +224,13 @@ Qualified safety, legal, labor, or engineering review is still required before a
 ## Security notes
 
 - Passwords are hashed with bcrypt. The hash is never returned to the client.
+- Company pages use `tenantPrisma`, which sets `calsite_app` and `app.organization_id`. Row-level security is enabled on tenant tables. `FORCE ROW LEVEL SECURITY` is not enabled. The table-owner client bypasses row-level security and is used for sign-in, billing, catalog reads, consent-gated monitoring, account administration, throttles, and password reset. The isolation pack checks every RLS table for cross-company select and update.
 - Every tenant query filters on `organizationId`. A missing row and another company's row both return not found.
 - Workers cannot create projects, inspections, or roster attendance. They can report an incident and acknowledge their own meeting when their employee email matches.
 - Closing a corrective action or an incident requires an evidence or investigation note.
 - Audit events are append-only in the application. There is no edit API. The database owner can still change those rows, so this is not a tamper-proof ledger.
 - Signature events are append-only in Postgres. The trigger `signature_events_no_update_delete` rejects updates and deletes. A correction is a new void row. Verify recomputes the hash chain.
-- `npm audit` on this lockfile reports no critical findings and five high findings: Prisma through `deepmerge-ts`, PostCSS, and Zod. The published fixes that move Prisma to 7 or Zod to 4 are not applied. PostCSS is a build dependency and was left on the version this app already builds with. Next.js stays on 15.5.28.
+- The app is on Next.js 16.5.1 and Zod 4. Prisma stays on 6.x. CI runs the production dependency audit.
 - Page CSP is set in middleware with a per-request script nonce and `strict-dynamic`. That script policy does not include `'unsafe-inline'`. Styles still allow inline CSS.
 - Accessibility checked here: skip link, header, navigation, main, labels on sign-in and sign-up, and a visible focus outline. This is not a WCAG certification.
 

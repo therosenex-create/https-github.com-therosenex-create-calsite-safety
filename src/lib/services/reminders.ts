@@ -5,9 +5,10 @@ import { PRODUCT_NAME } from "../brand";
 import { bindTenant, tenantPrisma } from "../db";
 import { getMailer, type Mailer } from "../mailer";
 import { pacificLocalToUtc, pacificTodayInput } from "../time";
+import { listMissedCheckouts } from "./arrivals";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const RULES = ["TRAINING_EXPIRING", "DOCUMENT_EXPIRING", "CORRECTIVE_OVERDUE"] as const;
+const RULES = ["TRAINING_EXPIRING", "DOCUMENT_EXPIRING", "CORRECTIVE_OVERDUE", "MISSED_CHECKOUT"] as const;
 
 function db(actor: Actor) {
   bindTenant(actor);
@@ -115,6 +116,13 @@ export async function evaluateReminders(actor: Actor, now = new Date(), mailer: 
       await remember(actor, { rule: "CORRECTIVE_OVERDUE", entityId: row.id, channel: "IN_APP", windowStart, title, body });
       notices.push({ title, body });
     }
+  }
+
+  const missed = await listMissedCheckouts(actor, now);
+  for (const row of missed) {
+    const title = "Check-out is missing";
+    const body = `${row.employee.firstName} ${row.employee.lastName} is still checked in at ${row.project.name}. The record was not closed automatically.`;
+    await remember(actor, { rule: "MISSED_CHECKOUT", entityId: row.id, channel: "IN_APP", windowStart, title, body });
   }
 
   if (notices.length > 0 && (await channelEnabled(actor, "REMINDER_EMAIL", "EMAIL"))) {

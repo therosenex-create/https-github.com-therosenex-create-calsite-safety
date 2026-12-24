@@ -7,6 +7,7 @@ import { getActor, getLocale } from "@/lib/session";
 import { listProjects, listTailgateCadence } from "@/lib/services/work";
 import { formatDateOnly } from "@/lib/time";
 import { createProjectAction } from "@/server/actions";
+import { STATE_PACK_CHOICES, US_TIMEZONES } from "@/lib/regulatory-packs";
 
 const owners = ["PRIVATE", "PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT", "HOMEOWNER", "UNKNOWN"] as const;
 const works = ["UNKNOWN", "POTENTIALLY_APPLICABLE", "NOT_APPLICABLE", "APPLICABLE", "PENDING_QUALIFIED_REVIEW"] as const;
@@ -72,6 +73,18 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               <div className="grid gap-4 md:grid-cols-2">
                 <TextField label={t(locale, "fields.state")} name="state" defaultValue="CA" required />
                 <TextField label={t(locale, "fields.postalCode")} name="postalCode" />
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <SelectField label={t(locale, "fields.timezone")} name="timezone" defaultValue="America/Los_Angeles">
+                  {US_TIMEZONES.map((zone) => (
+                    <option key={zone.id} value={zone.id}>{locale === "es" ? zone.nameEs : zone.nameEn}</option>
+                  ))}
+                </SelectField>
+                <SelectField label={t(locale, "fields.regulatoryPackCode")} name="regulatoryPackCode" defaultValue="">
+                  {STATE_PACK_CHOICES.map((item) => (
+                    <option key={item.code || "none"} value={item.code}>{locale === "es" ? item.nameEs : item.nameEn}</option>
+                  ))}
+                </SelectField>
               </div>
               <SelectField label={t(locale, "fields.ownerType")} name="ownerType" defaultValue="UNKNOWN">
                 <EnumOptions locale={locale} group="OwnerType" values={owners} />

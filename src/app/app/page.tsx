@@ -4,12 +4,83 @@ import { StatusPill } from "@/components/status-pill";
 import { t } from "@/lib/i18n";
 import { formatDateOnly, formatPacific } from "@/lib/time";
 import { getActor, getLocale } from "@/lib/session";
-import { getDashboard, listOpenTasks } from "@/lib/services/work";
+import { getDashboard, getWorkerToday, listOpenTasks } from "@/lib/services/work";
 import { listAwaitingSignatures } from "@/lib/services/crew-sign";
+import { listPendingAcknowledgments } from "@/lib/services/acknowledgments";
+import { getOwnOpenArrival } from "@/lib/services/arrivals";
 
 export default async function DashboardPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
   if (actor.orgKind === "AGENCY") return <AgencyDashboard actor={actor} locale={locale} />;
+  if (actor.role === "WORKER") {
+    const [today, acknowledgments, openArrival] = await Promise.all([
+      getWorkerToday(actor),
+      listPendingAcknowledgments(actor),
+      getOwnOpenArrival(actor),
+    ]);
+    const waiting = acknowledgments.filter((item) => !item.acknowledged);
+    return (
+      <div>
+        <h1 className="font-serif text-3xl text-navy">{t(locale, "worker.today")}</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "worker.todayIntro")}</p>
+        <section className="mt-6">
+          <Link
+            href="/app/check-in"
+            className="flex min-h-14 w-full items-center justify-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
+          >
+            {openArrival ? `${t(locale, "arrival.todayOut")}: ${openArrival.project.name}` : t(locale, "arrival.todayIn")}
+          </Link>
+        </section>
+        <section className="mt-6 space-y-3">
+          <h2 className="font-serif text-2xl text-navy">{t(locale, "ack.title")}</h2>
+          {waiting.length === 0 ? <p className="text-sm text-muted">{t(locale, "ack.none")}</p> : null}
+          {waiting.map((item) => (
+            <Link
+              key={`${item.kind}-${item.recordId}`}
+              href={`/app/acknowledge/${item.kind}/${item.recordId}`}
+              className="flex min-h-14 w-full items-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
+            >
+              {t(locale, "ack.open")}: {item.title}
+            </Link>
+          ))}
+        </section>
+        <section className="mt-6 space-y-3">
+          <h2 className="font-serif text-2xl text-navy">{t(locale, "worker.tailgates")}</h2>
+          {today.tailgates.length === 0 ? <p className="text-sm text-muted">{t(locale, "worker.noTailgates")}</p> : null}
+          {today.tailgates.map((meeting) => (
+            <Link
+              key={meeting.id}
+              href={`/app/meetings/${meeting.id}`}
+              className="flex min-h-14 w-full items-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
+            >
+              {t(locale, "worker.openTailgate")}: {meeting.title}
+            </Link>
+          ))}
+        </section>
+        <section className="mt-8 space-y-3">
+          <h2 className="font-serif text-2xl text-navy">{t(locale, "worker.inspections")}</h2>
+          {today.inspections.length === 0 ? <p className="text-sm text-muted">{t(locale, "worker.noInspections")}</p> : null}
+          {today.inspections.map((inspection) => (
+            <Link
+              key={inspection.id}
+              href={`/app/inspections/${inspection.id}`}
+              className="flex min-h-14 w-full items-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
+            >
+              {t(locale, "worker.openInspection")}: {inspection.project.name}
+            </Link>
+          ))}
+        </section>
+        <section className="mt-8">
+          <Link
+            href="/app/incidents"
+            className="flex min-h-14 w-full items-center justify-center rounded-md bg-amber px-4 text-lg font-semibold text-white"
+          >
+            {t(locale, "worker.reportIncident")}
+          </Link>
+        </section>
+      </div>
+    );
+  }
   const [dash, tasks, awaiting] = await Promise.all([getDashboard(actor), listOpenTasks(actor), listAwaitingSignatures(actor)]);
   const cards = [
     [dash.activeProjects, "dash.projects", "/app/projects"],

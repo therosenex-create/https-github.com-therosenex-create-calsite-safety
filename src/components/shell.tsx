@@ -114,7 +114,8 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
             <FieldOutbox
               organizationId={actor.organizationId}
               userId={actor.userId}
-              pendingLabel={t(locale, "offline.pending")}
+              waitingLabel={t(locale, "offline.waiting")}
+              syncingLabel={t(locale, "offline.syncing")}
               syncedLabel={t(locale, "offline.synced")}
               failedLabel={t(locale, "offline.failed")}
               retryLabel={t(locale, "offline.retry")}

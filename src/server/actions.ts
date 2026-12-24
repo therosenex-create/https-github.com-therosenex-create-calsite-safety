@@ -219,6 +219,7 @@ export async function adminResetLinkAction(userId: string, _prev: ActionState): 
 const projectKeys = [
   "name", "code", "jobsiteName", "streetAddress", "city", "county", "state", "postalCode", "ownerType", "ownerName",
   "publicWorksStatus", "publicWorksRationale", "description", "scopeOfWork", "status", "startDate", "endDate", "jurisdictionConfirmed",
+  "timezone", "regulatoryPackCode",
 ];
 
 export async function createProjectAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -646,7 +647,7 @@ export async function flagSourceAction(sourceId: string, _prev: ActionState, for
 
 export async function updateOrgAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
-    await updateOrganization(await getActor(), values(formData, ["name", "legalName", "dba", "mailingCity", "mailingState", "cslbLicenseNumber", "cslbClassification", "dirRegistrationNumber"]));
+    await updateOrganization(await getActor(), values(formData, ["name", "legalName", "dba", "mailingCity", "mailingState", "cslbLicenseNumber", "cslbClassification", "dirRegistrationNumber", "regulatoryPackCode"]));
   } catch (error) {
     return fail(error);
   }

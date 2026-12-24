@@ -31,6 +31,8 @@ export function InspectionPhoto({
   offlineLabel,
   tooLargeLabel,
   fileLabel,
+  cameraLabel,
+  libraryLabel,
 }: {
   inspectionId: string;
   addLabel: string;
@@ -40,9 +42,12 @@ export function InspectionPhoto({
   offlineLabel: string;
   tooLargeLabel: string;
   fileLabel: string;
+  cameraLabel: string;
+  libraryLabel: string;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [retryFile, setRetryFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [message, setMessage] = useState("");
@@ -80,6 +85,7 @@ export function InspectionPhoto({
       }
       setRetryFile(null);
       if (input.current) input.current.value = "";
+      if (camera.current) camera.current.value = "";
       setStatus("sent");
       setMessage(sentLabel);
       router.refresh();
@@ -95,11 +101,27 @@ export function InspectionPhoto({
 
   return (
     <div className="mt-4 space-y-3">
-      <label className="block">
-        <span className="label">{fileLabel}</span>
+      <p className="hint">{fileLabel}</p>
+      <label className="btn-field w-full cursor-pointer">
+        {cameraLabel}
+        <input
+          ref={camera}
+          className="sr-only"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          capture="environment"
+          disabled={status === "sending"}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void send(file);
+          }}
+        />
+      </label>
+      <label className="btn-secondary min-h-14 w-full cursor-pointer text-base">
+        {libraryLabel}
         <input
           ref={input}
-          className="input w-full min-h-12 text-base"
+          className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           disabled={status === "sending"}

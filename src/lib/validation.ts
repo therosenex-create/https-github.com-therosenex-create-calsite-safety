@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "./errors";
 import { TAILGATE_TOPIC_CODES } from "./tailgate-topics";
 import { parseDateOnly, pacificLocalToUtc } from "./time";
+import { isIanaTimeZone, isKnownPackChoice } from "./regulatory-packs";
 
 const text = (min: number, max: number) => z.string().trim().min(min, "too_small").max(max, "too_big");
 const optionalText = (max: number) =>
@@ -115,6 +116,22 @@ export const projectSchema = z
     startDate: dateOnly,
     endDate: dateOnly,
     jurisdictionConfirmed: z.enum(["yes", "no"]).transform((value) => value === "yes"),
+    timezone: z
+      .string()
+      .trim()
+      .max(64, "too_big")
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => value || "America/Los_Angeles")
+      .refine((value) => isIanaTimeZone(value), "invalid_timezone"),
+    regulatoryPackCode: z
+      .string()
+      .trim()
+      .max(8, "too_big")
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => (value ? value.toUpperCase() : null))
+      .refine((value) => isKnownPackChoice(value), "invalid"),
   })
   .superRefine((value, ctx) => {
     if (value.publicWorksStatus !== "UNKNOWN" && value.publicWorksRationale.trim().length < 20) {
@@ -303,6 +320,14 @@ export const orgSchema = z.object({
   cslbLicenseNumber: optionalText(40),
   cslbClassification: optionalText(120),
   dirRegistrationNumber: optionalText(40),
+  regulatoryPackCode: z
+    .string()
+    .trim()
+    .max(8, "too_big")
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value ? value.toUpperCase() : null))
+    .refine((value) => isKnownPackChoice(value), "invalid"),
 });
 
 export const licenseCheckSchema = z.object({

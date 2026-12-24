@@ -17,20 +17,22 @@ import {
 export function FieldOutbox({
   organizationId,
   userId,
-  pendingLabel,
+  waitingLabel,
+  syncingLabel,
   syncedLabel,
   failedLabel,
   retryLabel,
 }: {
   organizationId: string;
   userId: string;
-  pendingLabel: string;
+  waitingLabel: string;
+  syncingLabel: string;
   syncedLabel: string;
   failedLabel: string;
   retryLabel: string;
 }) {
   const [count, setCount] = useState(0);
-  const [phase, setPhase] = useState<"idle" | "pending" | "synced" | "failed">("idle");
+  const [phase, setPhase] = useState<"idle" | "waiting" | "syncing" | "synced" | "failed">("idle");
   const busy = useRef(false);
   const again = useRef(false);
 
@@ -54,9 +56,9 @@ export function FieldOutbox({
       if (ready.length === 0) {
         if (oversized.length > 0) setPhase("failed");
       } else if (!online) {
-        setPhase("pending");
+        setPhase("waiting");
       } else {
-        setPhase("pending");
+        setPhase("syncing");
         let failed = oversized.length > 0;
         for (let index = 0; index < ready.length; index += QUEUE_BATCH) {
           const chunk = ready.slice(index, index + QUEUE_BATCH);
@@ -68,7 +70,7 @@ export function FieldOutbox({
         }
         const left = visibleToCompany(await readQueue(), organizationId, userId);
         setCount(left.length);
-        setPhase(failed ? "failed" : left.length === 0 ? "synced" : "pending");
+        setPhase(failed ? "failed" : left.length === 0 ? "synced" : "waiting");
       }
       } while (again.current);
     } catch {
@@ -93,7 +95,14 @@ export function FieldOutbox({
   }, [flush]);
 
   if (phase === "idle" && count === 0) return null;
-  const text = phase === "synced" ? syncedLabel : phase === "failed" ? failedLabel : `${pendingLabel} · ${count}`;
+  const text =
+    phase === "synced"
+      ? syncedLabel
+      : phase === "failed"
+        ? failedLabel
+        : phase === "syncing"
+          ? `${syncingLabel} · ${count}`
+          : `${waitingLabel} · ${count}`;
   return (
     <div className="mb-4" role="status">
       <p className={phase === "failed" ? "alert" : "note"}>{text}</p>

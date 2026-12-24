@@ -2,6 +2,23 @@
 
 Updated when a pull request is opened. Status is what was tested, not an estimate.
 
+## Staging branch, draft pull request #56
+
+This section describes `cursor/fieldbrim-staging-slice-1007`. It is not a production publish. Production publish still needs Owner approval.
+
+- The app is on Next.js 16. GitHub CI runs lint, typecheck, Vitest, the production build, and Playwright.
+- Billing code is present. `BILLING_ENFORCED` defaults off, so billing is not enforced.
+- Company queries use `tenantPrisma` under `calsite_app`. Tenant tables have row-level security. `FORCE ROW LEVEL SECURITY` is not enabled. The table-owner client bypasses row-level security for sign-in, billing, catalog, and related owner paths. The isolation pack covers every RLS table.
+- Slice 1 added that isolation pack, the owner-client allowlist, and the worker phone path.
+- Slice 2 added worker acknowledgments and a protected reminder job. No host scheduler was enabled.
+- Slice 3 added jobsite check-in and check-out.
+- Slice 4 made California the first configured regulatory pack and used the project time zone.
+- Slice 5 listed every state plus the District of Columbia. Only California is configured. Project time zones must be real IANA names.
+- Slice 6 added the manager check-in view, the missed check-out flag, and the attendance CSV export.
+- Slice 7 added field sync status. Check-in and inspection photos still need a connection. Photos are not queued.
+- Staging migrations on this branch were applied only to local databases. They were not applied to production.
+
+
 ## Completed and tested
 
 - **Phase 1 docs** — merged in PR 24. Inventory, schema, security findings, roles, design tokens, phased plan, and pricing.

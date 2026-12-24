@@ -1,11 +1,13 @@
 import type { Actor } from "../src/lib/actor";
+import { prisma } from "../src/lib/db";
+import { IIPP_ELEMENTS } from "../src/lib/iipp-template";
 import { inviteMember, registerCompany } from "../src/lib/services/accounts";
 
 let sequence = 0;
 
 export async function createCompany(name = "Test Builders", accountType: "CONTRACTOR" | "AGENCY" = "CONTRACTOR"): Promise<Actor> {
   sequence += 1;
-  return registerCompany({
+  const actor = await registerCompany({
     companyName: name,
     accountType,
     name: "Ada Admin",
@@ -13,6 +15,23 @@ export async function createCompany(name = "Test Builders", accountType: "CONTRA
     password: "Correct-Horse-1",
     confirmPassword: "Correct-Horse-1",
   });
+  if (accountType === "CONTRACTOR") {
+    await prisma.organization.update({
+      where: { id: actor.organizationId },
+      data: { regulatoryPackCode: "CA" },
+    });
+    const program = await prisma.iippProgram.findUnique({ where: { organizationId: actor.organizationId } });
+    if (program) {
+      await prisma.iippProgram.update({ where: { id: program.id }, data: { packCode: "CA" } });
+      for (const element of IIPP_ELEMENTS) {
+        await prisma.iippElement.updateMany({
+          where: { programId: program.id, key: element.key },
+          data: { citation: element.citation },
+        });
+      }
+    }
+  }
+  return actor;
 }
 
 export async function addWorker(admin: Actor, email = `worker-${Date.now()}@example.com`): Promise<Actor> {

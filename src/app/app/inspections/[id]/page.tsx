@@ -91,7 +91,6 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.photos")}</h2>
         <p className="hint">{t(locale, "hints.photo")}</p>
-        <p className="hint">{t(locale, "offline.photos")}</p>
         <ul className="mt-3 space-y-2 text-sm">
           {inspection.photos.length === 0 ? <li className="text-muted">{t(locale, "empty.photos")}</li> : null}
           {inspection.photos.map((photo) => (
@@ -109,7 +108,9 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
             failedLabel={t(locale, "photo.failed")}
             offlineLabel={t(locale, "photo.offline")}
             tooLargeLabel={t(locale, "photo.tooLarge")}
-            fileLabel={t(locale, "fields.file")}
+            fileLabel={t(locale, "photo.needsConnection")}
+            cameraLabel={t(locale, "photo.camera")}
+            libraryLabel={t(locale, "photo.library")}
           />
         ) : null}
       </section>
