@@ -45,7 +45,20 @@ export function isMarketingPath(pathname: string) {
   return bare.startsWith("/features/");
 }
 
+function isSafeInternalPath(value: string) {
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return false;
+  // Browsers strip tabs and other controls before parsing a Location header.
+  if (/[\u0000-\u001F\u007F\s]/.test(value)) return false;
+  return true;
+}
+
 export function safeInternalPath(value: string) {
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
+  if (!isSafeInternalPath(value)) return "/";
+  try {
+    const decoded = decodeURIComponent(value);
+    if (decoded !== value && !isSafeInternalPath(decoded)) return "/";
+  } catch {
+    return "/";
+  }
   return value;
 }

@@ -20,6 +20,10 @@ describe("Spanish marketing paths", () => {
     expect(isMarketingPath("/es/sign-in")).toBe(true);
     expect(isMarketingPath("/app")).toBe(false);
     expect(safeInternalPath("https://evil.example")).toBe("/");
+    expect(safeInternalPath("/\t/evil.example")).toBe("/");
+    expect(safeInternalPath("/\n/evil.example")).toBe("/");
+    expect(safeInternalPath("/%09/evil.example")).toBe("/");
+    expect(safeInternalPath("/reset-password?token=abc")).toBe("/reset-password?token=abc");
   });
 });
 
@@ -59,6 +63,7 @@ describe("language switch refresh", () => {
     const route = readFileSync("src/app/locale/route.ts", "utf8");
     expect(header).toContain('action="/locale"');
     expect(route).toContain("Location: next");
+    expect(route).toContain("safeInternalPath");
     expect(route).toContain('response.cookies.set("locale"');
   });
 });
