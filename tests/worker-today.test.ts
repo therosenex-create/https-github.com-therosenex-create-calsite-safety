@@ -70,6 +70,10 @@ describe("worker Today and meeting copy", () => {
     expect(t("es", "meetings.paperOriginal")).toMatch(/papel/);
     expect(t("es", "meetings.lang.en")).toBe("Inglés");
     expect(t("es", "worker.reportIncident")).toMatch(/incidente/i);
+    expect(t("es", "worker.tailgates")).toBe("Charlas pendientes de acuse");
+    expect(t("es", "worker.todayIntro")).toMatch(/pendiente de acuse/);
+    expect(t("es", "worker.tailgates")).not.toMatch(/por acusar/);
+    expect(t("es", "worker.todayIntro")).not.toMatch(/acusar recibo/);
     const meetingPage = readFileSync("src/app/app/meetings/[id]/page.tsx", "utf8");
     expect(meetingPage).not.toMatch(/Code:/);
     expect(meetingPage).not.toMatch(/Signed original on paper/);
