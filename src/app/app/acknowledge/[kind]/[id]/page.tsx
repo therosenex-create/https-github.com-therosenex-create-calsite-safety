@@ -5,6 +5,7 @@ import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { acknowledgmentDetailHeading, acknowledgmentTypeAddsInfo, getAcknowledgmentTarget } from "@/lib/services/acknowledgments";
+import { displayStoredText } from "@/lib/stored-text";
 import { acknowledgeRecordAction } from "@/server/ack-actions";
 
 export default async function AcknowledgeDetailPage({ params }: { params: Promise<{ kind: string; id: string }> }) {
@@ -24,7 +25,7 @@ export default async function AcknowledgeDetailPage({ params }: { params: Promis
       {acknowledgmentTypeAddsInfo(locale, target.kind, target.title) ? (
         <p className="text-sm text-muted">{t(locale, `ack.kind.${target.kind}`)}</p>
       ) : null}
-      <p className="whitespace-pre-wrap text-base">{target.summary}</p>
+      <p className="whitespace-pre-wrap text-base">{displayStoredText(locale, target.summary)}</p>
       <p className="note">{t(locale, "ack.note")}</p>
       {target.acknowledged ? (
         <p className="note">{t(locale, "ack.already")}</p>
