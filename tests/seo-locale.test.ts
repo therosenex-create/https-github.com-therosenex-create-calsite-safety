@@ -78,12 +78,12 @@ describe("feature pages", () => {
       expect(words(text), slug).toBeGreaterThanOrEqual(600);
       expect(page!.faqs.length).toBeGreaterThanOrEqual(3);
       expect(page!.shots.length).toBeGreaterThanOrEqual(2);
-      expect(page!.shots.every((shot) => shot.src.includes("/marketing/product/"))).toBe(true);
+      expect(page!.shots.every((shot) => shot.src.includes("/marketing/v2/"))).toBe(true);
       expect(text.toLowerCase()).toMatch(/california/);
       expect(text.toLowerCase()).not.toMatch(/procore integration is available|soc 2 certified|offline capture|nationwide regulatory coverage is/);
       const spanish = featurePage("es", slug);
       expect(spanish, slug).toBeTruthy();
-      expect(spanish!.shots.every((shot) => shot.src.includes("/marketing/product/es/"))).toBe(true);
+      expect(spanish!.shots.every((shot) => shot.src.includes("/marketing/v2/es/"))).toBe(true);
       expect(spanish!.faqs.length).toBeGreaterThanOrEqual(3);
     }
   });

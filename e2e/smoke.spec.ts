@@ -176,7 +176,7 @@ test("a new company signs up, records a project and an incident @mobile", async 
 test("home page positions the product and states the safety guardrail", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep the jobsite safety record your crew can stand behind.");
-  await expect(page.locator("#content")).toContainText("construction safety software for California contractors");
+  await expect(page.locator("#content")).toContainText("safety-management platform for California contractors");
   await expect(page.locator("footer")).toContainText("competent person");
   await expect(page.locator("footer")).toContainText("human review");
   await expect(page.getByRole("link", { name: "Book a demo" }).first()).toBeVisible();

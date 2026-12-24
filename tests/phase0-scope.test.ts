@@ -142,8 +142,8 @@ describe("safety positioning copy", () => {
   it("names the product and states the guardrail in English and Spanish", () => {
     expect(en["landing.lead"]).toBe("Keep the jobsite safety record your crew can stand behind.");
     expect(es["landing.lead"]).toBe("Mantenga el registro de seguridad de la obra en el que su cuadrilla puede confiar.");
-    expect(en["landing.for"]).toMatch(/construction safety software for California contractors/i);
-    expect(es["landing.for"]).toMatch(/software de seguridad en construcción/);
+    expect(en["landing.for"]).toMatch(/safety-management platform for California contractors/i);
+    expect(es["landing.for"]).toMatch(/plataforma de gestión de seguridad/);
     expect(en["landing.not2"]).toMatch(/does not file/i);
     expect(en["landing.not3"]).toMatch(/compliance score/);
     expect(en["landing.not4"]).toMatch(/not a company record/);

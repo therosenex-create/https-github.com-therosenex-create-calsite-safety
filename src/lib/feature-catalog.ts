@@ -46,7 +46,7 @@ const shots = {
 } as const;
 
 function marketingSrc(locale: Locale, file: string) {
-  return locale === "es" ? `/marketing/product/es/${file}` : `/marketing/product/${file}`;
+  return locale === "es" ? `/marketing/v2/es/${file}` : `/marketing/v2/${file}`;
 }
 
 function page(

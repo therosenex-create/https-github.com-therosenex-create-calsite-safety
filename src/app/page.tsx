@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const locale = await getLocale();
   const href = (path: string) => withLocalePrefix(path, locale);
-  const shot = (file: string) => (locale === "es" ? `/marketing/product/es/${file}` : `/marketing/product/${file}`);
+  const shot = (file: string) => (locale === "es" ? `/marketing/v2/es/${file}` : `/marketing/v2/${file}`);
   const phones = [
     { src: shot("phone-dashboard.png"), alt: locale === "es" ? "Cola de trabajo de FieldBrim en un teléfono" : "FieldBrim work queue on a phone" },
     { src: shot("phone-tailgates.png"), alt: locale === "es" ? "Registro de charla y asistencia en un teléfono" : "Tailgate attendance record on a phone" },

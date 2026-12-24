@@ -24,12 +24,15 @@ Cloudflare Web Analytics is cookieless and free. The beacon is not rendered unle
 
 ## Forms
 
-Forms post to `/__forms.html` on the same origin. Submissions are intended for `info@fieldbrim.com`. The `calsite-safety` project currently reports Netlify Forms as not enabled, and this branch does not change that site-level setting. After the Owner approves a settings change:
+Forms post to `/__forms.html` on the same origin. The static skeleton and the live form fields use the same names: `demo-request` and `business-inquiry`, including `form-name`, `subject`, `locale`, and the honeypot field `bot-field`. Submissions are intended for `info@fieldbrim.com`.
 
+The `calsite-safety` project currently reports Netlify Forms as not enabled, and the forms list is empty. Enabling form detection is a site-level setting that also affects production, so this branch does not change it. Until the Owner approves that setting, a local or preview submit shows the fallback message and does not deliver email.
+
+Owner approval needed before delivery can be tested:
 1. Enable form detection on the `calsite-safety` site.
 2. Redeploy so Netlify can detect the forms in `public/__forms.html`.
 3. Add a submission notification to `info@fieldbrim.com` and confirm that address if Netlify asks.
-4. Send a test demo request from the preview and confirm the message arrived.
+4. Send a test demo request and a business inquiry, then confirm both messages arrived at `info@fieldbrim.com`.
 
 Reply target: one business day.
 
