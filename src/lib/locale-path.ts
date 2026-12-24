@@ -33,9 +33,10 @@ export function stripLocalePrefix(pathname: string) {
 }
 
 export function withLocalePrefix(pathname: string, locale: Locale) {
-  const bare = stripLocalePrefix(pathname.split("?")[0] || "/");
-  if (locale !== "es") return bare;
-  return bare === "/" ? "/es" : `/es${bare}`;
+  const [path, query] = pathname.split("?");
+  const bare = stripLocalePrefix(path || "/");
+  const prefixed = locale !== "es" ? bare : bare === "/" ? "/es" : `/es${bare}`;
+  return query ? `${prefixed}?${query}` : prefixed;
 }
 
 export function isMarketingPath(pathname: string) {

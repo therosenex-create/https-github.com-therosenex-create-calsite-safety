@@ -10,7 +10,7 @@ import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { assertLegacyFeaturesEnabled } from "@/lib/feature-flags";
 import { safeInternalPath } from "@/lib/locale-path";
-import { getActor, getLocale } from "@/lib/session";
+import { getActor, getLocale, getUrlLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
 import { requestIp } from "@/lib/request-ip";
@@ -149,6 +149,10 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
     return fail(error);
   }
   try {
+    if ((await getUrlLocale()) === "es") {
+      const jar = await cookies();
+      jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+    }
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
@@ -173,6 +177,10 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     return fail(error);
   }
   try {
+    if ((await getUrlLocale()) === "es") {
+      const jar = await cookies();
+      jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+    }
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),

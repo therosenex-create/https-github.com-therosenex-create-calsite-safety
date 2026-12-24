@@ -5,6 +5,7 @@ import { PlanCard } from "@/components/plan-card";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { PLANS, TRIAL_DAYS, formatPlanPrice, plansFor } from "@/lib/billing/plans";
 import { t } from "@/lib/i18n";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { marketingMetadata, offerJsonLd } from "@/lib/seo";
 import { getLocale, getUrlLocale } from "@/lib/session";
 
@@ -24,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PricingPage() {
   const locale = await getLocale();
   const sections = [
-    ["CONTRACTOR", "pricing.contractors", "/sign-up?type=contractor"],
-    ["AGENCY", "pricing.agencies", "/sign-up?type=agency"],
+    ["CONTRACTOR", "pricing.contractors", withLocalePrefix("/sign-up?type=contractor", locale)],
+    ["AGENCY", "pricing.agencies", withLocalePrefix("/sign-up?type=agency", locale)],
   ] as const;
   return (
     <>

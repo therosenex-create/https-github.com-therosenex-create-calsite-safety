@@ -41,7 +41,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             <TextField label={t(locale, "auth.totp")} name="totp" autoComplete="one-time-code" hint={t(locale, "auth.totpHint")} />
           </ActionForm>
           <p className="mt-4 text-sm">
-            <Link className="underline" href="/forgot-password">{t(locale, "auth.forgotLink")}</Link>
+            <Link className="underline" href={withLocalePrefix("/forgot-password", locale)}>{t(locale, "auth.forgotLink")}</Link>
           </p>
         </div>
       </main>

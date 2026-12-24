@@ -5,6 +5,7 @@ import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
 import { isResetTokenUsable } from "@/lib/services/password-reset";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { getLocale } from "@/lib/session";
 import { resetPasswordAction } from "@/server/actions";
 
@@ -31,7 +32,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           </div>
         ) : (
           <p className="alert mt-6" role="alert">
-            {t(locale, "auth.resetExpired")} <Link className="underline" href="/forgot-password">{t(locale, "auth.forgotSubmit")}</Link>
+            {t(locale, "auth.resetExpired")} <Link className="underline" href={withLocalePrefix("/forgot-password", locale)}>{t(locale, "auth.forgotSubmit")}</Link>
           </p>
         )}
       </main>
