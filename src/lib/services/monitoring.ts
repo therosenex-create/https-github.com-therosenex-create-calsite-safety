@@ -1,5 +1,5 @@
 import type { Actor } from "../actor";
-import { assertCan, assertFeature, assertKind } from "../authz";
+import { assertCan, assertFeature, assertKind, hasFeature } from "../authz";
 import { prisma, tenantPrisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { parseInput, shareRequestSchema } from "../validation";
@@ -145,6 +145,13 @@ async function recordSummaryView(actor: Actor, share: { id: string; contractorOr
 // ---------------------------------------------------------------------------
 // Contractor side
 
+/** Plans that include compliance sharing may accept or change a share. A lapsed workspace can still revoke. */
+function assertComplianceSharing(actor: Actor) {
+  if (hasFeature(actor, "compliance_sharing")) return;
+  if (!actor.access.writable) return;
+  throw new AppError("plan_upgrade_required");
+}
+
 export async function listSharesForContractor(actor: Actor) {
   bindTenant(actor);
   assertKind(actor, "CONTRACTOR");
@@ -158,6 +165,7 @@ export async function listSharesForContractor(actor: Actor) {
 export async function respondToShare(actor: Actor, shareId: string, accept: boolean) {
   bindTenant(actor);
   assertCan(actor, "manage_sharing");
+  assertComplianceSharing(actor);
   const share = await prisma.complianceShare.findFirst({ where: { id: shareId, contractorOrgId: actor.organizationId } });
   if (!share) throw new AppError("not_found");
   if (share.status !== "PENDING") throw new AppError("invalid_state");
@@ -280,6 +288,7 @@ export async function computeSummary(contractorOrgId: string, now = new Date()) 
 export async function setShareScopes(actor: Actor, shareId: string, scopes: string[]) {
   bindTenant(actor);
   assertCan(actor, "manage_sharing");
+  assertComplianceSharing(actor);
   const share = await prisma.complianceShare.findFirst({
     where: { id: shareId, contractorOrgId: actor.organizationId, status: "ACTIVE" },
   });
