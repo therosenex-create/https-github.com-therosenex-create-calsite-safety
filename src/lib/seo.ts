@@ -50,6 +50,7 @@ export function marketingMetadata(input: {
       title: input.title,
       description: input.description,
     },
+    robots: { index: true, follow: true },
   };
 }
 

@@ -206,7 +206,7 @@ export async function PublicHeader({ locale }: { locale: Locale }) {
   const nextPath = `${isMarketingPath(pathname) ? withLocalePrefix(bare, nextLocale) : pathname}${search}`;
   return (
     <header className="pwa-header bg-navy text-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
         <Link href={publicHref(locale, "/")} className="font-serif text-2xl">
           {t(locale, "brand")}
         </Link>

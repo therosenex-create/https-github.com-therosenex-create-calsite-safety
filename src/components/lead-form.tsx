@@ -45,6 +45,7 @@ const copy = {
 export function LeadForm({ locale, kind }: { locale: Locale; kind: FormKind }) {
   const text = copy[locale];
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const subject = kind === "demo-request" ? "FieldBrim demo request" : "FieldBrim business inquiry";
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,11 +56,10 @@ export function LeadForm({ locale, kind }: { locale: Locale; kind: FormKind }) {
       for (const [key, value] of new FormData(form).entries()) {
         if (typeof value === "string") params.append(key, value);
       }
-      const body = params.toString();
       const response = await fetch("/__forms.html", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
+        body: params.toString(),
       });
       setStatus(response.ok ? "sent" : "error");
       if (response.ok) form.reset();
@@ -69,12 +69,18 @@ export function LeadForm({ locale, kind }: { locale: Locale; kind: FormKind }) {
   }
 
   if (status === "sent") {
-    return <p className="note" role="status">{text.sent}</p>;
+    return (
+      <p className="note" role="status">
+        {text.sent}
+      </p>
+    );
   }
 
   return (
-    <form name={kind} method="POST" className="space-y-4" onSubmit={onSubmit}>
+    <form name={kind} method="POST" action="/__forms.html" className="space-y-4" onSubmit={onSubmit}>
       <input type="hidden" name="form-name" value={kind} />
+      <input type="hidden" name="subject" value={subject} />
+      <input type="hidden" name="locale" value={locale} />
       <p className="hidden" aria-hidden="true">
         <label>
           {text.honeypot}
@@ -130,7 +136,11 @@ export function LeadForm({ locale, kind }: { locale: Locale; kind: FormKind }) {
           </button>
         </>
       )}
-      {status === "error" ? <p className="alert" role="alert">{text.error}</p> : null}
+      {status === "error" ? (
+        <p className="alert" role="alert">
+          {text.error}
+        </p>
+      ) : null}
     </form>
   );
 }

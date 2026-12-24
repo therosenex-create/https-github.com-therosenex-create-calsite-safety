@@ -35,11 +35,14 @@ export default async function FeatureDetailPage({ params }: { params: Promise<{ 
     <MarketingPage locale={locale} title={page.title} lead={page.lead}>
       <JsonLd data={faqJsonLd(page.faqs)} />
       <div className="grid gap-4 md:grid-cols-2">
-        {page.shots.map((shot) => (
-          <figure key={shot.src} className="overflow-hidden rounded-xl border border-line bg-sand">
-            <Image className="h-auto w-full" src={shot.src} alt={shot.alt} width={1280} height={800} />
-          </figure>
-        ))}
+        {page.shots.map((shot) => {
+          const phone = shot.src.includes("phone-");
+          return (
+            <figure key={shot.src} className="overflow-hidden rounded-xl border border-line bg-sand">
+              <Image className="h-auto w-full" src={shot.src} alt={shot.alt} width={phone ? 390 : 1280} height={phone ? 844 : 800} />
+            </figure>
+          );
+        })}
       </div>
       {page.sections.map((section) => (
         <section key={section.heading}>
@@ -64,7 +67,7 @@ export default async function FeatureDetailPage({ params }: { params: Promise<{ 
       </section>
       <p className="flex flex-wrap gap-3">
         <Link className="btn" href={withLocalePrefix("/demo", locale)}>
-          {locale === "es" ? "Pedir una demo" : "Book a demo"}
+          {locale === "es" ? "Pedir una demostración" : "Book a demo"}
         </Link>
         <Link className="btn-secondary" href={withLocalePrefix("/features", locale)}>
           {locale === "es" ? "Todas las funciones" : "All features"}

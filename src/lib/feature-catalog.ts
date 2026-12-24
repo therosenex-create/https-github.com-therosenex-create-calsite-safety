@@ -20,30 +20,34 @@ export type FeatureCard = {
 
 const shots = {
   tailgates: [
-    { src: "/marketing/tailgates.png", altEn: "Demonstration tailgate list in FieldBrim", altEs: "Lista de charlas de demostración en FieldBrim" },
-    { src: "/marketing/phone-tailgates.png", altEn: "Phone view of a demonstration tailgate record", altEs: "Vista de teléfono de un registro de charla de demostración" },
+    { file: "tailgates.png", altEn: "FieldBrim tailgate record with attendance", altEs: "Registro de charla de FieldBrim con asistencia" },
+    { file: "phone-tailgates.png", altEn: "Phone view of a FieldBrim tailgate attendance record", altEs: "Vista de teléfono de un registro de asistencia a una charla" },
   ],
   iipp: [
-    { src: "/marketing/dashboard.png", altEn: "Demonstration dashboard with IIPP status", altEs: "Tablero de demostración con el estado del IIPP" },
-    { src: "/marketing/phone-iipp.png", altEn: "Phone view of the demonstration IIPP workspace", altEs: "Vista de teléfono del espacio IIPP de demostración" },
+    { file: "iipp.png", altEn: "FieldBrim IIPP workspace mapped to 8 CCR 3203 headings", altEs: "Espacio IIPP de FieldBrim alineado con los encabezados de 8 CCR 3203" },
+    { file: "phone-iipp.png", altEn: "Phone view of the FieldBrim IIPP workspace", altEs: "Vista de teléfono del espacio IIPP de FieldBrim" },
   ],
   inspections: [
-    { src: "/marketing/inspections.png", altEn: "Demonstration inspection list", altEs: "Lista de inspecciones de demostración" },
-    { src: "/marketing/phone-inspections.png", altEn: "Phone view of a demonstration inspection", altEs: "Vista de teléfono de una inspección de demostración" },
+    { file: "inspections.png", altEn: "FieldBrim jobsite inspection with field prompts", altEs: "Inspección de obra en FieldBrim con indicaciones de campo" },
+    { file: "phone-inspections.png", altEn: "Phone view of a FieldBrim inspection", altEs: "Vista de teléfono de una inspección en FieldBrim" },
   ],
   training: [
-    { src: "/marketing/dashboard.png", altEn: "Demonstration dashboard listing training dates", altEs: "Tablero de demostración con fechas de capacitación" },
-    { src: "/marketing/phone-training.png", altEn: "Phone view of demonstration training records", altEs: "Vista de teléfono de registros de capacitación de demostración" },
+    { file: "training.png", altEn: "FieldBrim training records for the company file", altEs: "Registros de capacitación de FieldBrim para el archivo de la empresa" },
+    { file: "phone-training.png", altEn: "Phone view of FieldBrim training records", altEs: "Vista de teléfono de registros de capacitación en FieldBrim" },
   ],
   incidents: [
-    { src: "/marketing/dashboard.png", altEn: "Demonstration dashboard with open incident counts", altEs: "Tablero de demostración con conteos de incidentes abiertos" },
-    { src: "/marketing/phone-incidents.png", altEn: "Phone view of a demonstration incident record", altEs: "Vista de teléfono de un registro de incidente de demostración" },
+    { file: "incidents.png", altEn: "FieldBrim incident list for the company file", altEs: "Lista de incidentes de FieldBrim para el archivo de la empresa" },
+    { file: "phone-incidents.png", altEn: "Phone view of FieldBrim incident records", altEs: "Vista de teléfono de registros de incidentes en FieldBrim" },
   ],
   monitoring: [
-    { src: "/marketing/dashboard.png", altEn: "Demonstration organization monitoring summary", altEs: "Resumen de monitoreo de organización de demostración" },
-    { src: "/marketing/phone-dashboard.png", altEn: "Phone view of the demonstration dashboard", altEs: "Vista de teléfono del tablero de demostración" },
+    { file: "dashboard.png", altEn: "FieldBrim work queue used for company follow-up", altEs: "Cola de trabajo de FieldBrim para el seguimiento de la empresa" },
+    { file: "phone-dashboard.png", altEn: "Phone view of the FieldBrim work queue", altEs: "Vista de teléfono de la cola de trabajo de FieldBrim" },
   ],
 } as const;
+
+function marketingSrc(locale: Locale, file: string) {
+  return locale === "es" ? `/marketing/es/${file}` : `/marketing/${file}`;
+}
 
 function page(
   locale: Locale,
@@ -56,15 +60,15 @@ function page(
   return {
     slug,
     ...copy,
-    shots: shots[shotKey].map((shot) => ({ src: shot.src, alt: locale === "es" ? shot.altEs : shot.altEn })),
+    shots: shots[shotKey].map((shot) => ({ src: marketingSrc(locale, shot.file), alt: locale === "es" ? shot.altEs : shot.altEn })),
   };
 }
 
 export function featureCards(locale: Locale): FeatureCard[] {
   if (locale === "es") {
     return [
-      { slug: "tailgates", title: "Charlas y asistencia", summary: "Registre la charla, quién asistió y el seguimiento, en inglés o español." },
-      { slug: "iipp", title: "Espacio de trabajo IIPP", summary: "Mantenga los elementos del IIPP alineados con los encabezados de 8 CCR §3203." },
+      { slug: "tailgates", title: "Charlas y asistencia", summary: "Deje constancia de la charla, de quién asistió y del seguimiento, en inglés o español." },
+      { slug: "iipp", title: "Espacio de trabajo IIPP", summary: "Mantenga el programa escrito de la empresa alineado con los encabezados de 8 CCR §3203." },
       { slug: "inspections", title: "Inspecciones y acciones correctivas", summary: "Anote hallazgos, asigne responsables y cierre el trabajo con una nota de evidencia." },
       { slug: "training", title: "Registros de capacitación", summary: "Guarde proveedor, fechas y vencimiento cuando su empresa los ingresa." },
       { slug: "incidents", title: "Incidentes", summary: "Registre lo ocurrido, limite lo que ve un trabajador y conserve las notas de investigación." },
@@ -72,8 +76,8 @@ export function featureCards(locale: Locale): FeatureCard[] {
     ];
   }
   return [
-    { slug: "tailgates", title: "Tailgates and attendance", summary: "Record the meeting, who attended, and the follow-up, in English or Spanish." },
-    { slug: "iipp", title: "IIPP workspace", summary: "Keep IIPP elements aligned to the headings in 8 CCR §3203." },
+    { slug: "tailgates", title: "Tailgates and attendance", summary: "Keep the meeting, attendance, and follow-up with the job, in English or Spanish." },
+    { slug: "iipp", title: "IIPP workspace", summary: "Keep the written company program aligned to the headings in 8 CCR §3203." },
     { slug: "inspections", title: "Inspections and corrective actions", summary: "Log findings, assign owners, and close work with an evidence note." },
     { slug: "training", title: "Training records", summary: "Store provider, dates, and expiration when your company enters those dates." },
     { slug: "incidents", title: "Incidents", summary: "Record what happened, limit what a worker can see, and keep investigation notes." },
@@ -88,9 +92,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "tailgates",
       {
         title: "Tailgate meetings and attendance records",
-        description: "Record California construction tailgate meetings, attendance, and follow-up in FieldBrim. English and Spanish. Not a Cal/OSHA filing.",
-        lead: "A tailgate is useful only if the record shows what was discussed, who was there, and what still needs follow-up. FieldBrim keeps that meeting record with the project, in English or Spanish.",
+        description: "Record California construction tailgate meetings, attendance, and follow-up in FieldBrim. English and Spanish. Built for contractor job files.",
+        lead: "FieldBrim keeps the tailgate with the project so a contractor can show what was discussed, who attended, and what still needs follow-up. The same workspace works in English and Spanish.",
         sections: [
+          {
+            heading: "A meeting record the crew and the office can both use",
+            paragraphs: [
+              "California contractors run toolbox and tailgate meetings on active jobs, then need a record that survives the week. FieldBrim stores the meeting on the project: the leader, the discussion, attendance, and any follow-up the company writes down. The office can open the same record later without reconstructing the meeting from texts or paper that never made it back to the trailer.",
+              "The product is built first for California construction work, including the meeting cadence contractors already track against Construction Safety Orders. The same record structure can support a contractor who later works outside California, because the company still needs a meeting, a crew list, and a follow-up. FieldBrim does not claim that one California rule is the rule in every state.",
+            ],
+          },
           {
             heading: "What the tailgate record holds",
             paragraphs: [
@@ -130,9 +141,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       },
       {
         title: "Charlas de seguridad y registros de asistencia",
-        description: "Registre charlas de construcción en California, la asistencia y el seguimiento en FieldBrim. Inglés y español. No es una presentación ante Cal/OSHA.",
-        lead: "Una charla sirve cuando el registro muestra qué se habló, quién estuvo y qué falta. FieldBrim guarda esa reunión con el proyecto, en inglés o español.",
+        description: "Registre charlas de construcción en California, la asistencia y el seguimiento en FieldBrim. Inglés y español. Pensado para el archivo de la obra.",
+        lead: "FieldBrim guarda la charla con el proyecto para que el contratista pueda mostrar qué se habló, quién asistió y qué seguimiento falta. El mismo espacio funciona en inglés y español.",
         sections: [
+          {
+            heading: "Un registro que sirve a la cuadrilla y a la oficina",
+            paragraphs: [
+              "Los contratistas de California realizan charlas en obras activas y después necesitan un registro que dure más que la semana. FieldBrim guarda la reunión en el proyecto: quien la dirige, lo hablado, la asistencia y el seguimiento que la empresa anota. La oficina puede abrir el mismo registro después, sin reconstruir la charla a partir de mensajes o papeles que no llegaron.",
+              "El producto está pensado primero para el trabajo de construcción en California, incluida la cadencia de reuniones que los contratistas ya siguen. La misma estructura puede servir a un contratista que más adelante trabaje fuera de California, porque la empresa sigue necesitando una reunión, una lista de cuadrilla y un seguimiento. FieldBrim no afirma que una regla de California sea la regla en todos los estados.",
+            ],
+          },
           {
             heading: "Qué guarda el registro de la charla",
             paragraphs: [
@@ -176,9 +194,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "iipp",
       {
         title: "IIPP workspace for 8 CCR 3203 headings",
-        description: "Keep a California IIPP workspace mapped to 8 CCR §3203 headings. FieldBrim stores the program your company writes. It is not a legal determination.",
-        lead: "An Injury and Illness Prevention Program is a written company program, not a score. FieldBrim gives the company a workspace for the IIPP elements, revisions, and the person who administers the program.",
+        description: "Keep a California IIPP workspace mapped to 8 CCR §3203 headings. FieldBrim stores the program your company writes.",
+        lead: "An Injury and Illness Prevention Program is the written program a California employer actually uses. FieldBrim gives the company one workspace for the elements, revisions, and the person who administers that program.",
         sections: [
+          {
+            heading: "Keep the written program where the rest of the safety file lives",
+            paragraphs: [
+              "Contractors often keep the IIPP in a binder that nobody opens until someone asks for it. FieldBrim puts the program next to tailgates, training, inspections, and incidents, so the written program and the records of daily work stay in the same company workspace. An admin or safety manager can name the administrator, record the review date, and update the element that changed after a new project or crew.",
+              "The workspace is mapped to California 8 CCR §3203 headings because that is the starting market. The product does not claim nationwide IIPP or injury-prevention program coverage. A contractor expanding to another state still uses FieldBrim as the company file, and a qualified person still checks the rules that apply there.",
+            ],
+          },
           {
             heading: "Elements tied to the DIR headings",
             paragraphs: [
@@ -212,9 +237,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       },
       {
         title: "Espacio de trabajo IIPP para los encabezados de 8 CCR 3203",
-        description: "Mantenga un espacio IIPP de California alineado con 8 CCR §3203. FieldBrim guarda el programa que escribe su empresa. No es una determinación legal.",
-        lead: "Un Programa de Prevención de Lesiones y Enfermedades es un programa escrito de la empresa, no una puntuación. FieldBrim da un espacio para los elementos, las revisiones y la persona que administra el programa.",
+        description: "Mantenga un espacio IIPP de California alineado con 8 CCR §3203. FieldBrim guarda el programa que escribe su empresa.",
+        lead: "Un Programa de Prevención de Lesiones y Enfermedades es el programa escrito que realmente usa un empleador de California. FieldBrim da un solo espacio para los elementos, las revisiones y la persona que administra ese programa.",
         sections: [
+          {
+            heading: "Guarde el programa escrito junto al resto del archivo de seguridad",
+            paragraphs: [
+              "Muchos contratistas guardan el IIPP en una carpeta que nadie abre hasta que alguien lo pide. FieldBrim coloca el programa junto a las charlas, la capacitación, las inspecciones y los incidentes, para que el programa escrito y el trabajo diario permanezcan en el mismo espacio. Un administrador o gerente de seguridad puede nombrar al administrador, registrar la fecha de revisión y actualizar el elemento que cambió.",
+              "El espacio sigue los encabezados de 8 CCR §3203 de California porque ese es el mercado inicial. El producto no afirma cobertura nacional del IIPP ni de programas de prevención. Un contratista que se expanda a otro estado sigue usando FieldBrim como archivo de la empresa, y una persona calificada revisa las reglas que correspondan allí.",
+            ],
+          },
           {
             heading: "Elementos ligados a los encabezados del DIR",
             paragraphs: [
@@ -251,9 +283,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "inspections",
       {
         title: "Jobsite inspections and corrective actions",
-        description: "Record construction inspections, findings, photos, and corrective actions in FieldBrim. Closing an action needs an evidence note. No compliance score.",
-        lead: "An inspection is useful when the finding, the person responsible, and the closeout note stay together. FieldBrim keeps that chain on the project record.",
+        description: "Record construction inspections, findings, photos, and corrective actions in FieldBrim. Closing an action needs an evidence note.",
+        lead: "FieldBrim keeps the finding, the person responsible, and the closeout note on the same project record, so unfinished safety work stays visible until someone closes it.",
         sections: [
+          {
+            heading: "Turn a site walk into a record the next person can finish",
+            paragraphs: [
+              "A safety manager walks the job, sees a condition, and needs more than a photo on a phone. FieldBrim stores the inspection on the project, then keeps each finding with severity, immediate action, the responsible person, and the due date the company sets. Photos stay with the company file. The next person can see what was found and what is still open.",
+              "This is the inspection workflow FieldBrim ships today. It is not a camera-first hazard app, and it does not score the job. The same record structure can travel with a contractor who later works outside California, while the competent person on site still decides whether the work can continue.",
+            ],
+          },
           {
             heading: "From the walkthrough to the finding",
             paragraphs: [
@@ -288,9 +327,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       },
       {
         title: "Inspecciones de obra y acciones correctivas",
-        description: "Registre inspecciones de construcción, hallazgos, fotos y acciones correctivas en FieldBrim. Cerrar una acción requiere una nota de evidencia. Sin puntuación de cumplimiento.",
-        lead: "Una inspección sirve cuando el hallazgo, la persona responsable y la nota de cierre permanecen juntos. FieldBrim guarda esa cadena en el registro del proyecto.",
+        description: "Registre inspecciones de construcción, hallazgos, fotos y acciones correctivas en FieldBrim. Cerrar una acción requiere una nota de evidencia.",
+        lead: "FieldBrim guarda el hallazgo, la persona responsable y la nota de cierre en el mismo registro del proyecto, para que el trabajo de seguridad pendiente siga visible hasta que alguien lo cierre.",
         sections: [
+          {
+            heading: "Convierta el recorrido en un registro que otra persona puede terminar",
+            paragraphs: [
+              "Un gerente de seguridad recorre la obra y necesita más que una foto en el teléfono. FieldBrim guarda la inspección en el proyecto y mantiene cada hallazgo con severidad, acción inmediata, persona responsable y la fecha que fija la empresa. Las fotos permanecen en el archivo de la empresa. La siguiente persona puede ver qué se encontró y qué sigue abierto.",
+              "Este es el flujo de inspección que FieldBrim ofrece hoy. No es una aplicación de peligros centrada en la cámara y no califica la obra. La misma estructura puede acompañar a un contratista que más adelante trabaje fuera de California, mientras la persona competente en el sitio sigue decidiendo si el trabajo puede continuar.",
+            ],
+          },
           {
             heading: "Del recorrido al hallazgo",
             paragraphs: [
@@ -326,9 +372,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "training",
       {
         title: "Employee training records",
-        description: "Store construction training records with provider, completion date, and expiration when entered. FieldBrim does not certify a credential.",
-        lead: "Training records help a contractor show what was entered for each worker. FieldBrim stores the provider, dates, and evidence note. A blank expiration means no expiration was entered.",
+        description: "Store construction training records with provider, completion date, and expiration when entered. FieldBrim keeps the company file ready for a later review.",
+        lead: "FieldBrim keeps a training record for each worker: the topic, provider, dates the company entered, and an evidence note. The company file stays ready when someone later asks what was recorded.",
         sections: [
+          {
+            heading: "A training file that stays with the worker and the company",
+            paragraphs: [
+              "Contractors need to know which worker completed which topic, who provided it, and whether the company entered an expiration. FieldBrim stores that record with the employee. If the company entered an expiration within 30 days, the project page can list it so someone can follow up. Blank stays blank. FieldBrim does not invent a date and does not send automatic certification alerts.",
+              "The training file is part of the same safety workspace as tailgates, inspections, and incidents. That structure can support a contractor working in California today and a contractor who later adds jobs in other states. FieldBrim does not claim that a stored title proves a credential is valid in any jurisdiction.",
+            ],
+          },
           {
             heading: "What a training record stores",
             paragraphs: [
@@ -363,9 +416,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       },
       {
         title: "Registros de capacitación del personal",
-        description: "Guarde registros de capacitación con proveedor, fecha y vencimiento cuando se ingresa. FieldBrim no certifica una credencial.",
-        lead: "Los registros de capacitación ayudan a mostrar lo que se ingresó para cada trabajador. FieldBrim guarda el proveedor, las fechas y la nota de evidencia. Un vencimiento en blanco significa que no se ingresó una fecha.",
+        description: "Guarde registros de capacitación con proveedor, fecha y vencimiento cuando se ingresa. FieldBrim deja el archivo de la empresa listo para una revisión posterior.",
+        lead: "FieldBrim guarda un registro de capacitación para cada trabajador: el tema, el proveedor, las fechas que ingresó la empresa y una nota de evidencia. El archivo queda listo cuando alguien pregunta después qué se registró.",
         sections: [
+          {
+            heading: "Un archivo de capacitación que permanece con el trabajador y la empresa",
+            paragraphs: [
+              "Los contratistas necesitan saber qué trabajador completó cada tema, quién lo impartió y si la empresa ingresó un vencimiento. FieldBrim guarda ese registro con el empleado. Si la empresa ingresó un vencimiento dentro de 30 días, la página del proyecto puede listarlo para que alguien dé seguimiento. Lo que está en blanco permanece en blanco. FieldBrim no inventa una fecha ni envía alertas automáticas de certificación.",
+              "El archivo de capacitación forma parte del mismo espacio de seguridad que las charlas, las inspecciones y los incidentes. Esa estructura puede servir a un contratista que trabaja hoy en California y a uno que más adelante sume obras en otros estados. FieldBrim no afirma que un título guardado pruebe que una credencial es válida en ninguna jurisdicción.",
+            ],
+          },
           {
             heading: "Qué guarda un registro de capacitación",
             paragraphs: [
@@ -402,9 +462,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "incidents",
       {
         title: "Incident records for the company file",
-        description: "Record construction incidents in FieldBrim. Workers see their own reports. Investigation notes stay with admins and safety managers. Not an agency filing.",
-        lead: "When something happens on site, the company needs a record of what was reported, who can see it, and what investigation notes were added later.",
+        description: "Record construction incidents in FieldBrim. Workers see their own reports. Investigation notes stay with admins and safety managers.",
+        lead: "When something happens on site, FieldBrim keeps the company record of what was reported, who can see it, and what investigation notes were added later.",
         sections: [
+          {
+            heading: "A company incident file with role limits built in",
+            paragraphs: [
+              "A worker can report an incident from the same workspace the company already uses for inspections and tailgates. Workers see only their own reports. Admins and safety managers can review company incidents and add investigation notes that stay hidden from workers. That role limit is part of the product, so a worker does not see another person's investigation detail.",
+              "FieldBrim is not the emergency response and does not file with an agency. If someone may be in imminent danger, follow the site emergency plan and contact emergency services. The company record can later support a California review or a review in another state. FieldBrim stores what was entered. It does not decide recordability.",
+            ],
+          },
           {
             heading: "Who can see an incident",
             paragraphs: [
@@ -439,8 +506,15 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       {
         title: "Registros de incidentes para el archivo de la empresa",
         description: "Registre incidentes de construcción en FieldBrim. Los trabajadores ven sus propios reportes. Las notas de investigación quedan con administradores y gerentes de seguridad.",
-        lead: "Cuando ocurre algo en la obra, la empresa necesita un registro de lo reportado, quién puede verlo y qué notas de investigación se agregaron después.",
+        lead: "Cuando ocurre algo en la obra, FieldBrim guarda el registro de la empresa: lo reportado, quién puede verlo y qué notas de investigación se agregaron después.",
         sections: [
+          {
+            heading: "Un archivo de incidentes con límites de rol incorporados",
+            paragraphs: [
+              "Un trabajador puede reportar un incidente desde el mismo espacio que la empresa ya usa para inspecciones y charlas. Los trabajadores ven solo sus propios reportes. Los administradores y gerentes de seguridad pueden revisar los incidentes de la empresa y agregar notas de investigación que permanecen ocultas para los trabajadores. Ese límite de rol forma parte del producto.",
+              "FieldBrim no es la respuesta de emergencia y no presenta documentos ante una agencia. Si alguien puede estar en peligro inminente, siga el plan de emergencia y contacte a los servicios de emergencia. El registro de la empresa puede servir después para una revisión en California o en otro estado. FieldBrim guarda lo que se ingresó. No decide si el evento es registrable.",
+            ],
+          },
           {
             heading: "Quién puede ver un incidente",
             paragraphs: [
@@ -476,9 +550,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       "organization-monitoring",
       {
         title: "Consent-based monitoring for general contractors",
-        description: "General contractors, owners, and consultants can review a consent-based FieldBrim safety summary: counts and statuses only. No compliance score.",
+        description: "General contractors, owners, and consultants can review a consent-based FieldBrim safety summary: counts and statuses only.",
         lead: "A general contractor often needs to know whether a subcontractor is keeping safety records. FieldBrim shows a summary only after the contractor accepts the share.",
         sections: [
+          {
+            heading: "See unfinished safety work without taking the contractor's file",
+            paragraphs: [
+              "General contractors, owners, and consultants need a practical way to follow up with subcontractors. FieldBrim organization monitoring shows counts and statuses after the contractor accepts a share: open corrective actions, stored training dates, incident counts, and similar rollups. The contractor keeps the narratives, photos, and written IIPP. The organization uses the summary to decide whom to call.",
+              "This monitoring model starts with California contractors and the organizations that hire them. It can support a later national rollout because consent, counts, and a named follow-up do not depend on one state's ordinance list. FieldBrim does not claim nationwide regulatory coverage, a Procore connector, or a compliance score.",
+            ],
+          },
           {
             heading: "Consent comes first",
             paragraphs: [
@@ -512,9 +593,16 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
       },
       {
         title: "Monitoreo con consentimiento para contratistas generales",
-        description: "Contratistas generales, propietarios y consultores pueden revisar un resumen de seguridad de FieldBrim con consentimiento: solo conteos y estados. Sin puntuación de cumplimiento.",
+        description: "Contratistas generales, propietarios y consultores pueden revisar un resumen de seguridad de FieldBrim con consentimiento: solo conteos y estados.",
         lead: "Un contratista general a menudo necesita saber si un subcontratista lleva registros de seguridad. FieldBrim muestra un resumen solo después de que el contratista acepta compartir.",
         sections: [
+          {
+            heading: "Vea el trabajo de seguridad pendiente sin llevarse el archivo del contratista",
+            paragraphs: [
+              "Los contratistas generales, propietarios y consultores necesitan una forma práctica de dar seguimiento a los subcontratistas. El monitoreo de organizaciones en FieldBrim muestra conteos y estados después de que el contratista acepta compartir: acciones correctivas abiertas, fechas de capacitación guardadas, conteos de incidentes y resúmenes similares. El contratista conserva las narrativas, las fotos y el IIPP escrito. La organización usa el resumen para decidir a quién llamar.",
+              "Este modelo de monitoreo empieza con contratistas de California y las organizaciones que los contratan. Puede apoyar una expansión nacional posterior porque el consentimiento, los conteos y un seguimiento con nombre no dependen de la lista de ordenanzas de un solo estado. FieldBrim no afirma cobertura regulatoria nacional, un conector con Procore ni una puntuación de cumplimiento.",
+            ],
+          },
           {
             heading: "Primero el consentimiento",
             paragraphs: [

@@ -8,7 +8,8 @@
     <!-- Static skeletons so Netlify can detect Next.js forms at deploy time. -->
     <form name="demo-request" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
       <input type="hidden" name="form-name" value="demo-request" />
-      <input type="hidden" name="subject" value="FieldBrim demo request from %{formName}" />
+      <input type="hidden" name="subject" value="FieldBrim demo request" />
+      <input type="hidden" name="locale" value="en" />
       <input name="bot-field" />
       <input name="name" />
       <input name="email" type="email" />
@@ -20,7 +21,8 @@
     </form>
     <form name="business-inquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
       <input type="hidden" name="form-name" value="business-inquiry" />
-      <input type="hidden" name="subject" value="FieldBrim business inquiry from %{formName}" />
+      <input type="hidden" name="subject" value="FieldBrim business inquiry" />
+      <input type="hidden" name="locale" value="en" />
       <input name="bot-field" />
       <input name="name" />
       <input name="email" type="email" />

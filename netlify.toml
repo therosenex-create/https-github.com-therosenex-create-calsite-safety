@@ -69,3 +69,14 @@ Cache-Control = "public, max-age=31536000, immutable"
 for = "/icons/*"
 [headers.values]
 Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+for = "/marketing/*"
+[headers.values]
+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+# Deploy previews are for Owner review. Keep them out of search indexes.
+[[context.deploy-preview.headers]]
+for = "/*"
+[context.deploy-preview.headers.values]
+X-Robots-Tag = "noindex, nofollow"

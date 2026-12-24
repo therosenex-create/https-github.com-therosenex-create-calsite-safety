@@ -26,10 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const locale = await getLocale();
   const href = (path: string) => withLocalePrefix(path, locale);
+  const shot = (file: string) => (locale === "es" ? `/marketing/es/${file}` : `/marketing/${file}`);
   const phones = [
-    { src: "/marketing/phone-dashboard.png", alt: locale === "es" ? "Tablero de demostración en un teléfono" : "Demonstration dashboard on a phone" },
-    { src: "/marketing/phone-tailgates.png", alt: locale === "es" ? "Charlas de demostración en un teléfono" : "Demonstration tailgates on a phone" },
-    { src: "/marketing/phone-inspections.png", alt: locale === "es" ? "Inspecciones de demostración en un teléfono" : "Demonstration inspections on a phone" },
+    { src: shot("phone-dashboard.png"), alt: locale === "es" ? "Cola de trabajo de FieldBrim en un teléfono" : "FieldBrim work queue on a phone" },
+    { src: shot("phone-tailgates.png"), alt: locale === "es" ? "Registro de charla y asistencia en un teléfono" : "Tailgate attendance record on a phone" },
+    { src: shot("phone-inspections.png"), alt: locale === "es" ? "Inspección de obra en un teléfono" : "Jobsite inspection on a phone" },
   ];
   return (
     <>
@@ -38,12 +39,12 @@ export default async function HomePage() {
       <JsonLd data={softwareJsonLd()} />
       <main id="content" className="bg-white">
         <section className="bg-navy text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 md:grid-cols-2 md:gap-10 md:py-16">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-orange">{t(locale, "tagline")}</p>
-              <h1 className="mt-4 max-w-xl font-serif text-4xl leading-tight md:text-5xl">{t(locale, "landing.lead")}</h1>
-              <p className="mt-4 max-w-xl text-lg text-white/80">{t(locale, "landing.for")}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-orange md:text-sm">{t(locale, "tagline")}</p>
+              <h1 className="mt-3 max-w-xl font-serif text-3xl leading-tight md:mt-4 md:text-5xl">{t(locale, "landing.lead")}</h1>
+              <p className="mt-3 max-w-xl text-base text-white/80 md:mt-4 md:text-lg">{t(locale, "landing.for")}</p>
+              <div className="mt-5 flex flex-wrap gap-3 md:mt-8">
                 <Link className="btn bg-orange hover:bg-orange-deep" href={href("/demo")}>
                   {t(locale, "landing.demo")}
                 </Link>
@@ -54,17 +55,17 @@ export default async function HomePage() {
                   {t(locale, "nav.pricing")}
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-white/70">{t(locale, "signup.trial")}</p>
+              <p className="mt-3 text-sm text-white/70">{t(locale, "signup.trial")}</p>
             </div>
             <div className="md:hidden">
-              <figure className="mx-auto max-w-[240px] overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card">
-                <Image className="h-auto w-full" src={phones[0].src} alt={phones[0].alt} width={390} height={844} />
+              <figure className="mx-auto max-w-[220px] overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card">
+                <Image className="h-auto w-full" src={phones[0].src} alt={phones[0].alt} width={390} height={844} priority />
               </figure>
             </div>
             <div className="hidden grid-cols-3 gap-3 md:grid">
-              {phones.map((phone) => (
+              {phones.map((phone, index) => (
                 <figure key={phone.src} className="overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card">
-                  <Image className="h-auto w-full" src={phone.src} alt={phone.alt} width={390} height={844} />
+                  <Image className="h-auto w-full" src={phone.src} alt={phone.alt} width={390} height={844} priority={index === 0} />
                 </figure>
               ))}
             </div>
@@ -74,7 +75,7 @@ export default async function HomePage() {
         <section className="border-b border-line bg-sand">
           <div className="mx-auto max-w-6xl px-4 py-10">
             <h2 className="font-serif text-2xl text-navy">{t(locale, "landing.caTitle")}</h2>
-            <ul className="mt-6 grid gap-4 md:grid-cols-4">
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(["landing.ca1", "landing.ca2", "landing.ca3", "landing.ca4"] as const).map((key) => (
                 <li key={key} className="card text-sm leading-6">
                   {t(locale, key)}
@@ -104,7 +105,7 @@ export default async function HomePage() {
                 {t(locale, "nav.features")}
               </Link>
             </div>
-            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {featureCards(locale).map((card) => (
                 <li key={card.slug} className="card border-t-4 border-t-orange">
                   <h3 className="font-serif text-xl text-navy">{card.title}</h3>

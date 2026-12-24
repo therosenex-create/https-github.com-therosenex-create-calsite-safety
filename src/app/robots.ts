@@ -8,6 +8,7 @@ const FALLBACK = "https://calsite-safety.netlify.app";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const SITE = (await siteUrl()) ?? FALLBACK;
+  const sitemapOrigin = SITE.includes("localhost") || SITE.includes("127.0.0.1") ? SITE : "https://fieldbrim.com";
   return {
     rules: {
       userAgent: "*",
@@ -15,6 +16,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       // Signed-in app, kiosk links, auth pages and APIs are private or useless to crawlers.
       disallow: ["/app/", "/k/", "/api/", "/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/es/sign-in", "/es/sign-up", "/es/forgot-password", "/es/reset-password"],
     },
-    sitemap: `${SITE}/sitemap.xml`,
+    sitemap: `${sitemapOrigin}/sitemap.xml`,
+    host: sitemapOrigin,
   };
 }

@@ -26,7 +26,7 @@ const marketingPaths = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const SITE = (await siteUrl()) ?? FALLBACK;
   const origin = SITE.includes("localhost") || SITE.includes("127.0.0.1") ? SITE : PUBLIC_ORIGIN;
-  const lastModified = new Date(process.env.CALSITE_BUILD_TIME || Date.now());
+  const lastModified = process.env.CALSITE_BUILD_TIME ? new Date(process.env.CALSITE_BUILD_TIME) : new Date("2026-12-24T00:00:00.000Z");
   const pages: MetadataRoute.Sitemap = [];
   for (const path of marketingPaths) {
     pages.push({ url: `${origin}${path === "/" ? "/" : path}`, lastModified, changeFrequency: path === "/" ? "weekly" : "monthly", priority: path === "/" ? 1 : 0.7 });
