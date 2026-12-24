@@ -14,6 +14,7 @@ const appRoutes = [
   "/app/training",
   "/app/inspections",
   "/app/incidents",
+  "/app/check-in",
   "/app/documents",
   "/app/iipp",
   "/app/heat",

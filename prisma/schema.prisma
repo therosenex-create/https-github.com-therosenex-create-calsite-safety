@@ -303,6 +303,7 @@ model Organization {
   notificationRules          NotificationRule[]
   notificationDeliveries     NotificationDelivery[]
   recordAcknowledgments      RecordAcknowledgment[]
+  jobsiteArrivals            JobsiteArrival[]
   signatureEvents            SignatureEvent[]
   signatureVoids             SignatureVoid[]
   signedPdfs                 SignedRecordPdf[]
@@ -350,6 +351,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   adminTotp          AdminTotp?
   recordAcknowledgments RecordAcknowledgment[]
+  jobsiteArrivals       JobsiteArrival[]
 
   @@map("users")
 }
@@ -422,6 +424,7 @@ model Project {
   incidents              IncidentReport[]
   documents              SafetyDocument[]
   trainings              TrainingRecord[]
+  jobsiteArrivals        JobsiteArrival[]
   requirements           ProjectRequirement[]
   evidenceLinks          ComplianceEvidenceLink[]
   tasks                  ComplianceTask[]
@@ -473,6 +476,7 @@ model Employee {
   conductedMeetings SafetyMeeting[] @relation("TailgateConductor")
   signatureEvents   SignatureEvent[]
   recordAcknowledgments RecordAcknowledgment[]
+  jobsiteArrivals       JobsiteArrival[]
 
   @@index([organizationId, status])
   @@map("employees")
@@ -1573,6 +1577,34 @@ model RecordAcknowledgment {
   @@unique([organizationId, employeeId, kind, recordId, recordVersion])
   @@index([organizationId, kind, recordId])
   @@map("record_acknowledgments")
+}
+
+/// Worker arrival on a company project. Check-out updates the same row.
+/// Location is optional and is stored only when the worker taps the existing GPS control.
+model JobsiteArrival {
+  id                   String       @id @default(cuid())
+  organizationId       String       @map("organization_id")
+  employeeId           String       @map("employee_id")
+  userId               String       @map("user_id")
+  projectId            String       @map("project_id")
+  checkedInAt          DateTime     @map("checked_in_at")
+  checkedOutAt         DateTime?    @map("checked_out_at")
+  checkInLatitude      Decimal?     @map("check_in_latitude") @db.Decimal(9, 6)
+  checkInLongitude     Decimal?     @map("check_in_longitude") @db.Decimal(9, 6)
+  checkInAccuracyM     Int?         @map("check_in_accuracy_m")
+  checkOutLatitude     Decimal?     @map("check_out_latitude") @db.Decimal(9, 6)
+  checkOutLongitude    Decimal?     @map("check_out_longitude") @db.Decimal(9, 6)
+  checkOutAccuracyM    Int?         @map("check_out_accuracy_m")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee             Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  project              Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, checkedOutAt])
+  @@index([organizationId, employeeId, checkedInAt])
+  @@map("jobsite_arrivals")
 }
 
 model SignatureEvent {

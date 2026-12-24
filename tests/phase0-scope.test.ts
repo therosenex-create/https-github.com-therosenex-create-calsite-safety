@@ -67,6 +67,7 @@ describe("LEGACY_NON_SAFETY_FEATURES", () => {
       "/app/iipp",
       "/app/inspections",
       "/app/incidents",
+      "/app/check-in",
       "/app/employees",
       "/app/training",
       "/app/documents",
@@ -127,10 +128,10 @@ describe("navigation scope", () => {
 
   it("gives a worker the field list and leaves the admin list unchanged", () => {
     const worker = navFor("CONTRACTOR", false, "WORKER");
-    expect(worker.primary.map(([href]) => href)).toEqual(["/app", "/app/tailgates", "/app/inspections", "/app/incidents"]);
+    expect(worker.primary.map(([href]) => href)).toEqual(["/app", "/app/check-in", "/app/tailgates", "/app/inspections", "/app/incidents"]);
     expect(worker.more.map(([href]) => href)).toEqual(["/app/acknowledge", "/app/training", "/app/iipp", "/app/drafts", "/app/settings"]);
     expect(worker.more.map(([href]) => href)).not.toContain("/app/billing");
-    expect(worker.primary.map(([, key]) => key)).toEqual(["nav.dashboard", "nav.tailgates", "nav.inspections", "nav.incidents"]);
+    expect(worker.primary.map(([, key]) => key)).toEqual(["nav.dashboard", "nav.checkIn", "nav.tailgates", "nav.inspections", "nav.incidents"]);
     const admin = navFor("CONTRACTOR", false, "ADMIN");
     expect(admin.primary.map(([href]) => href)).toContain("/app/projects");
     expect(admin.more.map(([href]) => href)).toContain("/app/settings");

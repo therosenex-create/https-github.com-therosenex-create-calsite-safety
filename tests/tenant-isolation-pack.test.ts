@@ -25,6 +25,7 @@ describe("tenant isolation pack", () => {
     const tables = await listTenantTables();
     expect(tables.length).toBeGreaterThan(50);
     expect(tables).toContain("record_acknowledgments");
+    expect(tables).toContain("jobsite_arrivals");
     const forced = await prisma.$queryRaw<Array<{ table: string }>>`
       SELECT c.relname AS table
       FROM pg_class c

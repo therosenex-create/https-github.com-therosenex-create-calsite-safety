@@ -5,6 +5,7 @@ import { hasTranslation } from "../src/lib/i18n";
 
 const roots = [
   "src/app/app/acknowledge",
+  "src/app/app/check-in",
   "src/app/app/inspections",
   "src/app/app/incidents",
   "src/app/app/tailgates",

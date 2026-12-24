@@ -37,7 +37,14 @@ export function acknowledgmentListLabel(locale: Locale, kind: AckKind, title: st
 }
 
 export function acknowledgmentTypeAddsInfo(locale: Locale, kind: AckKind, title: string) {
-  return title.trim().toLowerCase() !== t(locale, `ack.kind.${kind}`).trim().toLowerCase();
+  const type = t(locale, `ack.kind.${kind}`).trim().toLowerCase();
+  const englishType = t("en", `ack.kind.${kind}`).trim().toLowerCase();
+  const normalized = title.trim().toLowerCase();
+  return normalized !== type && normalized !== englishType;
+}
+
+export function acknowledgmentDetailHeading(locale: Locale, kind: AckKind, title: string) {
+  return acknowledgmentTypeAddsInfo(locale, kind, title) ? title : t(locale, `ack.kind.${kind}`);
 }
 
 function attestationFor(kind: AckKind, language: "en" | "es") {

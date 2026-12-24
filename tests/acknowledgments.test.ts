@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { prisma, bindTenant, tenantPrisma } from "../src/lib/db";
 import {
   acknowledgeOwnRecord,
+  acknowledgmentDetailHeading,
   acknowledgmentListLabel,
   acknowledgmentTypeAddsInfo,
   listPendingAcknowledgments,
@@ -118,7 +119,9 @@ describe("worker record acknowledgments", () => {
     expect(acknowledgmentListLabel("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe("Código de prácticas seguras");
     expect(acknowledgmentListLabel("en", "TRAINING", "Heat illness orientation")).toBe("Training: Heat illness orientation");
     expect(acknowledgmentTypeAddsInfo("en", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe(false);
-    expect(acknowledgmentTypeAddsInfo("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe(true);
+    expect(acknowledgmentTypeAddsInfo("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe(false);
+    expect(acknowledgmentDetailHeading("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe("Código de prácticas seguras");
+    expect(acknowledgmentDetailHeading("es", "TRAINING", "Heat illness orientation")).toBe("Heat illness orientation");
     expect(acknowledgmentTypeAddsInfo("en", "TRAINING", "Heat illness orientation")).toBe(true);
     expect(t("es", "ack.confirm")).toBe("Confirmo que leí este registro.");
     expect(t("es", "ack.confirm")).not.toMatch(/Acuso/);

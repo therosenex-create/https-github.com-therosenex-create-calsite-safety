@@ -21,6 +21,7 @@ const contractorMore = [
   ["/app/incidents", "nav.incidents"],
   ["/app/drafts", "nav.drafts"],
   ["/app/reminders", "nav.reminders"],
+  ["/app/check-in", "nav.checkIn"],
   ["/app/documents", "nav.files"],
   ["/app/regulatory", "nav.requirements"],
   ["/app/regulatory/reviews", "nav.reviews"],
@@ -57,6 +58,7 @@ const agencyMore = [
 
 const fieldPrimary = [
   ["/app", "nav.dashboard"],
+  ["/app/check-in", "nav.checkIn"],
   ["/app/tailgates", "nav.tailgates"],
   ["/app/inspections", "nav.inspections"],
   ["/app/incidents", "nav.incidents"],

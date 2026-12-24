@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { isAppError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { acknowledgmentTypeAddsInfo, getAcknowledgmentTarget } from "@/lib/services/acknowledgments";
+import { acknowledgmentDetailHeading, acknowledgmentTypeAddsInfo, getAcknowledgmentTarget } from "@/lib/services/acknowledgments";
 import { acknowledgeRecordAction } from "@/server/ack-actions";
 
 export default async function AcknowledgeDetailPage({ params }: { params: Promise<{ kind: string; id: string }> }) {
@@ -20,7 +20,7 @@ export default async function AcknowledgeDetailPage({ params }: { params: Promis
       <p className="text-sm">
         <Link href="/app/acknowledge">{t(locale, "ack.title")}</Link>
       </p>
-      <h1 className="font-serif text-3xl text-navy">{target.title}</h1>
+      <h1 className="font-serif text-3xl text-navy">{acknowledgmentDetailHeading(locale, target.kind, target.title)}</h1>
       {acknowledgmentTypeAddsInfo(locale, target.kind, target.title) ? (
         <p className="text-sm text-muted">{t(locale, `ack.kind.${target.kind}`)}</p>
       ) : null}
