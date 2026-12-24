@@ -63,6 +63,9 @@ const fieldPrimary = [
 ] as const satisfies readonly NavItem[];
 
 const fieldMore = [
+  ["/app/acknowledge", "nav.acknowledge"],
+  ["/app/training", "nav.training"],
+  ["/app/iipp", "nav.iipp"],
   ["/app/drafts", "nav.drafts"],
   ["/app/settings", "nav.settings"],
 ] as const satisfies readonly NavItem[];

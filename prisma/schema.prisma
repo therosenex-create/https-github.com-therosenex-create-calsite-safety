@@ -302,6 +302,7 @@ model Organization {
   aiDrafts                   AiDraft[]
   notificationRules          NotificationRule[]
   notificationDeliveries     NotificationDelivery[]
+  recordAcknowledgments      RecordAcknowledgment[]
   signatureEvents            SignatureEvent[]
   signatureVoids             SignatureVoid[]
   signedPdfs                 SignedRecordPdf[]
@@ -348,6 +349,7 @@ model User {
   signRequests          SignRequest[]
   passwordResetTokens PasswordResetToken[]
   adminTotp          AdminTotp?
+  recordAcknowledgments RecordAcknowledgment[]
 
   @@map("users")
 }
@@ -470,6 +472,7 @@ model Employee {
   signerCredential  SignerCredential?
   conductedMeetings SafetyMeeting[] @relation("TailgateConductor")
   signatureEvents   SignatureEvent[]
+  recordAcknowledgments RecordAcknowledgment[]
 
   @@index([organizationId, status])
   @@map("employees")
@@ -1547,6 +1550,29 @@ model NotificationDelivery {
   @@unique([organizationId, rule, entityId, channel, windowStart])
   @@index([organizationId, createdAt])
   @@map("notification_deliveries")
+}
+
+/// Append-only worker acknowledgment of a training record, IIPP version, or code of safe practices.
+model RecordAcknowledgment {
+  id              String       @id @default(cuid())
+  organizationId  String       @map("organization_id")
+  employeeId      String       @map("employee_id")
+  userId          String       @map("user_id")
+  kind            String
+  recordId        String       @map("record_id")
+  recordVersion   String       @map("record_version")
+  language        String
+  attestation     String       @db.Text
+  method          String       @default("onscreen_ack")
+  acknowledgedAt  DateTime     @map("acknowledged_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  employee        Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, employeeId, kind, recordId, recordVersion])
+  @@index([organizationId, kind, recordId])
+  @@map("record_acknowledgments")
 }
 
 model SignatureEvent {

@@ -108,6 +108,8 @@ const ALLOWLIST = [
   "src/lib/services/throttle.ts tx.$queryRaw",
   "src/lib/services/throttle.ts tx.rateLimitEvent.count",
   "src/lib/services/throttle.ts tx.rateLimitEvent.create",
+  "src/lib/services/reminder-job.ts prisma.membership.findFirst",
+  "src/lib/services/reminder-job.ts prisma.organization.findMany",
   "src/lib/session.ts prisma.membership.findMany",
 ] as const;
 
@@ -119,6 +121,7 @@ const OWNER_FILES = new Set([
   "src/lib/services/monitoring.ts",
   "src/lib/services/password-reset.ts",
   "src/lib/services/privacy.ts",
+  "src/lib/services/reminder-job.ts",
   "src/lib/services/regulatory.ts",
   "src/lib/services/solicitations.ts",
   "src/lib/services/throttle.ts",

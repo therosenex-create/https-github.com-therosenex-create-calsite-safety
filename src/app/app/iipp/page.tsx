@@ -6,6 +6,7 @@ import { IIPP_CORE_KEYS } from "@/lib/iipp-plan";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { getIippVault, listIippSubmittals } from "@/lib/services/regulatory";
+import { currentCompanyAckTargets, listPendingAcknowledgments, listRecordAcknowledgments } from "@/lib/services/acknowledgments";
 import { listProjectOptions } from "@/lib/services/work";
 import { formatDateOnly, formatPacific, toDateInput } from "@/lib/time";
 import { createIippSubmittalAction, publishIippAction, setIippSubmittalStatusAction, updateIippAction, verifyIippAction } from "@/server/actions";
@@ -21,6 +22,12 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
   ]);
   const { program, revisions, live, differs } = vault;
   const canWrite = actor.role !== "WORKER";
+  const pending = actor.role === "WORKER" ? await listPendingAcknowledgments(actor) : [];
+  const targets = canWrite ? await currentCompanyAckTargets(actor) : { iipp: null, code: null };
+  const iippAcks = canWrite && targets.iipp ? await listRecordAcknowledgments(actor, "IIPP", targets.iipp.recordId) : [];
+  const codeAcks = canWrite && targets.code ? await listRecordAcknowledgments(actor, "CODE_OF_SAFE_PRACTICES", targets.code.recordId) : [];
+  const workerIipp = pending.find((item) => item.kind === "IIPP");
+  const workerCode = pending.find((item) => item.kind === "CODE_OF_SAFE_PRACTICES");
   const display = live ?? null;
   const title = display?.title || program.title || t(locale, "iipp.noActive");
   const stateKey = display ? `enum.IippRevisionState.${display.state}` : program.status === "IN_PROGRESS" ? "enum.IippDisplay.IN_PROGRESS" : "enum.IippDisplay.TEMPLATE";
@@ -33,6 +40,40 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
     <div>
       <PageHeader title={t(locale, "iipp.vault")} subtitle={t(locale, "iipp.cite")} />
       <p className="note">{t(locale, "iipp.intro")}</p>
+      {workerIipp && !workerIipp.acknowledged ? (
+        <p className="mt-3">
+          <Link className="btn-field" href={`/app/acknowledge/IIPP/${workerIipp.recordId}`}>{t(locale, "ack.open")}</Link>
+        </p>
+      ) : null}
+      {workerIipp?.acknowledged ? <p className="note mt-3">{t(locale, "ack.already")}</p> : null}
+      {workerCode && !workerCode.acknowledged ? (
+        <p className="mt-3">
+          <Link className="btn-field" href={`/app/acknowledge/CODE_OF_SAFE_PRACTICES/${workerCode.recordId}`}>{t(locale, "ack.kind.CODE_OF_SAFE_PRACTICES")}</Link>
+        </p>
+      ) : null}
+      {canWrite ? (
+        <section className="card mt-4">
+          <h2 className="font-serif text-2xl text-navy">{t(locale, "ack.manager")}</h2>
+          <h3 className="mt-3 font-semibold">{t(locale, "ack.kind.IIPP")}</h3>
+          {iippAcks.length === 0 ? <p className="mt-2 text-sm text-muted">{t(locale, "ack.managerEmpty")}</p> : null}
+          <ul className="mt-2 space-y-1 text-sm">
+            {iippAcks.map((row) => (
+              <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatPacific(locale, row.acknowledgedAt)}</li>
+            ))}
+          </ul>
+          {targets.code ? (
+            <>
+              <h3 className="mt-4 font-semibold">{t(locale, "ack.kind.CODE_OF_SAFE_PRACTICES")}</h3>
+              {codeAcks.length === 0 ? <p className="mt-2 text-sm text-muted">{t(locale, "ack.managerEmpty")}</p> : null}
+              <ul className="mt-2 space-y-1 text-sm">
+                {codeAcks.map((row) => (
+                  <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatPacific(locale, row.acknowledgedAt)}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
       {differs ? <p className="note mt-3">{t(locale, "iipp.differs")}</p> : null}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <section className="card space-y-4 lg:col-span-2">

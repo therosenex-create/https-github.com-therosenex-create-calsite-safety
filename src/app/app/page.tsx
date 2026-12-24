@@ -6,16 +6,31 @@ import { formatDateOnly, formatPacific } from "@/lib/time";
 import { getActor, getLocale } from "@/lib/session";
 import { getDashboard, getWorkerToday, listOpenTasks } from "@/lib/services/work";
 import { listAwaitingSignatures } from "@/lib/services/crew-sign";
+import { listPendingAcknowledgments } from "@/lib/services/acknowledgments";
 
 export default async function DashboardPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
   if (actor.orgKind === "AGENCY") return <AgencyDashboard actor={actor} locale={locale} />;
   if (actor.role === "WORKER") {
-    const today = await getWorkerToday(actor);
+    const [today, acknowledgments] = await Promise.all([getWorkerToday(actor), listPendingAcknowledgments(actor)]);
+    const waiting = acknowledgments.filter((item) => !item.acknowledged);
     return (
       <div>
         <h1 className="font-serif text-3xl text-navy">{t(locale, "worker.today")}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "worker.todayIntro")}</p>
+        <section className="mt-6 space-y-3">
+          <h2 className="font-serif text-2xl text-navy">{t(locale, "ack.title")}</h2>
+          {waiting.length === 0 ? <p className="text-sm text-muted">{t(locale, "ack.none")}</p> : null}
+          {waiting.map((item) => (
+            <Link
+              key={`${item.kind}-${item.recordId}`}
+              href={`/app/acknowledge/${item.kind}/${item.recordId}`}
+              className="flex min-h-14 w-full items-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
+            >
+              {t(locale, "ack.open")}: {item.title}
+            </Link>
+          ))}
+        </section>
         <section className="mt-6 space-y-3">
           <h2 className="font-serif text-2xl text-navy">{t(locale, "worker.tailgates")}</h2>
           {today.tailgates.length === 0 ? <p className="text-sm text-muted">{t(locale, "worker.noTailgates")}</p> : null}
