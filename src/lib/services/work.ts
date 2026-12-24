@@ -60,6 +60,8 @@ export async function createProject(actor: Actor, input: unknown) {
       startDate: data.startDate,
       endDate: data.endDate,
       jurisdictionConfirmed: data.jurisdictionConfirmed,
+      timezone: data.timezone,
+      regulatoryPackCode: data.regulatoryPackCode,
       code: data.code,
     },
   });
@@ -95,6 +97,8 @@ export async function updateProject(actor: Actor, id: string, input: unknown) {
       startDate: data.startDate,
       endDate: data.endDate,
       jurisdictionConfirmed: data.jurisdictionConfirmed,
+      timezone: data.timezone,
+      regulatoryPackCode: data.regulatoryPackCode,
       code: data.code,
     },
   });
@@ -625,7 +629,7 @@ export async function getTraining(actor: Actor, id: string) {
       organizationId: actor.organizationId,
       ...(actor.role === "WORKER" ? { employee: { email: actor.email } } : {}),
     },
-    include: { employee: true, project: { select: { id: true, name: true } } },
+    include: { employee: true, project: { select: { id: true, name: true, timezone: true } } },
   });
   if (!record) throw new AppError("not_found");
   return { ...record, employee: toEmployeeView(actor, record.employee) };

@@ -8,7 +8,7 @@ import { getActor, getLocale } from "@/lib/session";
 import { getIippVault, listIippSubmittals } from "@/lib/services/regulatory";
 import { currentCompanyAckTargets, listPendingAcknowledgments, listRecordAcknowledgments } from "@/lib/services/acknowledgments";
 import { listProjectOptions } from "@/lib/services/work";
-import { formatDateOnly, formatPacific, toDateInput } from "@/lib/time";
+import { formatDateOnly, formatInZone, formatPacific, toDateInput } from "@/lib/time";
 import { createIippSubmittalAction, publishIippAction, setIippSubmittalStatusAction, updateIippAction, verifyIippAction } from "@/server/actions";
 
 export default async function IippPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
@@ -38,8 +38,8 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
   const core = IIPP_CORE_KEYS.map((key) => program.elements.find((element) => element.key === key)).filter((element) => element != null);
   return (
     <div>
-      <PageHeader title={t(locale, "iipp.vault")} subtitle={t(locale, "iipp.cite")} />
-      <p className="note">{t(locale, "iipp.intro")}</p>
+      <PageHeader title={t(locale, "iipp.vault")} subtitle={program.packCode === "CA" ? t(locale, "iipp.cite") : t(locale, "iipp.citeUnconfigured")} />
+      <p className="note">{program.packCode === "CA" ? t(locale, "iipp.intro") : t(locale, "iipp.introUnconfigured")}</p>
       {workerIipp && !workerIipp.acknowledged ? (
         <p className="mt-3">
           <Link className="btn-field" href={`/app/acknowledge/IIPP/${workerIipp.recordId}`}>{t(locale, "ack.open")}</Link>
@@ -58,7 +58,7 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
           {iippAcks.length === 0 ? <p className="mt-2 text-sm text-muted">{t(locale, "ack.managerEmpty")}</p> : null}
           <ul className="mt-2 space-y-1 text-sm">
             {iippAcks.map((row) => (
-              <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatPacific(locale, row.acknowledgedAt)}</li>
+              <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatInZone(locale, row.acknowledgedAt)}</li>
             ))}
           </ul>
           {targets.code ? (
@@ -67,7 +67,7 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
               {codeAcks.length === 0 ? <p className="mt-2 text-sm text-muted">{t(locale, "ack.managerEmpty")}</p> : null}
               <ul className="mt-2 space-y-1 text-sm">
                 {codeAcks.map((row) => (
-                  <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatPacific(locale, row.acknowledgedAt)}</li>
+                  <li key={row.id}>{row.employee.firstName} {row.employee.lastName} · {formatInZone(locale, row.acknowledgedAt)}</li>
                 ))}
               </ul>
             </>

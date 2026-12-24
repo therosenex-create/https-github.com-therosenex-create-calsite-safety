@@ -6,6 +6,7 @@ import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { accountDeletionState, getOrganization, listMembers, rolesFor } from "@/lib/services/accounts";
+import { STATE_PACK_CHOICES, packStatus } from "@/lib/regulatory-packs";
 import { adminResetLinkAction, deleteAccountAction, emrStatisticAction, inviteAction, licenseCheckAction, passwordAction, revokeSelfAction, roleAction, updateOrgAction } from "@/server/actions";
 
 const checks = ["VERIFICATION_REQUIRED", "LOOKUP_FAILED", "MANUALLY_RECORDED", "STALE", "EXPIRED", "SUSPENDED", "INACTIVE", "CANCELED"] as const;
@@ -111,6 +112,16 @@ export default async function SettingsPage() {
               <TextField label={t(locale, "fields.cslbLicenseNumber")} name="cslbLicenseNumber" defaultValue={organization.cslbLicenseNumber} />
               <TextField label={t(locale, "fields.cslbClassification")} name="cslbClassification" defaultValue={organization.cslbClassification} />
               <TextField label={t(locale, "fields.dirRegistrationNumber")} name="dirRegistrationNumber" defaultValue={organization.dirRegistrationNumber} />
+              <SelectField label={t(locale, "pack.choose")} name="regulatoryPackCode" defaultValue={organization.regulatoryPackCode ?? ""}>
+                {STATE_PACK_CHOICES.map((item) => (
+                  <option key={item.code || "none"} value={item.code}>{locale === "es" ? item.nameEs : item.nameEn}</option>
+                ))}
+              </SelectField>
+              {packStatus(organization.regulatoryPackCode) !== "CONFIGURED" ? (
+                <p className="note">{organization.regulatoryPackCode ? t(locale, "pack.unconfigured") : t(locale, "pack.none")}</p>
+              ) : (
+                <p className="note">{t(locale, "pack.california")}</p>
+              )}
             </ActionForm>
             <div className="mt-6">
               <ActionForm action={licenseCheckAction} submitLabel={t(locale, "actions.recordCheck")}>

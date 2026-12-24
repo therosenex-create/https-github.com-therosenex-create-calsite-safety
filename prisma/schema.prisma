@@ -259,6 +259,7 @@ model Organization {
   dirVerificationStatus      VerificationStatus @default(VERIFICATION_REQUIRED) @map("dir_verification_status")
   mailingCity                String?            @map("mailing_city")
   mailingState               String?            @map("mailing_state")
+  regulatoryPackCode         String?            @map("regulatory_pack_code")
   createdAt                  DateTime           @default(now()) @map("created_at")
   updatedAt                  DateTime           @updatedAt @map("updated_at")
   closedAt                   DateTime?          @map("closed_at")
@@ -405,6 +406,8 @@ model Project {
   county                 String
   state                  String             @default("CA")
   postalCode             String?            @map("postal_code")
+  timezone               String             @default("America/Los_Angeles")
+  regulatoryPackCode     String?            @map("regulatory_pack_code")
   jurisdictionConfirmed  Boolean            @default(false) @map("jurisdiction_confirmed")
   ownerType              OwnerType          @default(UNKNOWN) @map("owner_type")
   ownerName              String?            @map("owner_name")
@@ -449,6 +452,7 @@ model Project {
   bid                    BidOpportunity?
 
   @@index([organizationId, status])
+  @@index([organizationId, timezone])
   @@map("projects")
 }
 
@@ -716,6 +720,7 @@ model SafetyDocument {
   @@index([organizationId, archived])
   @@index([inspectionId])
   @@map("safety_documents")
+
 }
 
 model IippProgram {
@@ -724,6 +729,7 @@ model IippProgram {
   status                IippStatus     @default(TEMPLATE)
   title                 String         @default("")
   revisionLabel         String         @default("") @map("revision_label")
+  packCode              String?        @map("pack_code")
   administratorName     String?        @map("administrator_name")
   administratorTitle    String?        @map("administrator_title")
   annualReviewOn        DateTime?      @map("annual_review_on")
@@ -809,12 +815,14 @@ model Agency {
 }
 
 model Jurisdiction {
-  id       String  @id @default(cuid())
-  code     String  @unique
-  name     String
-  kind     String
-  state    String?
-  sources  RegulatorySource[]
+  id         String  @id @default(cuid())
+  code       String  @unique
+  name       String
+  kind       String
+  state      String?
+  packCode   String? @map("pack_code")
+  packStatus String  @default("NOT_CONFIGURED") @map("pack_status")
+  sources    RegulatorySource[]
 
   @@map("jurisdictions")
 }
@@ -870,6 +878,7 @@ model RegulatoryRequirement {
   id                   String             @id @default(cuid())
   code                 String             @unique
   sourceId             String             @map("source_id")
+  packCode             String?            @map("pack_code")
   title                String
   citation             String
   plainLanguageEn      String             @map("plain_language_en") @db.Text
@@ -906,6 +915,7 @@ model RegulatoryRequirement {
   contractDrafts       ContractDraft[]
 
   @@index([reviewStatus])
+  @@index([packCode])
   @@map("regulatory_requirements")
 }
 

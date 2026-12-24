@@ -54,7 +54,7 @@ export async function getOwnOpenArrival(actor: Actor) {
   if (!employee) return null;
   return db(actor).jobsiteArrival.findFirst({
     where: { organizationId: actor.organizationId, employeeId: employee.id, checkedOutAt: null },
-    include: { project: { select: { id: true, name: true } } },
+    include: { project: { select: { id: true, name: true, timezone: true } } },
   });
 }
 
@@ -66,7 +66,7 @@ export async function listOwnArrivals(actor: Actor) {
     where: { organizationId: actor.organizationId, employeeId: employee.id },
     orderBy: { checkedInAt: "desc" },
     take: 10,
-    include: { project: { select: { name: true } } },
+    include: { project: { select: { name: true, timezone: true } } },
   });
 }
 
@@ -77,7 +77,7 @@ export async function listOpenArrivals(actor: Actor) {
     where: { organizationId: actor.organizationId, checkedOutAt: null },
     orderBy: { checkedInAt: "asc" },
     include: {
-      project: { select: { name: true } },
+      project: { select: { name: true, timezone: true } },
       employee: { select: { firstName: true, lastName: true, email: true } },
     },
   });

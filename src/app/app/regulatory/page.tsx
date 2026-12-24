@@ -4,6 +4,8 @@ import { COVERAGE_GAPS } from "@/lib/coverage-gaps";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { listJurisdictions, listSources, searchCatalog } from "@/lib/services/regulatory";
+import { getOrganization } from "@/lib/services/accounts";
+import { packStatus } from "@/lib/regulatory-packs";
 
 const reviews = ["UNREVIEWED", "PENDING_QUALIFIED_REVIEW", "SOURCE_LINKED", "NEEDS_UPDATE", "RETIRED"] as const;
 const applicability = ["APPLICABLE", "POTENTIALLY_APPLICABLE", "NOT_APPLICABLE", "CONTRACTUALLY_REQUIRED", "RECOMMENDED_PRACTICE", "PENDING_QUALIFIED_REVIEW", "SUPERSEDED", "VERIFICATION_OVERDUE"] as const;
@@ -11,14 +13,18 @@ const applicability = ["APPLICABLE", "POTENTIALLY_APPLICABLE", "NOT_APPLICABLE",
 export default async function RegulatoryPage({ searchParams }: { searchParams: Promise<{ q?: string; reviewStatus?: string; jurisdiction?: string; applicability?: string }> }) {
   const params = await searchParams;
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
-  const [sources, requirements, jurisdictions] = await Promise.all([
+  const [{ organization }, sources, requirements, jurisdictions] = await Promise.all([
+    getOrganization(actor),
     listSources(params.q),
     searchCatalog(actor, params),
     listJurisdictions(),
   ]);
+  const selectedPack = (params.jurisdiction || organization.regulatoryPackCode || (actor.orgKind === "AGENCY" ? "CA" : "")).toUpperCase();
+  const packReady = packStatus(selectedPack) === "CONFIGURED" || selectedPack === "CALIFORNIA";
   return (
     <div>
       <PageHeader title={t(locale, "nav.requirements")} subtitle={t(locale, "banner")} />
+      {packReady ? <p className="note">{t(locale, "pack.california")}</p> : <p className="note">{selectedPack ? t(locale, "pack.unconfigured") : t(locale, "pack.none")}</p>}
       <form className="mb-6 grid gap-3 md:grid-cols-2">
         <input className="input mt-0" name="q" defaultValue={params.q ?? ""} aria-label={t(locale, "actions.search")} />
         <SelectField label={t(locale, "search.review")} name="reviewStatus" defaultValue={params.reviewStatus ?? ""}>
@@ -59,7 +65,7 @@ export default async function RegulatoryPage({ searchParams }: { searchParams: P
       <section className="mt-8">
         <h2 className="font-serif text-2xl text-navy">{t(locale, "section.sources")}</h2>
         <ul className="mt-3 space-y-3">
-          {sources.map((source) => (
+          {(packReady ? sources : []).map((source) => (
             <li key={source.id} className="card">
               <Link className="font-semibold text-navy underline" href={`/app/regulatory/sources/${source.id}`}>{source.title}</Link>
               <p className="text-sm text-muted">{source.agency.abbreviation} · {t(locale, `enum.DocumentKind.${source.documentKind}`)} · {t(locale, `enum.RetrievalStatus.${source.retrievalStatus}`)}</p>

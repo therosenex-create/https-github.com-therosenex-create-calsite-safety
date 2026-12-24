@@ -273,6 +273,10 @@ export default async function ProjectDetail({
                 <TextField label={t(locale, "fields.state")} name="state" required defaultValue={project.state} />
                 <TextField label={t(locale, "fields.postalCode")} name="postalCode" defaultValue={project.postalCode} />
               </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextField label={t(locale, "fields.timezone")} name="timezone" defaultValue={project.timezone} />
+                <TextField label={t(locale, "fields.regulatoryPackCode")} name="regulatoryPackCode" defaultValue={project.regulatoryPackCode ?? ""} />
+              </div>
               <SelectField label={t(locale, "fields.ownerType")} name="ownerType" defaultValue={project.ownerType}>
                 <EnumOptions locale={locale} group="OwnerType" values={owners} />
               </SelectField>

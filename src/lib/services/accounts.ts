@@ -6,10 +6,11 @@ import { WORKSPACE_DELETE_PHRASE } from "../brand";
 import { getStripe } from "../billing/stripe";
 import { cancelLiveSubscription } from "./billing";
 import { assertCan } from "../authz";
-import { prisma } from "../db";
+import { prisma, tenantPrisma, bindTenant } from "../db";
 import { AppError } from "../errors";
 import { logServerEvent } from "../log";
-import { IIPP_ELEMENTS } from "../iipp-template";
+import { iippElementsForPack } from "../iipp-template";
+import { isConfiguredPack } from "../regulatory-packs";
 import { isLoginLimited, loginWindowStart } from "../rate-limit";
 import { consumeThrottle, releaseThrottle } from "./throttle";
 import { hashPassword, verifyPassword } from "../password";
@@ -27,10 +28,10 @@ import { audit, slugify } from "./common";
 
 async function createDefaultIipp(tx: Prisma.TransactionClient, organizationId: string) {
   const program = await tx.iippProgram.create({
-    data: { organizationId, status: "TEMPLATE" },
+    data: { organizationId, status: "TEMPLATE", packCode: null },
   });
   await tx.iippElement.createMany({
-    data: IIPP_ELEMENTS.map((element) => ({
+    data: iippElementsForPack(null).map((element) => ({
       programId: program.id,
       sortOrder: element.sortOrder,
       key: element.key,
@@ -456,6 +457,7 @@ export async function updateOrganization(actor: Actor, input: unknown) {
       cslbLicenseNumber: data.cslbLicenseNumber,
       cslbClassification: data.cslbClassification,
       dirRegistrationNumber: data.dirRegistrationNumber,
+      regulatoryPackCode: data.regulatoryPackCode,
       ...(licenseChanged ? { cslbVerificationStatus: "VERIFICATION_REQUIRED" } : {}),
       ...(dirChanged ? { dirVerificationStatus: "VERIFICATION_REQUIRED" } : {}),
     },
@@ -464,6 +466,21 @@ export async function updateOrganization(actor: Actor, input: unknown) {
     licenseReset: licenseChanged,
     dirReset: dirChanged,
   });
+  if (isConfiguredPack(updated.regulatoryPackCode)) {
+    bindTenant(actor);
+    const program = await tenantPrisma.iippProgram.findUnique({
+      where: { organizationId: updated.id },
+      include: { elements: true },
+    });
+    if (program && program.elements.every((element) => !element.citation)) {
+      const citations = new Map<string, string>(iippElementsForPack(updated.regulatoryPackCode).map((element) => [element.key, element.citation]));
+      for (const element of program.elements) {
+        const citation = citations.get(element.key);
+        if (citation) await tenantPrisma.iippElement.update({ where: { id: element.id }, data: { citation } });
+      }
+      await tenantPrisma.iippProgram.update({ where: { id: program.id }, data: { packCode: updated.regulatoryPackCode } });
+    }
+  }
   return updated;
 }
 

@@ -8,7 +8,8 @@ import { getActor, getLocale } from "@/lib/session";
 import { getTraining, listEmployeeOptions, listProjectOptions } from "@/lib/services/work";
 import { listPendingAcknowledgments, listRecordAcknowledgments } from "@/lib/services/acknowledgments";
 import { archiveTrainingAction, updateTrainingAction } from "@/server/actions";
-import { formatDateOnly, formatPacific, toDateInput } from "@/lib/time";
+import { formatDateOnly, formatInZone, toDateInput } from "@/lib/time";
+import { projectTimezone } from "@/lib/regulatory-packs";
 
 export default async function TrainingDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -40,7 +41,7 @@ export default async function TrainingDetail({ params }: { params: Promise<{ id:
           <ul className="mt-3 space-y-2 text-sm">
             {acknowledgments.map((row) => (
               <li key={row.id}>
-                {row.employee.firstName} {row.employee.lastName} · {formatPacific(locale, row.acknowledgedAt)}
+                {row.employee.firstName} {row.employee.lastName} · {formatInZone(locale, row.acknowledgedAt, projectTimezone(record.project?.timezone))}
               </li>
             ))}
           </ul>

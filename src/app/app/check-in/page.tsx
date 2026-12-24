@@ -4,7 +4,8 @@ import { GeoCapture } from "@/components/geo-capture";
 import { geoLabels, geoText } from "@/lib/geo-labels";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { formatPacific } from "@/lib/time";
+import { formatInZone } from "@/lib/time";
+import { projectTimezone } from "@/lib/regulatory-packs";
 import {
   getOwnOpenArrival,
   listCheckInProjects,
@@ -32,7 +33,7 @@ export default async function CheckInPage() {
               </p>
               <p className="mt-1 text-sm">{row.project.name}</p>
               <p className="mt-1 text-sm text-muted">
-                {t(locale, "arrival.checkedInAt")}: {formatPacific(locale, row.checkedInAt)}
+                {t(locale, "arrival.checkedInAt")}: {formatInZone(locale, row.checkedInAt, projectTimezone(row.project.timezone))}
               </p>
             </li>
           ))}
@@ -57,7 +58,7 @@ export default async function CheckInPage() {
           <p className="note">
             {t(locale, "arrival.open")}: {open.project.name}
             <br />
-            {t(locale, "arrival.checkedInAt")}: {formatPacific(locale, open.checkedInAt)}
+            {t(locale, "arrival.checkedInAt")}: {formatInZone(locale, open.checkedInAt, projectTimezone(open.project.timezone))}
           </p>
           {geoText(locale, {
             latitude: open.checkInLatitude,
@@ -104,8 +105,8 @@ export default async function CheckInPage() {
               <li key={row.id}>
                 {row.project.name}
                 {" · "}
-                {formatPacific(locale, row.checkedInAt)}
-                {row.checkedOutAt ? ` → ${formatPacific(locale, row.checkedOutAt)}` : ` · ${t(locale, "arrival.stillIn")}`}
+                {formatInZone(locale, row.checkedInAt, projectTimezone(row.project.timezone))}
+                {row.checkedOutAt ? ` → ${formatInZone(locale, row.checkedOutAt, projectTimezone(row.project.timezone))}` : ` · ${t(locale, "arrival.stillIn")}`}
               </li>
             ))}
           </ul>

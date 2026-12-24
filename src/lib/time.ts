@@ -73,12 +73,25 @@ export function pacificTodayInput(now = new Date()): string {
 }
 
 export function formatPacific(locale: "en" | "es", value: Date | null | undefined): string {
+  return formatInZone(locale, value, "America/Los_Angeles");
+}
+
+export function formatInZone(locale: "en" | "es", value: Date | null | undefined, timeZone?: string | null): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat(locale === "es" ? "es-US" : "en-US", {
-    timeZone: "America/Los_Angeles",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(value);
+  const zone = timeZone?.trim() || "America/Los_Angeles";
+  try {
+    return new Intl.DateTimeFormat(locale === "es" ? "es-US" : "en-US", {
+      timeZone: zone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(value);
+  } catch {
+    return new Intl.DateTimeFormat(locale === "es" ? "es-US" : "en-US", {
+      timeZone: "America/Los_Angeles",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(value);
+  }
 }
 
 /** Calendar year of an instant in America/Los_Angeles. */

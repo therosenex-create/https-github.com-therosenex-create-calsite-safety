@@ -73,6 +73,10 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                 <TextField label={t(locale, "fields.state")} name="state" defaultValue="CA" required />
                 <TextField label={t(locale, "fields.postalCode")} name="postalCode" />
               </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <TextField label={t(locale, "fields.timezone")} name="timezone" defaultValue="America/Los_Angeles" />
+                <TextField label={t(locale, "fields.regulatoryPackCode")} name="regulatoryPackCode" defaultValue="" />
+              </div>
               <SelectField label={t(locale, "fields.ownerType")} name="ownerType" defaultValue="UNKNOWN">
                 <EnumOptions locale={locale} group="OwnerType" values={owners} />
               </SelectField>

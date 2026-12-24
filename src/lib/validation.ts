@@ -115,6 +115,20 @@ export const projectSchema = z
     startDate: dateOnly,
     endDate: dateOnly,
     jurisdictionConfirmed: z.enum(["yes", "no"]).transform((value) => value === "yes"),
+    timezone: z
+      .string()
+      .trim()
+      .max(64, "too_big")
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => value || "America/Los_Angeles"),
+    regulatoryPackCode: z
+      .string()
+      .trim()
+      .max(8, "too_big")
+      .optional()
+      .or(z.literal(""))
+      .transform((value) => (value ? value.toUpperCase() : null)),
   })
   .superRefine((value, ctx) => {
     if (value.publicWorksStatus !== "UNKNOWN" && value.publicWorksRationale.trim().length < 20) {
@@ -303,6 +317,13 @@ export const orgSchema = z.object({
   cslbLicenseNumber: optionalText(40),
   cslbClassification: optionalText(120),
   dirRegistrationNumber: optionalText(40),
+  regulatoryPackCode: z
+    .string()
+    .trim()
+    .max(8, "too_big")
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value ? value.toUpperCase() : null)),
 });
 
 export const licenseCheckSchema = z.object({
