@@ -78,8 +78,8 @@ test("offline photo retry, project code, and a missing code @field", async ({ pa
   await expect(page).toHaveURL(/\/app\/inspections\/[a-z0-9]+$/);
 
   await page.context().setOffline(true);
-  await page.locator('input[type="file"]').setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png });
-  await expect(page.getByText("You are offline. The photo stays on this screen until you try again.")).toBeVisible();
+  await page.getByLabel("Choose from the library").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("Photos need a connection. The photo was not sent and was not saved on this phone.")).toBeVisible();
   await page.context().setOffline(false);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Sent.")).toBeVisible({ timeout: 20_000 });

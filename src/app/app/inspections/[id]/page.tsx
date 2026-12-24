@@ -109,7 +109,9 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
             failedLabel={t(locale, "photo.failed")}
             offlineLabel={t(locale, "photo.offline")}
             tooLargeLabel={t(locale, "photo.tooLarge")}
-            fileLabel={t(locale, "fields.file")}
+            fileLabel={t(locale, "photo.needsConnection")}
+            cameraLabel={t(locale, "photo.camera")}
+            libraryLabel={t(locale, "photo.library")}
           />
         ) : null}
       </section>

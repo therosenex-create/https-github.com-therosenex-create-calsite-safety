@@ -13,6 +13,7 @@ import {
 } from "../src/lib/services/arrivals";
 import { createEmployee, createProject } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
+import { localDateRangeUtc } from "../src/lib/time";
 
 async function workerWithEmployee(admin: Awaited<ReturnType<typeof createCompany>>, email: string) {
   const worker = await addWorker(admin, email);
@@ -129,8 +130,10 @@ describe("jobsite check-in and check-out", () => {
     const project = await createProject(admin, projectInput({ name: "Export Yard" }));
     const otherProject = await createProject(other, projectInput({ name: "Other Yard" }));
     await checkInToProject(worker.worker, { projectId: project.id, latitude: "37.8", longitude: "-122.2", locationAccuracyM: "5" });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const from = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const range = localDateRangeUtc(from, today, "America/Los_Angeles");
+    expect(range.start.getTime()).toBeLessThan(range.end.getTime());
 
     await expect(exportArrivalCsv(worker.worker, { projectId: project.id, from, to: today })).rejects.toMatchObject({ code: "forbidden" });
     await expect(listOpenArrivalsByProject(worker.worker)).rejects.toMatchObject({ code: "forbidden" });
@@ -143,6 +146,8 @@ describe("jobsite check-in and check-out", () => {
     expect(csv).toContain('"yes"');
     expect(csv).not.toContain("37.8");
     expect(csv).not.toContain("-122.2");
+    const outside = await exportArrivalCsv(admin, { projectId: project.id, from: "2020-01-01", to: "2020-01-02" });
+    expect(outside).not.toContain("Export Yard");
     expect(csvCell("+1")).toBe('"\'+1"');
     expect(csvCell("-1")).toBe('"\'-1"');
     expect(csvCell("@cmd")).toBe('"\'@cmd"');

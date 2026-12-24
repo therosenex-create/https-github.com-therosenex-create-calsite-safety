@@ -26,6 +26,28 @@ export function isLastingSyncError(error: string | undefined) {
   return error !== undefined && !shouldKeepDraft(error);
 }
 
+export type SyncStatus = "idle" | "waiting" | "syncing" | "synced" | "failed";
+
+/** Phone status for the existing field queue. Authenticated pages are not available offline. */
+export function syncStatus(input: {
+  count: number;
+  online: boolean;
+  syncing: boolean;
+  failed: boolean;
+  synced: boolean;
+}): SyncStatus {
+  if (input.failed) return "failed";
+  if (input.syncing && input.count > 0) return "syncing";
+  if (input.count > 0 || !input.online) return input.count > 0 ? "waiting" : "idle";
+  if (input.synced) return "synced";
+  return "idle";
+}
+
+/** Check-in is not queued. A later apply would need a conflict model for one open punch, order, and punch time. */
+export function checkInRequiresConnection() {
+  return true;
+}
+
 export function notifyQueue() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(QUEUE_EVENT));
 }

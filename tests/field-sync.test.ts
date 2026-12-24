@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
-import { keepLatestChecklists, shouldKeepDraft, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
+import { checkInRequiresConnection, keepLatestChecklists, shouldKeepDraft, syncStatus, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
+import { t } from "../src/lib/i18n";
 import { syncFieldBatch } from "../src/lib/services/field-sync";
 import { createEmployee, createInspection, createMeeting, createProject, getInspection } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
@@ -40,6 +41,18 @@ describe("field sync queue", () => {
     const { keep, drop } = keepLatestChecklists([newer, older]);
     expect(drop).toEqual([sampleId]);
     expect(keep.map((item) => item.id)).toEqual([otherId]);
+  });
+
+  it("reports waiting, syncing, synced, and failed without claiming pages work offline", () => {
+    expect(syncStatus({ count: 2, online: false, syncing: false, failed: false, synced: false })).toBe("waiting");
+    expect(syncStatus({ count: 2, online: true, syncing: true, failed: false, synced: false })).toBe("syncing");
+    expect(syncStatus({ count: 0, online: true, syncing: false, failed: false, synced: true })).toBe("synced");
+    expect(syncStatus({ count: 1, online: true, syncing: false, failed: true, synced: false })).toBe("failed");
+    expect(checkInRequiresConnection()).toBe(true);
+    expect(t("en", "offline.checkInOnline")).toMatch(/connection/i);
+    expect(t("es", "offline.checkInOnline")).toMatch(/conexión/i);
+    expect(t("en", "photo.needsConnection")).toMatch(/connection/i);
+    expect(t("es", "photo.camera")).toMatch(/foto/i);
   });
 
   it("keeps a draft the server may accept later", () => {

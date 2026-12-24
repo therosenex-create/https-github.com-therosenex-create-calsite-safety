@@ -15,6 +15,7 @@ import {
 } from "@/lib/services/arrivals";
 import { listProjectOptions } from "@/lib/services/work";
 import { checkInAction, checkOutAction } from "@/server/arrival-actions";
+import { CheckInConnection } from "@/components/check-in-connection";
 
 export default async function CheckInPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
@@ -90,6 +91,7 @@ export default async function CheckInPage() {
       <h1 className="font-serif text-3xl text-navy">{t(locale, "arrival.title")}</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "arrival.intro")}</p>
 
+      <CheckInConnection message={t(locale, "offline.checkInOnline")}>
       {open ? (
         <section className="mt-6 space-y-4">
           <p className="note">
@@ -133,6 +135,7 @@ export default async function CheckInPage() {
           </ActionForm>
         </section>
       )}
+      </CheckInConnection>
 
       {recent.length > 0 ? (
         <section className="mt-8">

@@ -5,7 +5,7 @@ import { bindTenant, tenantPrisma } from "../db";
 import { AppError } from "../errors";
 import { geoPair } from "../validation";
 import { audit, requireProject } from "./common";
-import { formatInZone, localDateInZone } from "../time";
+import { formatInZone, localDateInZone, localDateRangeUtc } from "../time";
 import { projectTimezone } from "../regulatory-packs";
 
 /** Open longer than this is a missed check-out even on the same local day. */
@@ -150,16 +150,19 @@ export async function exportArrivalCsv(
     throw new AppError("invalid", "form");
   }
   const zone = projectTimezone(project.timezone);
+  const range = localDateRangeUtc(input.from, input.to, zone);
   const rows = await db(actor).jobsiteArrival.findMany({
-    where: { organizationId: actor.organizationId, projectId: project.id },
+    where: {
+      organizationId: actor.organizationId,
+      projectId: project.id,
+      checkedInAt: { gte: range.start, lt: range.end },
+    },
     orderBy: { checkedInAt: "asc" },
     include: { employee: { select: { firstName: true, lastName: true } } },
     take: 5000,
   });
   const lines = [["worker", "project", "checked_in", "checked_out", "location_recorded"].map(csvCell).join(",")];
   for (const row of rows) {
-    const day = localDateInZone(row.checkedInAt, zone);
-    if (day < input.from || day > input.to) continue;
     const locationRecorded = row.checkInLatitude != null || row.checkOutLatitude != null ? "yes" : "no";
     lines.push([
       `${row.employee.firstName} ${row.employee.lastName}`.trim(),
