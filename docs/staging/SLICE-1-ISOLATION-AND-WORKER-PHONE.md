@@ -55,6 +55,16 @@ Cross-company tests already covered several records, but they did not walk every
 - `prisma/seed.ts`
 - `docs/staging/SLICE-1-ISOLATION-AND-WORKER-PHONE.md`
 
+## Tests and results
+
+Local run against Postgres 16, Node 22:
+
+- `npm run lint` — pass
+- `npm run typecheck` — pass
+- `npm test` — 37 files, 168 tests, pass
+- `npm run build` — pass
+- `npm run test:e2e` — 35 Playwright tests, pass on the second run. The first run failed one Pixel 7 MFA enrollment assertion (`Save these recovery codes`); that path was not changed in this slice, and the retry passed.
+
 ## Out of scope
 
 Check-in/check-out, worker document upload, training acknowledgment, reminder scheduling, regulatory packs, billing, Crew Sign rewrite, tenant Prisma client rewrite, safety-record service rewrite, `FORCE ROW LEVEL SECURITY`, production, Netlify settings, domains, and authentication providers.
