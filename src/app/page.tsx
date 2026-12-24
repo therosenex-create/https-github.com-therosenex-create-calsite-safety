@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const locale = await getLocale();
   const href = (path: string) => withLocalePrefix(path, locale);
-  const shot = (file: string) => (locale === "es" ? `/marketing/es/${file}` : `/marketing/${file}`);
+  const shot = (file: string) => (locale === "es" ? `/marketing/product/es/${file}` : `/marketing/product/${file}`);
   const phones = [
     { src: shot("phone-dashboard.png"), alt: locale === "es" ? "Cola de trabajo de FieldBrim en un teléfono" : "FieldBrim work queue on a phone" },
     { src: shot("phone-tailgates.png"), alt: locale === "es" ? "Registro de charla y asistencia en un teléfono" : "Tailgate attendance record on a phone" },
@@ -39,7 +39,7 @@ export default async function HomePage() {
       <JsonLd data={softwareJsonLd()} />
       <main id="content" className="bg-white">
         <section className="bg-navy text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 md:grid-cols-2 md:gap-10 md:py-16">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 lg:grid-cols-2 lg:gap-10 lg:py-16">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-orange md:text-sm">{t(locale, "tagline")}</p>
               <h1 className="mt-3 max-w-xl font-serif text-3xl leading-tight md:mt-4 md:text-5xl">{t(locale, "landing.lead")}</h1>
@@ -57,12 +57,12 @@ export default async function HomePage() {
               </div>
               <p className="mt-3 text-sm text-white/70">{t(locale, "signup.trial")}</p>
             </div>
-            <div className="md:hidden">
-              <figure className="mx-auto max-w-[220px] overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card">
-                <Image className="h-auto w-full" src={phones[0].src} alt={phones[0].alt} width={390} height={844} priority />
+            <div className="lg:hidden">
+              <figure className="mx-auto max-w-[240px] overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card md:max-w-[280px]">
+                <Image className="h-auto w-full object-cover object-top" src={phones[0].src} alt={phones[0].alt} width={390} height={844} priority />
               </figure>
             </div>
-            <div className="hidden grid-cols-3 gap-3 md:grid">
+            <div className="hidden grid-cols-3 gap-3 lg:grid">
               {phones.map((phone, index) => (
                 <figure key={phone.src} className="overflow-hidden rounded-[1.6rem] border border-white/15 bg-navy-800 shadow-card">
                   <Image className="h-auto w-full" src={phone.src} alt={phone.alt} width={390} height={844} priority={index === 0} />

@@ -35,10 +35,10 @@ export default async function FeatureDetailPage({ params }: { params: Promise<{ 
     <MarketingPage locale={locale} title={page.title} lead={page.lead}>
       <JsonLd data={faqJsonLd(page.faqs)} />
       <div className="grid gap-4 md:grid-cols-2">
-        {page.shots.map((shot) => {
+        {[...page.shots].sort((a, b) => Number(b.src.includes("phone-")) - Number(a.src.includes("phone-"))).map((shot) => {
           const phone = shot.src.includes("phone-");
           return (
-            <figure key={shot.src} className="overflow-hidden rounded-xl border border-line bg-sand">
+            <figure key={shot.src} className={`overflow-hidden rounded-xl border border-line bg-sand ${phone ? "md:order-2" : "hidden md:order-1 md:block"}`}>
               <Image className="h-auto w-full" src={shot.src} alt={shot.alt} width={phone ? 390 : 1280} height={phone ? 844 : 800} />
             </figure>
           );

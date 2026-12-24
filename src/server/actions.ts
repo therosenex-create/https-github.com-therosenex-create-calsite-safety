@@ -113,6 +113,7 @@ export async function setLocaleAction(formData: FormData) {
   const locale: Locale = formData.get("locale") === "es" ? "es" : "en";
   const jar = await cookies();
   jar.set("locale", locale, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath("/", "layout");
   const next = String(formData.get("next") ?? "").trim();
   if (next) redirect(safeInternalPath(next));
 }

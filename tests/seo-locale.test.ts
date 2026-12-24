@@ -53,6 +53,16 @@ describe("Spanish sign-in locale cookie", () => {
   });
 });
 
+describe("language switch refresh", () => {
+  it("uses a full redirect so a Spanish URL can return to English", () => {
+    const header = readFileSync("src/components/shell.tsx", "utf8");
+    const route = readFileSync("src/app/locale/route.ts", "utf8");
+    expect(header).toContain('action="/locale"');
+    expect(route).toContain("Location: next");
+    expect(route).toContain('response.cookies.set("locale"');
+  });
+});
+
 describe("feature pages", () => {
   it("covers the six verified feature pages with FAQs and substantial copy", () => {
     expect(FEATURE_SLUGS).toHaveLength(6);
@@ -63,7 +73,13 @@ describe("feature pages", () => {
       expect(words(text), slug).toBeGreaterThanOrEqual(600);
       expect(page!.faqs.length).toBeGreaterThanOrEqual(3);
       expect(page!.shots.length).toBeGreaterThanOrEqual(2);
-      expect(text.toLowerCase()).not.toMatch(/procore integration is available|soc 2 certified|offline capture/);
+      expect(page!.shots.every((shot) => shot.src.includes("/marketing/product/"))).toBe(true);
+      expect(text.toLowerCase()).toMatch(/california/);
+      expect(text.toLowerCase()).not.toMatch(/procore integration is available|soc 2 certified|offline capture|nationwide regulatory coverage is/);
+      const spanish = featurePage("es", slug);
+      expect(spanish, slug).toBeTruthy();
+      expect(spanish!.shots.every((shot) => shot.src.includes("/marketing/product/es/"))).toBe(true);
+      expect(spanish!.faqs.length).toBeGreaterThanOrEqual(3);
     }
   });
 });

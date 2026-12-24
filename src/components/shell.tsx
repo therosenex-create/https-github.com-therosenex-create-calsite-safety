@@ -228,7 +228,7 @@ export async function PublicHeader({ locale }: { locale: Locale }) {
           <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href={publicHref(locale, "/contact")}>
             {t(locale, "nav.contact")}
           </Link>
-          <details className="relative md:hidden">
+          <details className="relative lg:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm font-semibold">
               {t(locale, "nav.menu")}
             </summary>
@@ -244,7 +244,7 @@ export async function PublicHeader({ locale }: { locale: Locale }) {
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href={publicHref(locale, "/security")}>{t(locale, "nav.security")}</Link>
             </div>
           </details>
-          <form action={setLocaleAction}>
+          <form action="/locale" method="post">
             <input type="hidden" name="locale" value={nextLocale} />
             <input type="hidden" name="next" value={nextPath} />
             <button className="min-h-11 rounded-md px-3 text-sm font-semibold" type="submit">
