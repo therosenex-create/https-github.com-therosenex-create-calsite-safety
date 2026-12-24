@@ -2,12 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingPage } from "@/components/marketing-page";
 import { t } from "@/lib/i18n";
-import { getLocale } from "@/lib/session";
+import { marketingMetadata } from "@/lib/seo";
+import { withLocalePrefix } from "@/lib/locale-path";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Help Center",
-  description: "FieldBrim help for sign-in, language, phone install, and product limits.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getUrlLocale();
+  return marketingMetadata({
+    locale,
+    path: "/help",
+    title: locale === "es" ? "Centro de ayuda" : "Help Center",
+    description:
+      locale === "es"
+        ? "Ayuda de FieldBrim para entrar, el idioma, la instalación en el teléfono y los límites del producto."
+        : "FieldBrim help for sign-in, language, phone install, and product limits.",
+  });
+}
 
 export default async function HelpPage() {
   const locale = await getLocale();
@@ -25,7 +35,7 @@ export default async function HelpPage() {
         <h2 className="font-serif text-2xl text-navy">{t(locale, "nav.install")}</h2>
         <p className="mt-2 text-sm leading-6">{t(locale, "help.install")}</p>
         <p className="mt-3 text-sm">
-          <Link className="font-semibold text-navy underline" href="/install">
+          <Link className="font-semibold text-navy underline" href={withLocalePrefix("/install", locale)}>
             {t(locale, "landing.install")}
           </Link>
         </p>

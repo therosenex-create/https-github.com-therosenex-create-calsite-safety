@@ -4,12 +4,19 @@ import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { L, privacyEffective, termsSections } from "@/lib/privacy-copy";
-import { getLocale } from "@/lib/session";
+import { marketingMetadata } from "@/lib/seo";
+import { withLocalePrefix } from "@/lib/locale-path";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Terms",
-  description: `Terms of use for ${PRODUCT_NAME}. The product keeps company records. It is not a legal opinion or an agency filing.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getUrlLocale();
+  return marketingMetadata({
+    locale,
+    path: "/terms",
+    title: locale === "es" ? "Términos" : "Terms",
+    description: `Terms of use for ${PRODUCT_NAME}. The product keeps company records. It is not a legal opinion or an agency filing.`,
+  });
+}
 
 export default async function TermsPage() {
   const locale = await getLocale();
@@ -33,7 +40,7 @@ export default async function TermsPage() {
           </section>
         ))}
         <p className="mt-8 text-sm">
-          <Link className="underline" href="/privacy">
+          <Link className="underline" href={withLocalePrefix("/privacy", locale)}>
             {t(locale, "privacy.title")}
           </Link>
         </p>

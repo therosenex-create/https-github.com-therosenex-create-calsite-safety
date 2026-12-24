@@ -1,13 +1,23 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { buildActor, type Actor } from "./actor";
 import { prisma, bindTenant } from "./db";
 import type { Locale } from "./i18n";
+import { isSpanishPath } from "./locale-path";
 import { sessionVersionMatches } from "./session-version";
 
+export const getUrlLocale = cache(async (): Promise<Locale> => {
+  const headerList = await headers();
+  if (headerList.get("x-locale") === "es") return "es";
+  const pathname = headerList.get("x-pathname") ?? "";
+  return isSpanishPath(pathname) ? "es" : "en";
+});
+
 export const getLocale = cache(async (): Promise<Locale> => {
+  const urlLocale = await getUrlLocale();
+  if (urlLocale === "es") return "es";
   const jar = await cookies();
   return jar.get("locale")?.value === "es" ? "es" : "en";
 });

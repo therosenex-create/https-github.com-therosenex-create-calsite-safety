@@ -1,19 +1,26 @@
+import { analyticsEnabled } from "./analytics";
+
 /**
  * Page CSP. With a nonce, modern browsers ignore 'unsafe-inline' for scripts.
  * Styles keep 'unsafe-inline' because this release does not nonce every style tag.
  * The fallback without a nonce is used only if the proxy (middleware) did not run.
+ * Cloudflare Web Analytics hosts are added only when a token is configured.
  */
 export function contentSecurityPolicyFor(nonce?: string) {
+  const analytics = analyticsEnabled();
   const script = nonce
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-    : "script-src 'self' 'unsafe-inline'";
+    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${analytics ? " https://static.cloudflareinsights.com" : ""}`
+    : `script-src 'self' 'unsafe-inline'${analytics ? " https://static.cloudflareinsights.com" : ""}`;
+  const connect = analytics
+    ? "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com"
+    : "connect-src 'self'";
   return [
     "default-src 'self'",
     script,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    connect,
     "worker-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

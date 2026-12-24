@@ -6,8 +6,16 @@ import { EnumOptions, SelectField, TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Create a company",
+  description: "Create a FieldBrim contractor or organization workspace. 14-day trial, no card required.",
+  robots: { index: false, follow: false },
+};
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;
@@ -23,7 +31,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
         <p className="mt-2 text-sm text-muted">{t(locale, "signup.trial")}</p>
         <p className="mt-3 text-sm">
-          <Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link>
+          <Link className="underline" href={withLocalePrefix("/privacy", locale)}>{t(locale, "privacy.title")}</Link>
         </p>
         <div className="card mt-6">
           <ActionForm action={signUpAction} submitLabel={t(locale, "nav.signUp")}>

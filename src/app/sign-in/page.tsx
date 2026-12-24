@@ -5,8 +5,16 @@ import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { getLocale } from "@/lib/session";
 import { signInAction } from "@/server/actions";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to a FieldBrim company workspace.",
+  robots: { index: false, follow: false },
+};
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ revoked?: string; reset?: string; deleted?: string }> }) {
   const params = await searchParams;
@@ -23,7 +31,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         {params.deleted === "1" ? <p className="note mt-4">{t(locale, "privacy.deleted")}</p> : null}
         {params.reset === "1" ? <p className="note mt-4">{t(locale, "auth.resetDone")}</p> : null}
         <p className="mt-3 text-sm">
-          <Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link>
+          <Link className="underline" href={withLocalePrefix("/privacy", locale)}>{t(locale, "privacy.title")}</Link>
         </p>
         {process.env.DEMO_LOGIN_HINT === "true" ? <p className="note mt-4">{t(locale, "common.demoHint")}</p> : null}
         <div className="card mt-6">
@@ -33,7 +41,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             <TextField label={t(locale, "auth.totp")} name="totp" autoComplete="one-time-code" hint={t(locale, "auth.totpHint")} />
           </ActionForm>
           <p className="mt-4 text-sm">
-            <Link className="underline" href="/forgot-password">{t(locale, "auth.forgotLink")}</Link>
+            <Link className="underline" href={withLocalePrefix("/forgot-password", locale)}>{t(locale, "auth.forgotLink")}</Link>
           </p>
         </div>
       </main>

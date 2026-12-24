@@ -9,7 +9,8 @@ import { AppError, isAppError } from "@/lib/errors";
 import { logServerEvent } from "@/lib/log";
 import { errorText, t, type Locale } from "@/lib/i18n";
 import { assertLegacyFeaturesEnabled } from "@/lib/feature-flags";
-import { getActor, getLocale } from "@/lib/session";
+import { safeInternalPath } from "@/lib/locale-path";
+import { getActor, getLocale, getUrlLocale } from "@/lib/session";
 import { createAdminResetLink, requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
 import { siteUrl } from "@/lib/site-url";
 import { requestIp } from "@/lib/request-ip";
@@ -112,6 +113,9 @@ export async function setLocaleAction(formData: FormData) {
   const locale: Locale = formData.get("locale") === "es" ? "es" : "en";
   const jar = await cookies();
   jar.set("locale", locale, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath("/", "layout");
+  const next = String(formData.get("next") ?? "").trim();
+  if (next) redirect(safeInternalPath(next));
 }
 
 export async function signOutAction() {
@@ -136,6 +140,12 @@ export async function switchOrgAction(formData: FormData) {
   redirect("/app");
 }
 
+async function persistSpanishLocaleAfterAuth() {
+  if ((await getUrlLocale()) !== "es") return;
+  const jar = await cookies();
+  jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+}
+
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await getLocale();
   const email = String(formData.get("email") ?? "");
@@ -150,13 +160,14 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       totp: String(formData.get("totp") ?? ""),
-      redirectTo: "/app",
+      redirect: false,
     });
   } catch (error) {
     if (error instanceof AuthError) return { error: t(locale, "errors.invalid_credentials") };
     throw error;
   }
-  return {};
+  await persistSpanishLocaleAfterAuth();
+  redirect("/app");
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -173,13 +184,14 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-      redirectTo: "/app",
+      redirect: false,
     });
   } catch (error) {
     if (error instanceof AuthError) return fail(new Error("invalid"));
     throw error;
   }
-  return {};
+  await persistSpanishLocaleAfterAuth();
+  redirect("/app");
 }
 
 export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

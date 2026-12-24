@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { PrintButton } from "@/components/print-button";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -5,7 +6,21 @@ import { PublicFooter, PublicHeader, Shell, SkipLink } from "@/components/shell"
 import { installPageUrl } from "@/lib/install-url";
 import { t, type Locale } from "@/lib/i18n";
 import { qrSvg } from "@/lib/qr-svg";
-import { getActorOrNull, getLocale } from "@/lib/session";
+import { marketingMetadata } from "@/lib/seo";
+import { getActorOrNull, getLocale, getUrlLocale } from "@/lib/session";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getUrlLocale();
+  return marketingMetadata({
+    locale,
+    path: "/install",
+    title: locale === "es" ? "Instalar FieldBrim en el teléfono" : "Install FieldBrim on your phone",
+    description:
+      locale === "es"
+        ? "Agregue FieldBrim a la pantalla de inicio. Los registros no se guardan en el teléfono para usarlos sin conexión."
+        : "Add FieldBrim to a phone home screen. Records are not saved on the phone for offline use.",
+  });
+}
 
 function Steps({ title, items }: { title: string; items: string[] }) {
   return (

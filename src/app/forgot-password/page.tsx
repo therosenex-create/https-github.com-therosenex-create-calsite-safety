@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { getLocale } from "@/lib/session";
 import { forgotPasswordAction } from "@/server/actions";
 
@@ -21,7 +22,7 @@ export default async function ForgotPasswordPage() {
           </ActionForm>
         </div>
         <p className="mt-4 text-sm">
-          <Link className="underline" href="/sign-in">{t(locale, "auth.backToSignIn")}</Link>
+          <Link className="underline" href={withLocalePrefix("/sign-in", locale)}>{t(locale, "auth.backToSignIn")}</Link>
         </p>
       </main>
       <PublicFooter locale={locale} />
