@@ -5,6 +5,29 @@ import { bindTenant, tenantPrisma } from "../db";
 import { AppError } from "../errors";
 import { geoPair } from "../validation";
 import { audit, requireProject } from "./common";
+import { formatInZone, localDateInZone } from "../time";
+import { projectTimezone } from "../regulatory-packs";
+
+/** Open longer than this is a missed check-out even on the same local day. */
+export const MISSED_CHECKOUT_HOURS = 16;
+
+export function missedCheckout(
+  checkedInAt: Date,
+  checkedOutAt: Date | null,
+  timezone: string | null | undefined,
+  now = new Date(),
+) {
+  if (checkedOutAt) return false;
+  const zone = projectTimezone(timezone);
+  if (localDateInZone(checkedInAt, zone) < localDateInZone(now, zone)) return true;
+  return now.getTime() - checkedInAt.getTime() >= MISSED_CHECKOUT_HOURS * 60 * 60 * 1000;
+}
+
+export function csvCell(value: string) {
+  let text = value.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+  if (/^[=+\-@\t]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
 
 function db(actor: Actor) {
   bindTenant(actor);
@@ -77,10 +100,76 @@ export async function listOpenArrivals(actor: Actor) {
     where: { organizationId: actor.organizationId, checkedOutAt: null },
     orderBy: { checkedInAt: "asc" },
     include: {
-      project: { select: { name: true, timezone: true } },
+      project: { select: { id: true, name: true, timezone: true } },
       employee: { select: { firstName: true, lastName: true, email: true } },
     },
   });
+}
+
+export async function listOpenArrivalsByProject(actor: Actor, now = new Date()) {
+  const rows = await listOpenArrivals(actor);
+  const groups = new Map<string, {
+    projectId: string;
+    projectName: string;
+    timezone: string;
+    count: number;
+    missedCount: number;
+    rows: typeof rows;
+  }>();
+  for (const row of rows) {
+    const current = groups.get(row.projectId) ?? {
+      projectId: row.projectId,
+      projectName: row.project.name,
+      timezone: projectTimezone(row.project.timezone),
+      count: 0,
+      missedCount: 0,
+      rows: [],
+    };
+    current.count += 1;
+    if (missedCheckout(row.checkedInAt, row.checkedOutAt, row.project.timezone, now)) current.missedCount += 1;
+    current.rows.push(row);
+    groups.set(row.projectId, current);
+  }
+  return [...groups.values()].sort((a, b) => a.projectName.localeCompare(b.projectName));
+}
+
+export async function listMissedCheckouts(actor: Actor, now = new Date()) {
+  const rows = await listOpenArrivals(actor);
+  return rows.filter((row) => missedCheckout(row.checkedInAt, row.checkedOutAt, row.project.timezone, now));
+}
+
+export async function exportArrivalCsv(
+  actor: Actor,
+  input: { projectId: string; from: string; to: string },
+) {
+  bindTenant(actor);
+  assertCan(actor, "write_operations");
+  if (actor.role === "WORKER") throw new AppError("forbidden");
+  const project = await requireProject(actor, input.projectId);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || !/^\d{4}-\d{2}-\d{2}$/.test(input.to) || input.from > input.to) {
+    throw new AppError("invalid", "form");
+  }
+  const zone = projectTimezone(project.timezone);
+  const rows = await db(actor).jobsiteArrival.findMany({
+    where: { organizationId: actor.organizationId, projectId: project.id },
+    orderBy: { checkedInAt: "asc" },
+    include: { employee: { select: { firstName: true, lastName: true } } },
+    take: 5000,
+  });
+  const lines = [["worker", "project", "checked_in", "checked_out", "location_recorded"].map(csvCell).join(",")];
+  for (const row of rows) {
+    const day = localDateInZone(row.checkedInAt, zone);
+    if (day < input.from || day > input.to) continue;
+    const locationRecorded = row.checkInLatitude != null || row.checkOutLatitude != null ? "yes" : "no";
+    lines.push([
+      `${row.employee.firstName} ${row.employee.lastName}`.trim(),
+      project.name,
+      formatInZone("en", row.checkedInAt, zone),
+      row.checkedOutAt ? formatInZone("en", row.checkedOutAt, zone) : "",
+      locationRecorded,
+    ].map(csvCell).join(","));
+  }
+  return lines.join("\n");
 }
 
 export async function checkInToProject(

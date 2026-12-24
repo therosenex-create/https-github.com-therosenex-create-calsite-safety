@@ -4,8 +4,12 @@ import {
   checkInToProject,
   checkOutOfProject,
   getOwnOpenArrival,
+  csvCell,
+  exportArrivalCsv,
   listOpenArrivals,
+  listOpenArrivalsByProject,
   listOwnArrivals,
+  missedCheckout,
 } from "../src/lib/services/arrivals";
 import { createEmployee, createProject } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
@@ -87,5 +91,60 @@ describe("jobsite check-in and check-out", () => {
     await expect(checkOutOfProject(peer.worker)).resolves.toMatchObject({ employeeId: peer.employee.id });
     expect((await getOwnOpenArrival(home.worker))?.id).toBe(homeArrival.id);
     expect(await prisma.jobsiteArrival.count({ where: { id: homeArrival.id, checkedOutAt: null } })).toBe(1);
+  });
+
+  it("groups the manager headcount by project and flags a missed check-out", async () => {
+    const admin = await createCompany("Headcount Co");
+    const first = await workerWithEmployee(admin, `count-a-${Date.now()}@example.test`);
+    const second = await workerWithEmployee(admin, `count-b-${Date.now()}@example.test`);
+    const yard = await createProject(admin, projectInput({ name: "North Yard" }));
+    const shop = await createProject(admin, projectInput({ name: "Shop" }));
+    await checkInToProject(first.worker, { projectId: yard.id });
+    await checkInToProject(second.worker, { projectId: shop.id });
+
+    const groups = await listOpenArrivalsByProject(admin);
+    expect(groups.map((group) => [group.projectName, group.count])).toEqual([
+      ["North Yard", 1],
+      ["Shop", 1],
+    ]);
+
+    const open = await prisma.jobsiteArrival.findFirstOrThrow({ where: { employeeId: first.employee.id, checkedOutAt: null } });
+    const yesterday = new Date(Date.now() - 26 * 60 * 60 * 1000);
+    await prisma.jobsiteArrival.update({ where: { id: open.id }, data: { checkedInAt: yesterday } });
+    expect(missedCheckout(yesterday, null, "America/Los_Angeles")).toBe(true);
+    expect(missedCheckout(new Date(), null, "America/Los_Angeles")).toBe(false);
+    const flagged = await listOpenArrivalsByProject(admin);
+    expect(flagged.find((group) => group.projectName === "North Yard")?.missedCount).toBe(1);
+    expect(await prisma.jobsiteArrival.count({ where: { id: open.id, checkedOutAt: null } })).toBe(1);
+  });
+
+  it("exports only the manager's company arrivals and escapes spreadsheet formulas", async () => {
+    const admin = await createCompany("Export Co");
+    const other = await createCompany("Export Other");
+    const worker = await workerWithEmployee(admin, `export-${Date.now()}@example.test`);
+    await prisma.employee.update({
+      where: { id: worker.employee.id },
+      data: { firstName: "=Wes", lastName: "Worker" },
+    });
+    const project = await createProject(admin, projectInput({ name: "Export Yard" }));
+    const otherProject = await createProject(other, projectInput({ name: "Other Yard" }));
+    await checkInToProject(worker.worker, { projectId: project.id, latitude: "37.8", longitude: "-122.2", locationAccuracyM: "5" });
+    const today = new Date().toISOString().slice(0, 10);
+    const from = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    await expect(exportArrivalCsv(worker.worker, { projectId: project.id, from, to: today })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listOpenArrivalsByProject(worker.worker)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(exportArrivalCsv(other, { projectId: project.id, from, to: today })).rejects.toMatchObject({ code: "not_found" });
+    await expect(exportArrivalCsv(admin, { projectId: otherProject.id, from, to: today })).rejects.toMatchObject({ code: "not_found" });
+
+    const csv = await exportArrivalCsv(admin, { projectId: project.id, from, to: today });
+    expect(csv).toContain(csvCell("=Wes Worker"));
+    expect(csv).toContain('"\'=Wes Worker"');
+    expect(csv).toContain('"yes"');
+    expect(csv).not.toContain("37.8");
+    expect(csv).not.toContain("-122.2");
+    expect(csvCell("+1")).toBe('"\'+1"');
+    expect(csvCell("-1")).toBe('"\'-1"');
+    expect(csvCell("@cmd")).toBe('"\'@cmd"');
   });
 });

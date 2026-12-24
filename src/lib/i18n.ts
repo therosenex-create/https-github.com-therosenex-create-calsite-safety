@@ -993,6 +993,13 @@ const rows = [
   ["arrival.managerTitle", "Who is checked in", "Quién tiene llegada registrada"],
   ["arrival.managerIntro", "Workers currently checked in to a project in this company.", "Trabajadores con llegada registrada ahora en un proyecto de esta empresa."],
   ["arrival.managerEmpty", "No worker is checked in right now.", "Ningún trabajador tiene llegada registrada ahora."],
+  ["arrival.headcount", "Checked in", "Con llegada registrada"],
+  ["arrival.missed", "Missed check-out", "Salida no registrada"],
+  ["arrival.missedNote", "This open check-in stayed open past the end of the project's local day, or for 16 hours or more. The record was not closed automatically.", "Esta llegada abierta siguió abierta después del final del día local del proyecto, o durante 16 horas o más. El registro no se cerró automáticamente."],
+  ["arrival.export", "Download attendance CSV", "Descargar CSV de asistencia"],
+  ["arrival.exportFrom", "From date", "Desde la fecha"],
+  ["arrival.exportTo", "To date", "Hasta la fecha"],
+  ["arrival.exportProject", "Project for the export", "Proyecto para la exportación"],
   ["arrival.todayIn", "Check in to a project", "Registrar llegada a un proyecto"],
   ["arrival.todayOut", "Check out", "Registrar salida"],
 ] as const;

@@ -94,6 +94,21 @@ export function formatInZone(locale: "en" | "es", value: Date | null | undefined
   }
 }
 
+/** Calendar date YYYY-MM-DD of an instant in the given IANA zone. */
+export function localDateInZone(value: Date, timeZone?: string | null): string {
+  const zone = timeZone?.trim() || "America/Los_Angeles";
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(value);
+  } catch {
+    return localDateInZone(value, "America/Los_Angeles");
+  }
+}
+
 /** Calendar year of an instant in America/Los_Angeles. */
 export function pacificYear(date: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(date));
