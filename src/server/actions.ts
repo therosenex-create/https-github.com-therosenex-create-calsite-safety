@@ -139,6 +139,12 @@ export async function switchOrgAction(formData: FormData) {
   redirect("/app");
 }
 
+async function persistSpanishLocaleAfterAuth() {
+  if ((await getUrlLocale()) !== "es") return;
+  const jar = await cookies();
+  jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+}
+
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await getLocale();
   const email = String(formData.get("email") ?? "");
@@ -149,21 +155,18 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
     return fail(error);
   }
   try {
-    if ((await getUrlLocale()) === "es") {
-      const jar = await cookies();
-      jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
-    }
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       totp: String(formData.get("totp") ?? ""),
-      redirectTo: "/app",
+      redirect: false,
     });
   } catch (error) {
     if (error instanceof AuthError) return { error: t(locale, "errors.invalid_credentials") };
     throw error;
   }
-  return {};
+  await persistSpanishLocaleAfterAuth();
+  redirect("/app");
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -177,20 +180,17 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     return fail(error);
   }
   try {
-    if ((await getUrlLocale()) === "es") {
-      const jar = await cookies();
-      jar.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
-    }
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-      redirectTo: "/app",
+      redirect: false,
     });
   } catch (error) {
     if (error instanceof AuthError) return fail(new Error("invalid"));
     throw error;
   }
-  return {};
+  await persistSpanishLocaleAfterAuth();
+  redirect("/app");
 }
 
 export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

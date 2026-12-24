@@ -167,7 +167,7 @@ describe("sign-up page and build info", () => {
   });
 
   it("links to password reset from sign-in", () => {
-    expect(readFileSync("src/app/sign-in/page.tsx", "utf8")).toContain('href="/forgot-password"');
+    expect(readFileSync("src/app/sign-in/page.tsx", "utf8")).toContain('withLocalePrefix("/forgot-password"');
   });
 
   it("falls back to an unknown version without leaking odd input", () => {

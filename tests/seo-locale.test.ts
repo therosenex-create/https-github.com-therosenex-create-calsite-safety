@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FEATURE_SLUGS, featurePage } from "../src/lib/feature-catalog";
 import { isMarketingPath, isSpanishPath, safeInternalPath, stripLocalePrefix, withLocalePrefix } from "../src/lib/locale-path";
@@ -37,6 +38,18 @@ describe("marketing metadata", () => {
       "es-US": `${PUBLIC_ORIGIN}/es`,
       "x-default": `${PUBLIC_ORIGIN}/`,
     });
+  });
+});
+
+describe("Spanish sign-in locale cookie", () => {
+  it("stores Spanish only after credentials succeed", () => {
+    const source = readFileSync("src/server/actions.ts", "utf8");
+    const signIn = source.slice(source.indexOf("export async function signInAction"), source.indexOf("export async function signUpAction"));
+    const signUp = source.slice(source.indexOf("export async function signUpAction"), source.indexOf("export async function forgotPasswordAction"));
+    expect(signIn.indexOf("await persistSpanishLocaleAfterAuth()")).toBeGreaterThan(signIn.indexOf("await signIn("));
+    expect(signUp.indexOf("await persistSpanishLocaleAfterAuth()")).toBeGreaterThan(signUp.indexOf("await signIn("));
+    expect(signIn).toContain("redirect: false");
+    expect(signIn).not.toMatch(/jar\.set\("locale", "es"/);
   });
 });
 
