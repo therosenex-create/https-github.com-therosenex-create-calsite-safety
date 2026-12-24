@@ -4,7 +4,7 @@ import { createAgency, createCompany } from "./helpers";
 import { listTenantTables, lookupAsOwner, seedTenantRows, tablePrimaryKey, type TenantIds } from "./tenant-fixture";
 
 const DENY_TABLES = new Set(["login_attempts", "kiosk_attempts", "rate_limit_events", "deletion_requests", "password_reset_tokens"]);
-const APPEND_ONLY = new Set(["audit_events", "signature_events"]);
+const APPEND_ONLY = new Set(["audit_events", "signature_events", "record_acknowledgments"]);
 
 async function asTenant<T>(organizationId: string, userId: string, fn: (tx: typeof prisma) => Promise<T>): Promise<T> {
   return prisma.$transaction(async (tx) => {
@@ -24,6 +24,7 @@ describe("tenant isolation pack", () => {
   it("inventories every RLS table and keeps FORCE ROW LEVEL SECURITY off", async () => {
     const tables = await listTenantTables();
     expect(tables.length).toBeGreaterThan(50);
+    expect(tables).toContain("record_acknowledgments");
     const forced = await prisma.$queryRaw<Array<{ table: string }>>`
       SELECT c.relname AS table
       FROM pg_class c

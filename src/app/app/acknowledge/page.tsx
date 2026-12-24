@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
-import { listPendingAcknowledgments } from "@/lib/services/acknowledgments";
+import { acknowledgmentListLabel, listPendingAcknowledgments } from "@/lib/services/acknowledgments";
 
 export default async function AcknowledgeListPage() {
   const [actor, locale] = await Promise.all([getActor(), getLocale()]);
@@ -21,7 +21,7 @@ export default async function AcknowledgeListPage() {
               href={`/app/acknowledge/${item.kind}/${item.recordId}`}
               className="flex min-h-14 w-full items-center rounded-md bg-navy px-4 text-lg font-semibold text-white"
             >
-              {t(locale, `ack.kind.${item.kind}`)}: {item.title}
+              {acknowledgmentListLabel(locale, item.kind, item.title)}
             </Link>
           </li>
         ))}
@@ -32,7 +32,7 @@ export default async function AcknowledgeListPage() {
           <ul className="mt-3 space-y-2 text-sm">
             {items.filter((item) => item.acknowledged).map((item) => (
               <li key={`${item.kind}-${item.recordId}-done`}>
-                {t(locale, `ack.kind.${item.kind}`)}: {item.title}
+                {acknowledgmentListLabel(locale, item.kind, item.title)}
               </li>
             ))}
           </ul>

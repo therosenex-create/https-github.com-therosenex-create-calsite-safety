@@ -4,6 +4,7 @@ import { assertCan } from "../authz";
 import { bindTenant, tenantPrisma } from "../db";
 import { AppError } from "../errors";
 import { sha256 } from "../fingerprint";
+import { t, type Locale } from "../i18n";
 import { audit } from "./common";
 
 export const ACK_KINDS = ["TRAINING", "IIPP", "CODE_OF_SAFE_PRACTICES"] as const;
@@ -25,6 +26,18 @@ function db(actor: Actor) {
 
 function isUnique(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+export function acknowledgmentListLabel(locale: Locale, kind: AckKind, title: string) {
+  const type = t(locale, `ack.kind.${kind}`);
+  const englishType = t("en", `ack.kind.${kind}`);
+  const normalized = title.trim().toLowerCase();
+  if (normalized === type.trim().toLowerCase() || normalized === englishType.trim().toLowerCase()) return type;
+  return `${type}: ${title}`;
+}
+
+export function acknowledgmentTypeAddsInfo(locale: Locale, kind: AckKind, title: string) {
+  return title.trim().toLowerCase() !== t(locale, `ack.kind.${kind}`).trim().toLowerCase();
 }
 
 function attestationFor(kind: AckKind, language: "en" | "es") {

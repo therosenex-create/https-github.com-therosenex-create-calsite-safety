@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { prisma, bindTenant, tenantPrisma } from "../src/lib/db";
 import {
   acknowledgeOwnRecord,
+  acknowledgmentListLabel,
+  acknowledgmentTypeAddsInfo,
   listPendingAcknowledgments,
   listRecordAcknowledgments,
 } from "../src/lib/services/acknowledgments";
+import { t } from "../src/lib/i18n";
 import { createEmployee, createProject, createTraining } from "../src/lib/services/work";
 import { addWorker, createCompany, projectInput } from "./helpers";
 
@@ -108,5 +111,19 @@ describe("worker record acknowledgments", () => {
     await acknowledgeOwnRecord(worker, { kind: "CODE_OF_SAFE_PRACTICES", recordId: code!.recordId, language: "en", confirmed: "yes" });
     expect((await listRecordAcknowledgments(admin, "IIPP", iipp!.recordId)).length).toBe(1);
     expect((await listRecordAcknowledgments(admin, "CODE_OF_SAFE_PRACTICES", code!.recordId)).length).toBe(1);
+  });
+
+  it("does not repeat the type label when the record title is the type name", () => {
+    expect(acknowledgmentListLabel("en", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe("Code of safe practices");
+    expect(acknowledgmentListLabel("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe("Código de prácticas seguras");
+    expect(acknowledgmentListLabel("en", "TRAINING", "Heat illness orientation")).toBe("Training: Heat illness orientation");
+    expect(acknowledgmentTypeAddsInfo("en", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe(false);
+    expect(acknowledgmentTypeAddsInfo("es", "CODE_OF_SAFE_PRACTICES", "Code of safe practices")).toBe(true);
+    expect(acknowledgmentTypeAddsInfo("en", "TRAINING", "Heat illness orientation")).toBe(true);
+    expect(t("es", "ack.confirm")).toBe("Confirmo que leí este registro.");
+    expect(t("es", "ack.confirm")).not.toMatch(/Acuso/);
+    expect(t("es", "ack.already")).not.toMatch(/acus/);
+    expect(t("es", "ack.done")).not.toMatch(/acusado/);
+    expect(t("es", "errors.confirm_record_ack")).not.toMatch(/acusa/);
   });
 });
