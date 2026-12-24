@@ -61,7 +61,31 @@ export default async function TailgatesPage({ searchParams }: { searchParams: Pr
       </form>
       {result.items.length === 0 ? <p className="text-sm text-muted">{t(locale, "empty.tailgates")}</p> : null}
       {result.items.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
+        <ul className="space-y-3 md:hidden">
+          {result.items.map((meeting) => (
+            <li key={meeting.id} className="card">
+              <Link className="text-lg font-semibold text-navy underline" href={`/app/meetings/${meeting.id}`}>
+                {formatDateOnly(locale, meeting.scheduledAt)}
+              </Link>
+              <p className="mt-1 font-semibold text-navy">{meeting.project?.name ?? "—"}</p>
+              <p className="mt-1 text-sm">{tailgateTopicLabel(locale, meeting.requirementCode, meeting.topic)}</p>
+              <p className="mt-1 text-sm text-muted">
+                {t(locale, "tailgate.role.conductor")}: {meeting.leaderName}
+              </p>
+              <p className="mt-1 text-sm">
+                {meeting.signedCount} / {meeting.attendeeCount} {t(locale, "tailgate.signed")}
+              </p>
+              <p className="mt-2">
+                <StatusPill tone={meeting.compliant ? "ok" : "due"}>
+                  {t(locale, meeting.compliant ? "tailgate.compliant" : "tailgate.incomplete")}
+                </StatusPill>
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {result.items.length > 0 ? (
+        <div className="hidden overflow-x-auto rounded-xl border border-line bg-white shadow-card md:block">
           <table className="w-full min-w-[48rem] text-left text-sm">
             <thead className="bg-navy text-xs uppercase tracking-wide text-white">
               <tr>

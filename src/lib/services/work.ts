@@ -1191,4 +1191,35 @@ export async function listOpenTasks(actor: Actor) {
   });
 }
 
+/** Signed-in worker Today: tailgates still waiting on this person's acknowledgment, open inspections, and the incident path. */
+export async function getWorkerToday(actor: Actor) {
+  bindTenant(actor);
+  const employee = await prisma.employee.findFirst({
+    where: { organizationId: actor.organizationId, email: actor.email, status: "ACTIVE" },
+    select: { id: true },
+  });
+  const [tailgates, inspections] = await Promise.all([
+    prisma.safetyMeeting.findMany({
+      where: {
+        organizationId: actor.organizationId,
+        meetingKind: "TAILGATE",
+        status: { not: "ARCHIVED" },
+        ...(employee
+          ? { attendance: { none: { employeeId: employee.id, acknowledgedAt: { not: null } } } }
+          : {}),
+      },
+      orderBy: { scheduledAt: "desc" },
+      take: 8,
+      include: { project: { select: { name: true } } },
+    }),
+    prisma.inspection.findMany({
+      where: { organizationId: actor.organizationId, status: "OPEN" },
+      orderBy: { inspectedAt: "desc" },
+      take: 8,
+      include: { project: { select: { name: true } } },
+    }),
+  ]);
+  return { tailgates, inspections };
+}
+
 export type ChecklistJson = Prisma.JsonValue;

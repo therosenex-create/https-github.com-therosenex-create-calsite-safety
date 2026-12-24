@@ -151,6 +151,31 @@ async function main() {
       requirementCode: "CCR-T8-3395",
       discussionPoints: "Where the water is. Where the shade is. Who to tell if someone feels ill. Demonstration notes only.",
       status: "COMPLETE",
+      meetingKind: "TAILGATE",
+    },
+  });
+  await prisma.safetyMeeting.update({
+    where: { id: "demo-tailgate" },
+    data: { meetingKind: "TAILGATE" },
+  });
+  await prisma.safetyMeeting.upsert({
+    where: { id: "demo-tailgate-open" },
+    update: { meetingKind: "TAILGATE", status: "SCHEDULED" },
+    create: {
+      id: "demo-tailgate-open",
+      organizationId: organization.id,
+      projectId: remodel.id,
+      createdById: admin.id,
+      title: "Tailgate — housekeeping and walkways",
+      topic: "Housekeeping",
+      language: "es",
+      scheduledAt: new Date("2026-12-22T15:00:00.000Z"),
+      leaderName: "Andre Blake",
+      policyBasis: "COMPANY_POLICY",
+      requirementCode: "CCR-T8-1509",
+      discussionPoints: "Keep walkways clear. Demonstration notes only.",
+      status: "SCHEDULED",
+      meetingKind: "TAILGATE",
     },
   });
   for (const employee of employees) {

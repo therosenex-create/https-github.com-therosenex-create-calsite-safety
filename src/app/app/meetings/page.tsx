@@ -43,8 +43,8 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
               <TextField label={t(locale, "fields.title")} name="title" required />
               <TextField label={t(locale, "fields.topic")} name="topic" required />
               <SelectField label={t(locale, "fields.language")} name="language" defaultValue="en">
-                <option value="en">English</option>
-                <option value="es">Español</option>
+                <option value="en">{t(locale, "meetings.lang.en")}</option>
+                <option value="es">{t(locale, "meetings.lang.es")}</option>
               </SelectField>
               <TextField label={t(locale, "fields.scheduledAt")} name="scheduledAt" type="datetime-local" required hint={t(locale, "common.pacific")} />
               <TextField label={t(locale, "fields.leaderName")} name="leaderName" required />

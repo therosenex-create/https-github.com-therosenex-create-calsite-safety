@@ -33,7 +33,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
       <details className="card mt-6" open>
         <summary className="cursor-pointer text-lg font-semibold">{t(locale, "actions.create")}</summary>
         <div className="mt-4">
-          <ActionForm action={createIncidentAction} submitLabel={t(locale, "actions.create")}>
+          <ActionForm action={createIncidentAction} submitLabel={t(locale, "actions.create")} wide={actor.role === "WORKER"}>
             <SelectField label={t(locale, "fields.project")} name="projectId">
               <option value="">—</option>
               {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
