@@ -1,6 +1,8 @@
 # Batched production publish
 
-This is the one publish that takes `main` live. It is waiting on a Neon backup branch. Do not publish until that branch exists. Do not delete any Neon branch to make room.
+This is the one publish that takes `main` live. It is waiting on a Neon backup branch. Do not publish until that branch exists. Do not delete any Neon branch to make room. Production publish still needs Owner approval.
+
+Draft pull request #56 and staging slices 1 through 7 are not this publish. Do not put `[publish]` on those staging commits. The app on that branch is Next.js 16, CI runs Playwright, billing code is present and not enforced, and tenant isolation still has the owner-client bypass with `FORCE ROW LEVEL SECURITY` off.
 
 Checked on 13 Dec 2026, before this checklist was written:
 

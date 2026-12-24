@@ -102,11 +102,11 @@ export function InspectionPhoto({
   return (
     <div className="mt-4 space-y-3">
       <p className="hint">{fileLabel}</p>
-      <label className="block">
-        <span className="label">{cameraLabel}</span>
+      <label className="btn-field w-full cursor-pointer">
+        {cameraLabel}
         <input
           ref={camera}
-          className="input w-full min-h-12 text-base"
+          className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           capture="environment"
@@ -117,11 +117,11 @@ export function InspectionPhoto({
           }}
         />
       </label>
-      <label className="block">
-        <span className="label">{libraryLabel}</span>
+      <label className="btn-secondary min-h-14 w-full cursor-pointer text-base">
+        {libraryLabel}
         <input
           ref={input}
-          className="input w-full min-h-12 text-base"
+          className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           disabled={status === "sending"}

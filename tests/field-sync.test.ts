@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../src/lib/db";
+import { readFileSync } from "node:fs";
 import { checkInRequiresConnection, keepLatestChecklists, shouldKeepDraft, syncStatus, visibleToCompany, type FieldQueueItem } from "../src/lib/offline-queue";
 import { t } from "../src/lib/i18n";
 import { syncFieldBatch } from "../src/lib/services/field-sync";
@@ -53,6 +54,14 @@ describe("field sync queue", () => {
     expect(t("es", "offline.checkInOnline")).toMatch(/conexión/i);
     expect(t("en", "photo.needsConnection")).toMatch(/connection/i);
     expect(t("es", "photo.camera")).toMatch(/foto/i);
+    expect(t("es", "photo.library")).toMatch(/biblioteca/i);
+    const page = readFileSync("src/app/app/inspections/[id]/page.tsx", "utf8");
+    const control = readFileSync("src/components/inspection-photo.tsx", "utf8");
+    expect(page).toContain('t(locale, "hints.photo")');
+    expect(page).not.toContain("offline.photos");
+    expect(control).toContain('capture="environment"');
+    expect(control).toContain("sr-only");
+    expect(control).not.toContain("getUserMedia");
   });
 
   it("keeps a draft the server may accept later", () => {

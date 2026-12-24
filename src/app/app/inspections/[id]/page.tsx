@@ -91,7 +91,6 @@ export default async function InspectionDetail({ params }: { params: Promise<{ i
       <section className="card">
         <h2 className="font-serif text-2xl">{t(locale, "section.photos")}</h2>
         <p className="hint">{t(locale, "hints.photo")}</p>
-        <p className="hint">{t(locale, "offline.photos")}</p>
         <ul className="mt-3 space-y-2 text-sm">
           {inspection.photos.length === 0 ? <li className="text-muted">{t(locale, "empty.photos")}</li> : null}
           {inspection.photos.map((photo) => (

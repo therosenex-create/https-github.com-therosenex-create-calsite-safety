@@ -205,7 +205,7 @@ const rows = [
   ["actions.addPhoto", "Add photo", "Agregar foto"],
   ["photo.sent", "Sent.", "Enviada."],
   ["photo.failed", "The photo was not sent. Try again.", "La foto no se envió. Inténtelo de nuevo."],
-  ["photo.offline", "Photos need a connection. The photo was not sent and was not saved on this phone.", "Las fotos necesitan conexión. La foto no se envió y no se guardó en este teléfono."],
+  ["photo.offline", "The photo was not sent. Try again when you have a connection.", "La foto no se envió. Inténtelo de nuevo cuando tenga conexión."],
   ["photo.retry", "Try again", "Intentar de nuevo"],
   ["photo.tooLarge", "That photo is still over 8 MB after resizing, so it was not saved.", "Esa foto sigue por encima de 8 MB después de reducirla, así que no se guardó."],
   ["qr.projectTitle", "Project code", "Código del proyecto"],

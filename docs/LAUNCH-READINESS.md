@@ -1,6 +1,6 @@
 # FieldBrim launch readiness
 
-Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid desk). Owner checks each box before the matching phase goes live.
+Status as of 2026-12-24. The app is on Next.js 16. GitHub CI runs Playwright. Billing code is present and `BILLING_ENFORCED` defaults off. Tenant tables use row-level security. The table-owner client still bypasses that security, and `FORCE ROW LEVEL SECURITY` is not enabled. Staging slices 1 through 7 are on draft pull request #56. Production publish still needs Owner approval. Owner checks each box before the matching phase goes live. This checklist does not authorize a production publish.
 
 ## Phase 1: California production launch
 
@@ -32,14 +32,14 @@ Status as of 2026-12-10, release 0.3.0 (Crew Sign + password reset/GPS + Bid des
 ### Go-to-market (CA)
 - [ ] Pilot with 2 to 3 contractors on public works jobs (school district asphalt maintenance, municipal parking lot rehab, Caltrans encroachment work).
 - [ ] Onboarding guide and a 10-minute training video for superintendents and foremen.
-- [ ] Pricing and billing (per company or per active worker) wired before pilot ends.
+- [ ] Pricing and billing (per company or per active worker) wired before pilot ends. Billing code is already in the app. Enforcement stays off until the Owner turns `BILLING_ENFORCED` on.
 
 ## Phase 2: Multi-state expansion
 
-- [ ] Make the requirement register state-aware: `Project.state` already defaults to `CA`; add a `state` field on every requirement, template, and checklist, and filter by project state.
+- [ ] Make the requirement register state-aware: `Project.state` already defaults to `CA`; add a `state` field on every requirement, template, and checklist, and filter by project state. Staging already has a jurisdiction pack selector for all 50 states plus the District of Columbia. Only California is configured. Other states stay not configured and do not copy California citations.
 - [ ] Federal OSHA baseline (29 CFR 1926) as the default rule set for federal-OSHA states.
 - [ ] Add State Plan states next, each with its own reviewed rule pack: Washington (WAC 296-155), Oregon (OAR 437 Div 3), Arizona, Nevada, Utah, then Michigan, Minnesota, Virginia, North Carolina.
 - [ ] Prevailing wage and certified payroll differ by state (CA DIR vs. federal Davis-Bacon); keep bid desk price guides per state and dated.
-- [ ] Time zones per project (`working-days.ts` and tailgate due dates currently assume Pacific time).
+- [ ] Time zones per project (`working-days.ts` and tailgate due dates currently assume Pacific time). Staging stores a project time zone, defaults an empty value to Pacific, and rejects a name that is not a real IANA time zone. Arrival and acknowledgment times use that project time zone.
 - [ ] Data residency, SOC 2 Type I readiness, and state privacy law review (CCPA plus Colorado, Virginia, Texas, and others).
 - [ ] Scale: move uploaded files from Postgres to object storage, add read replicas, and a shared rate limiter across regions.

@@ -72,7 +72,7 @@ The app shell has a skip link, a header, navigation, and a main region. Sign-in,
 
 ## Pilot checklist
 
-Use a company you created with sign-up, not the demonstration seed, unless you are on a local machine.
+Use a company you created with sign-up, not the demonstration seed, unless you are on a local machine. This checklist is for a local or staging review. It does not publish production. Production publish still needs Owner approval. The current app is Next.js 16, CI runs Playwright, billing is not enforced, and company isolation still depends on row-level security plus the owner-client allowlist. `FORCE ROW LEVEL SECURITY` is not enabled.
 
 - [ ] Sign up a new company and sign in
 - [ ] Create a project with city and county
