@@ -18,7 +18,7 @@ CREATE TABLE "record_acknowledgments" (
   CONSTRAINT "record_acknowledgments_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "record_acknowledgments_org_employee_kind_record_version_key"
+CREATE UNIQUE INDEX "record_acknowledgments_organization_id_employee_id_kind_rec_key"
   ON "record_acknowledgments"("organization_id", "employee_id", "kind", "record_id", "record_version");
 CREATE INDEX "record_acknowledgments_organization_id_kind_record_id_idx"
   ON "record_acknowledgments"("organization_id", "kind", "record_id");

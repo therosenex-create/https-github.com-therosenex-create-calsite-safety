@@ -41,7 +41,7 @@ Workers could not record that they received training or were informed of the cur
 
 `prisma/migrations/20261224080000_record_acknowledgments`
 
-Adds `record_acknowledgments` with tenant RLS, a uniqueness key for one acknowledgment per worker and record version, and an append-only trigger. Apply it on this staging branch only. Do not apply it to production until the Owner approves a later release.
+Adds `record_acknowledgments` with tenant RLS, a uniqueness key for one acknowledgment per worker and record version, and an append-only trigger. The unique index uses Prisma's 63-character name `record_acknowledgments_organization_id_employee_id_kind_rec_key`. Apply it on this staging branch only. Do not apply it to production until the Owner approves a later release.
 
 Migration evidence:
 
