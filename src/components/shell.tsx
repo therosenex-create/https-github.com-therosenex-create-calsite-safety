@@ -198,10 +198,12 @@ export function PublicFooter({ locale }: { locale: Locale }) {
 }
 
 export async function PublicHeader({ locale }: { locale: Locale }) {
-  const pathname = (await headers()).get("x-pathname") ?? "/";
+  const headerList = await headers();
+  const pathname = headerList.get("x-pathname") ?? "/";
+  const search = headerList.get("x-search") ?? "";
   const bare = stripLocalePrefix(pathname);
   const nextLocale = locale === "es" ? "en" : "es";
-  const nextPath = isMarketingPath(pathname) ? withLocalePrefix(bare, nextLocale) : pathname;
+  const nextPath = `${isMarketingPath(pathname) ? withLocalePrefix(bare, nextLocale) : pathname}${search}`;
   return (
     <header className="pwa-header bg-navy text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">

@@ -5,10 +5,11 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { L, privacyEffective, termsSections } from "@/lib/privacy-copy";
 import { marketingMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { withLocalePrefix } from "@/lib/locale-path";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/terms",
@@ -39,7 +40,7 @@ export default async function TermsPage() {
           </section>
         ))}
         <p className="mt-8 text-sm">
-          <Link className="underline" href="/privacy">
+          <Link className="underline" href={withLocalePrefix("/privacy", locale)}>
             {t(locale, "privacy.title")}
           </Link>
         </p>

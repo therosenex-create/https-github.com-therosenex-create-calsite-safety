@@ -7,10 +7,10 @@ import { featureCards } from "@/lib/feature-catalog";
 import { t } from "@/lib/i18n";
 import { withLocalePrefix } from "@/lib/locale-path";
 import { HOME_TITLE, HOME_TITLE_ES, marketingMetadata, softwareJsonLd } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/",

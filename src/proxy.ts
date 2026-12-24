@@ -14,6 +14,7 @@ export default auth((request) => {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  requestHeaders.set("x-search", request.nextUrl.search);
   const path = request.nextUrl.pathname;
   if (isSpanishPath(path) && isMarketingPath(path)) {
     const rewritten = request.nextUrl.clone();
@@ -22,6 +23,7 @@ export default auth((request) => {
     requestHeaders.set("x-locale", "es");
     const response = NextResponse.rewrite(rewritten, { request: { headers: requestHeaders } });
     response.headers.set("Content-Security-Policy", csp);
+    response.cookies.set("locale", "es", { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
     return response;
   }
   if (legacyRouteHidden(path)) {

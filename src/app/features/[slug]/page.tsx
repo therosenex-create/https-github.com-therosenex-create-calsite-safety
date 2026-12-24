@@ -7,7 +7,7 @@ import { MarketingPage } from "@/components/marketing-page";
 import { FEATURE_SLUGS, featurePage } from "@/lib/feature-catalog";
 import { withLocalePrefix } from "@/lib/locale-path";
 import { faqJsonLd, marketingMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export function generateStaticParams() {
   return FEATURE_SLUGS.map((slug) => ({ slug }));
@@ -15,7 +15,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   const page = featurePage(locale, slug);
   if (!page) return { title: "Features" };
   return marketingMetadata({

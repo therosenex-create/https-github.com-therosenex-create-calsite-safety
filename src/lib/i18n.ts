@@ -207,6 +207,8 @@ const rows = [
   ["notFound.forbidden", "If you opened a page that is not available for your role, go back to Today.", "Si abrió una página que no está disponible para su rol, vuelva a Hoy."],
   ["notFound.back", "Back", "Volver"],
   ["notFound.home", "Back to FieldBrim", "Volver a FieldBrim"],
+  ["notFound.appTitle", "Not found", "No encontrado"],
+  ["notFound.appBody", "That record is not in this company, or the page does not exist.", "Ese registro no está en esta empresa, o la página no existe."],
   ["hints.attendanceSelf", "Your attendance uses the employee record with this same email.", "Su asistencia usa el registro de empleado con este mismo correo."],
   ["review.intro", "Record that a person at this company read the official page. The catalog text does not change, and the review is not a legal certification.", "Registre que una persona de esta empresa leyó la página oficial. El texto del catálogo no cambia, y la revisión no es una certificación legal."],
   ["review.notCertification", "I understand this note is not a certification and does not make the requirement legally settled.", "Entiendo que esta nota no es una certificación y no deja el requisito legalmente resuelto."],

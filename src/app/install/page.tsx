@@ -7,10 +7,10 @@ import { installPageUrl } from "@/lib/install-url";
 import { t, type Locale } from "@/lib/i18n";
 import { qrSvg } from "@/lib/qr-svg";
 import { marketingMetadata } from "@/lib/seo";
-import { getActorOrNull, getLocale } from "@/lib/session";
+import { getActorOrNull, getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/install",

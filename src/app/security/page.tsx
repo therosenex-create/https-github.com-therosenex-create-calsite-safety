@@ -3,10 +3,11 @@ import Link from "next/link";
 import { MarketingPage } from "@/components/marketing-page";
 import { t } from "@/lib/i18n";
 import { marketingMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { withLocalePrefix } from "@/lib/locale-path";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/security",
@@ -29,7 +30,7 @@ export default async function SecurityPage() {
         <li className="card text-sm leading-6">{t(locale, "security.privacy")}</li>
       </ul>
       <p className="text-sm">
-        <Link className="font-semibold text-navy underline" href="/privacy">
+        <Link className="font-semibold text-navy underline" href={withLocalePrefix("/privacy", locale)}>
           {t(locale, "footer.privacy")}
         </Link>
       </p>

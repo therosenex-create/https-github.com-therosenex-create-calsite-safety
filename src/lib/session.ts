@@ -8,11 +8,16 @@ import type { Locale } from "./i18n";
 import { isSpanishPath } from "./locale-path";
 import { sessionVersionMatches } from "./session-version";
 
-export const getLocale = cache(async (): Promise<Locale> => {
+export const getUrlLocale = cache(async (): Promise<Locale> => {
   const headerList = await headers();
   if (headerList.get("x-locale") === "es") return "es";
   const pathname = headerList.get("x-pathname") ?? "";
-  if (isSpanishPath(pathname)) return "es";
+  return isSpanishPath(pathname) ? "es" : "en";
+});
+
+export const getLocale = cache(async (): Promise<Locale> => {
+  const urlLocale = await getUrlLocale();
+  if (urlLocale === "es") return "es";
   const jar = await cookies();
   return jar.get("locale")?.value === "es" ? "es" : "en";
 });

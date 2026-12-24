@@ -6,10 +6,10 @@ import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { PLANS, TRIAL_DAYS, formatPlanPrice, plansFor } from "@/lib/billing/plans";
 import { t } from "@/lib/i18n";
 import { marketingMetadata, offerJsonLd } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/pricing",

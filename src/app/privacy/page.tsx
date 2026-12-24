@@ -6,11 +6,11 @@ import { PRIVACY_EMAIL, PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { L, privacyEffective, privacySections } from "@/lib/privacy-copy";
 import { marketingMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { getLocale, getUrlLocale } from "@/lib/session";
 import { deletionRequestAction } from "@/server/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/privacy",

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { MarketingPage } from "@/components/marketing-page";
 import { t } from "@/lib/i18n";
 import { marketingMetadata } from "@/lib/seo";
-import { getLocale } from "@/lib/session";
+import { getLocale, getUrlLocale } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const locale = await getUrlLocale();
   return marketingMetadata({
     locale,
     path: "/scope",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { withLocalePrefix } from "@/lib/locale-path";
 import { getLocale } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -21,13 +22,13 @@ export default async function NotFound() {
         <h1 className="mt-3 font-serif text-3xl text-navy">{t(locale, "notFound.title")}</h1>
         <p className="mt-3 text-sm leading-6 text-muted">{t(locale, "notFound.body")}</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link className="btn" href="/">
+          <Link className="btn" href={withLocalePrefix("/", locale)}>
             {t(locale, "notFound.home")}
           </Link>
-          <Link className="btn-secondary" href="/features">
+          <Link className="btn-secondary" href={withLocalePrefix("/features", locale)}>
             {t(locale, "nav.features")}
           </Link>
-          <Link className="btn-secondary" href="/contact">
+          <Link className="btn-secondary" href={withLocalePrefix("/contact", locale)}>
             {t(locale, "nav.contact")}
           </Link>
         </div>
