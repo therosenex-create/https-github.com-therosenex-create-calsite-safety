@@ -24,6 +24,9 @@ describe("Spanish marketing paths", () => {
     expect(safeInternalPath("/\n/evil.example")).toBe("/");
     expect(safeInternalPath("/%09/evil.example")).toBe("/");
     expect(safeInternalPath("/reset-password?token=abc")).toBe("/reset-password?token=abc");
+    expect(safeInternalPath("/help?q=heat%20illness")).toBe("/help?q=heat%20illness");
+    expect(safeInternalPath("/help?q=heat illness")).toBe("/");
+    expect(safeInternalPath("/foo%20bar")).toBe("/");
   });
 });
 

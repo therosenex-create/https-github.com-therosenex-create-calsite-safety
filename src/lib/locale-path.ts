@@ -45,10 +45,16 @@ export function isMarketingPath(pathname: string) {
   return bare.startsWith("/features/");
 }
 
-function isSafeInternalPath(value: string) {
+function isSafeInternalPath(value: string, allowQuerySpace = false) {
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return false;
   // Browsers strip tabs and other controls before parsing a Location header.
-  if (/[\u0000-\u001F\u007F\s]/.test(value)) return false;
+  if (/[\u0000-\u001F\u007F]/.test(value)) return false;
+  const queryAt = value.indexOf("?");
+  const path = queryAt === -1 ? value : value.slice(0, queryAt);
+  const query = queryAt === -1 ? "" : value.slice(queryAt + 1);
+  // A raw space cannot go in a Location header. A decoded %20 in the query is ordinary text.
+  if (/\s/.test(path)) return false;
+  if (!allowQuerySpace && /\s/.test(query)) return false;
   return true;
 }
 
@@ -56,7 +62,7 @@ export function safeInternalPath(value: string) {
   if (!isSafeInternalPath(value)) return "/";
   try {
     const decoded = decodeURIComponent(value);
-    if (decoded !== value && !isSafeInternalPath(decoded)) return "/";
+    if (decoded !== value && !isSafeInternalPath(decoded, true)) return "/";
   } catch {
     return "/";
   }
