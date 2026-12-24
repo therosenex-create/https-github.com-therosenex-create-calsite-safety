@@ -349,6 +349,7 @@ const rows = [
   ["errors.email_taken", "An account with that email already exists.", "Ya existe una cuenta con ese correo."],
   ["errors.shared_account", "That person already belongs to another company. They were not added, and this company cannot change their password or end their sessions. They keep their own sign-in.", "Esa persona ya pertenece a otra empresa. No se agregó, y esta empresa no puede cambiar su contraseña ni cerrar sus sesiones. Conserva su propio acceso."],
   ["errors.invalid", "Check the form and try again.", "Revise el formulario e inténtelo de nuevo."],
+  ["errors.invalid_timezone", "Enter a real time zone name, such as America/Los_Angeles.", "Escriba un nombre real de zona horaria, como America/Los_Angeles."],
   ["errors.too_small", "This entry is too short.", "Esta entrada es demasiado corta."],
   ["errors.too_big", "This entry is too long.", "Esta entrada es demasiado larga."],
   ["errors.money_too_big", "Enter an amount of $21,474,836.47 or less.", "Ingrese un monto de $21,474,836.47 o menos."],

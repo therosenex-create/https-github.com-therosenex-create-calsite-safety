@@ -7,6 +7,9 @@ import { createProject } from "../src/lib/services/work";
 import { formatInZone } from "../src/lib/time";
 import { iippElementsForPack } from "../src/lib/iipp-template";
 import { createCompany, projectInput } from "./helpers";
+import { STATE_PACK_CHOICES, isConfiguredPack, packStatus } from "../src/lib/regulatory-packs";
+import { errorText } from "../src/lib/i18n";
+import { isAppError } from "../src/lib/errors";
 
 const created: string[] = [];
 
@@ -87,5 +90,30 @@ describe("regulatory packs", () => {
     expect(formatInZone("en", instant, "America/Los_Angeles")).toContain("12:00");
     expect(formatInZone("en", instant, "America/New_York")).toContain("3:00");
     expect(formatInZone("en", instant, null)).toBe(formatInZone("en", instant, "America/Los_Angeles"));
+  });
+
+  it("lists every state and the District of Columbia, and only California is configured", () => {
+    const codes = STATE_PACK_CHOICES.map((item) => item.code);
+    expect(codes[0]).toBe("");
+    expect(codes).toContain("DC");
+    expect(codes.filter(Boolean)).toHaveLength(51);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(STATE_PACK_CHOICES.filter((item) => item.code && isConfiguredPack(item.code)).map((item) => item.code)).toEqual(["CA"]);
+    expect(packStatus("DC")).toBe("NOT_CONFIGURED");
+    expect(packStatus("WY")).toBe("NOT_CONFIGURED");
+    expect(iippElementsForPack("DC").every((element) => element.citation === "")).toBe(true);
+  });
+
+  it("rejects an invalid project timezone and keeps Pacific when the field is empty", async () => {
+    const actor = await createCompany(`Bad zone ${Date.now()}`);
+    created.push(actor.organizationId);
+    await expect(createProject(actor, projectInput({ timezone: "Pacific" }))).rejects.toSatisfy((error: unknown) => {
+      return isAppError(error) && error.code === "invalid_timezone";
+    });
+    await expect(createProject(actor, projectInput({ timezone: "Not/A_Zone" }))).rejects.toMatchObject({ code: "invalid_timezone" });
+    const project = await createProject(actor, projectInput({ timezone: "" }));
+    expect(project.timezone).toBe("America/Los_Angeles");
+    expect(errorText("en", "invalid_timezone", "timezone")).toContain("America/Los_Angeles");
+    expect(errorText("es", "invalid_timezone", "timezone")).toContain("zona horaria");
   });
 });

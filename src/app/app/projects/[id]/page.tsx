@@ -17,6 +17,7 @@ import { archiveProjectAction, assignCrewAction, removeCrewAction, updateProject
 import { issuePassportAction, revokePassportAction, savePassportItemsAction } from "@/server/passport-actions";
 import { disableKioskAction, rotateKioskAction } from "@/server/sign-actions";
 import { formatDateOnly, toDateInput } from "@/lib/time";
+import { STATE_PACK_CHOICES, US_TIMEZONES, isIanaTimeZone } from "@/lib/regulatory-packs";
 
 const owners = ["PRIVATE", "PUBLIC_AGENCY", "SCHOOL_OR_COLLEGE", "SPECIAL_DISTRICT", "HOMEOWNER", "UNKNOWN"] as const;
 const works = ["UNKNOWN", "POTENTIALLY_APPLICABLE", "NOT_APPLICABLE", "APPLICABLE", "PENDING_QUALIFIED_REVIEW"] as const;
@@ -274,8 +275,19 @@ export default async function ProjectDetail({
                 <TextField label={t(locale, "fields.postalCode")} name="postalCode" defaultValue={project.postalCode} />
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <TextField label={t(locale, "fields.timezone")} name="timezone" defaultValue={project.timezone} />
-                <TextField label={t(locale, "fields.regulatoryPackCode")} name="regulatoryPackCode" defaultValue={project.regulatoryPackCode ?? ""} />
+                <SelectField label={t(locale, "fields.timezone")} name="timezone" defaultValue={project.timezone || "America/Los_Angeles"}>
+                  {US_TIMEZONES.map((zone) => (
+                    <option key={zone.id} value={zone.id}>{locale === "es" ? zone.nameEs : zone.nameEn}</option>
+                  ))}
+                  {project.timezone && isIanaTimeZone(project.timezone) && !US_TIMEZONES.some((zone) => zone.id === project.timezone) ? (
+                    <option value={project.timezone}>{project.timezone}</option>
+                  ) : null}
+                </SelectField>
+                <SelectField label={t(locale, "fields.regulatoryPackCode")} name="regulatoryPackCode" defaultValue={project.regulatoryPackCode ?? ""}>
+                  {STATE_PACK_CHOICES.map((item) => (
+                    <option key={item.code || "none"} value={item.code}>{locale === "es" ? item.nameEs : item.nameEn}</option>
+                  ))}
+                </SelectField>
               </div>
               <SelectField label={t(locale, "fields.ownerType")} name="ownerType" defaultValue={project.ownerType}>
                 <EnumOptions locale={locale} group="OwnerType" values={owners} />
