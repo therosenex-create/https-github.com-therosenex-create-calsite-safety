@@ -20,6 +20,7 @@ import {
   deleteOwnAccount,
   enforceLoginRateLimit,
   inviteMember,
+  postLoginPath,
   recordLicenseCheck,
   registerCompany,
   revokeSessions,
@@ -88,7 +89,7 @@ import {
   updateEmrStatistic,
   updatePrequalProfile,
 } from "@/lib/services/bids";
-import { bindTenant, prisma, tenantPrisma } from "@/lib/db";
+import { bindTenant, tenantPrisma } from "@/lib/db";
 import type { ActionState } from "@/components/action-form";
 
 function values(formData: FormData, keys: string[]) {
@@ -134,19 +135,6 @@ export async function switchOrgAction(formData: FormData) {
     secure: process.env.NODE_ENV === "production",
   });
   redirect("/app");
-}
-
-async function postLoginPath(email: string) {
-  const user = await prisma.user.findUnique({
-    where: { email: email.trim().toLowerCase() },
-    select: {
-      adminTotp: { select: { enabledAt: true } },
-      memberships: { select: { role: true, organization: { select: { closedAt: true } } } },
-    },
-  });
-  const admin = user?.memberships.some((item) => item.role === "ADMIN" && !item.organization.closedAt);
-  if (admin && !user?.adminTotp?.enabledAt) return "/app/mfa";
-  return "/app";
 }
 
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

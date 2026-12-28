@@ -6,10 +6,14 @@ import { t } from "@/lib/i18n";
 import { getLocale } from "@/lib/session";
 
 const shots = [
-  { src: "/marketing/dashboard.png", altEn: "Demonstration dashboard", altEs: "Tablero de demostración" },
-  { src: "/marketing/tailgates.png", altEn: "Demonstration tailgate list", altEs: "Lista de charlas de demostración" },
-  { src: "/marketing/inspections.png", altEn: "Demonstration inspections", altEs: "Inspecciones de demostración" },
+  { file: "dashboard.png", altEn: "Demonstration dashboard", altEs: "Tablero de demostración" },
+  { file: "tailgates.png", altEn: "Demonstration tailgate list", altEs: "Lista de charlas de demostración" },
+  { file: "inspections.png", altEn: "Demonstration inspections", altEs: "Inspecciones de demostración" },
 ] as const;
+
+function marketingSrc(locale: "en" | "es", file: string) {
+  return locale === "es" ? `/marketing/es/${file}` : `/marketing/${file}`;
+}
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -40,7 +44,7 @@ export default async function HomePage() {
               </div>
             </div>
             <figure className="overflow-hidden rounded-2xl border border-white/10 bg-navy-800 shadow-lift">
-              <Image className="h-auto w-full" src="/marketing/dashboard.png" alt={locale === "es" ? "Tablero de demostración" : "Demonstration dashboard"} width={1280} height={800} priority />
+              <Image className="h-auto w-full" src={marketingSrc(locale, "dashboard.png")} alt={locale === "es" ? "Tablero de demostración" : "Demonstration dashboard"} width={1280} height={800} priority />
             </figure>
           </div>
         </section>
@@ -51,8 +55,8 @@ export default async function HomePage() {
             <p className="mt-2 max-w-2xl text-sm text-muted">{t(locale, "marketing.screenshotsNote")}</p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {shots.map((shot) => (
-                <figure key={shot.src} className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                  <Image className="h-auto w-full" src={shot.src} alt={locale === "es" ? shot.altEs : shot.altEn} width={1280} height={800} />
+                <figure key={shot.file} className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <Image className="h-auto w-full" src={marketingSrc(locale, shot.file)} alt={locale === "es" ? shot.altEs : shot.altEn} width={1280} height={800} />
                 </figure>
               ))}
             </div>

@@ -103,6 +103,20 @@ async function recordLoginAttempt(email: string, success: boolean) {
   await prisma.loginAttempt.create({ data: { email, success } });
 }
 
+/** Existing admin enrollment landing. Layout already sends unenrolled admins to /app/mfa. */
+export async function postLoginPath(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim().toLowerCase() },
+    select: {
+      adminTotp: { select: { enabledAt: true } },
+      memberships: { select: { role: true, organization: { select: { closedAt: true } } } },
+    },
+  });
+  const admin = user?.memberships.some((item) => item.role === "ADMIN" && !item.organization.closedAt);
+  if (admin && !user?.adminTotp?.enabledAt) return "/app/mfa";
+  return "/app";
+}
+
 /**
  * `ip`, when given, also throttles password spraying across many emails from one address.
  * Each attempt reserves a slot up front (atomic under concurrency); a successful sign-in gives it back,

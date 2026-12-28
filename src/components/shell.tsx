@@ -82,7 +82,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
       <header className="pwa-header sticky top-0 z-30 border-b border-white/10 bg-navy text-white shadow-lift">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <div>
-            <Link href="/app" className="font-serif text-xl tracking-wide">
+            <Link prefetch={false} href="/app" className="font-serif text-xl tracking-wide">
               {t(locale, "brand")}
             </Link>
             <p className="text-xs text-white/70">

@@ -45,10 +45,8 @@ const shots = {
   ],
 } as const;
 
-function marketingSrc(_locale: Locale, file: string) {
-  if (file.includes("tailgate")) return "/marketing/tailgates.png";
-  if (file.includes("inspection")) return "/marketing/inspections.png";
-  return "/marketing/dashboard.png";
+function marketingSrc(locale: Locale, file: string) {
+  return locale === "es" ? `/marketing/es/${file}` : `/marketing/${file}`;
 }
 
 function page(
@@ -116,7 +114,7 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
           {
             heading: "English and Spanish on the same meeting",
             paragraphs: [
-              "The public site and the signed-in workspace can be used in English or Spanish. A crew that works in Spanish can read the meeting and attendance screens in Spanish. Spanish marketing pages are also available at /es addresses, so a Spanish page can be opened and shared without changing a cookie first.",
+              "The public site and the signed-in workspace can be used in English or Spanish. A crew that works in Spanish can read the meeting and attendance screens in Spanish. Use EN or ES in the header. The choice is stored in a cookie on this browser.",
               "FieldBrim does not translate a meeting for the company and does not certify that a translation is complete. The person leading the meeting still writes the discussion the crew actually heard. That keeps the record honest: the language on the screen can change, and the content remains what the company entered.",
             ],
           },
@@ -159,7 +157,7 @@ export function featurePage(locale: Locale, slug: string): FeaturePageCopy | nul
           {
             heading: "Inglés y español en la misma reunión",
             paragraphs: [
-              "El sitio público y el espacio con sesión iniciada se pueden usar en inglés o español. Una cuadrilla que trabaja en español puede leer la reunión y la asistencia en español. Las páginas de marketing en español también están en direcciones /es, para abrirlas y compartirlas sin cambiar primero una cookie.",
+              "El sitio público y el espacio con sesión iniciada se pueden usar en inglés o español. Una cuadrilla que trabaja en español puede leer la reunión y la asistencia en español. Use EN o ES en el encabezado. La elección se guarda en una cookie de este navegador.",
               "FieldBrim no traduce la reunión por la empresa ni certifica que una traducción esté completa. Quien dirige la charla escribe lo que la cuadrilla escuchó. El idioma de la pantalla puede cambiar, y el contenido sigue siendo lo que la empresa ingresó.",
             ],
           },
