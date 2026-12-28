@@ -27,12 +27,15 @@ export async function AgencyDashboard({ actor, locale }: { actor: Actor; locale:
   ] as const;
   return (
     <div>
-      <h1 className="font-serif text-3xl text-navy">{t(locale, "agency.dashboard")}</h1>
-      <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, legacy ? "sol.intro" : "mon.intro")}</p>
+      <section className="overflow-hidden rounded-2xl bg-navy px-5 py-6 text-white shadow-lift">
+        <p className="text-[11px] font-semibold uppercase tracking-brand text-champagne">{t(locale, "dash.executive")}</p>
+        <h1 className="mt-2 font-serif text-3xl">{t(locale, "agency.dashboard")}</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/75">{t(locale, legacy ? "sol.intro" : "mon.intro")}</p>
+      </section>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(([count, key, href]) => (
-          <Link key={key} href={href} className="card block">
-            <p className="text-3xl font-semibold text-navy">{count}</p>
+          <Link key={key} href={href} className="kpi">
+            <p className="font-serif text-4xl text-navy">{count}</p>
             <p className="mt-1 text-sm text-muted">{t(locale, key)}</p>
           </Link>
         ))}

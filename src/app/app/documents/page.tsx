@@ -17,7 +17,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   ]);
   return (
     <div>
-      <PageHeader title={t(locale, "nav.files")} subtitle={t(locale, "hints.file")} />
+      <PageHeader eyebrow={t(locale, "nav.files")} title={t(locale, "nav.files")} subtitle={t(locale, "hints.file")} />
       <ul className="space-y-3">
         {result.items.length === 0 ? <li className="text-sm text-muted">{t(locale, "empty.files")}</li> : null}
         {result.items.map((document) => (

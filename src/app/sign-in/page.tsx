@@ -18,7 +18,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <SkipLink locale={locale} />
       <PublicHeader locale={locale} />
       <main id="content" className="mx-auto max-w-md px-4 py-10">
-        <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signIn")}</h1>
+        <p className="eyebrow">{t(locale, "brand")}</p>
+        <h1 className="mt-2 font-serif text-3xl text-navy">{t(locale, "nav.signIn")}</h1>
         {params.revoked === "1" ? <p className="note mt-4">{t(locale, "security.revoked")}</p> : null}
         {params.deleted === "1" ? <p className="note mt-4">{t(locale, "privacy.deleted")}</p> : null}
         {params.reset === "1" ? <p className="note mt-4">{t(locale, "auth.resetDone")}</p> : null}

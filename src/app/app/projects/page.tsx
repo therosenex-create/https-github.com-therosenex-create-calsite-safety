@@ -25,7 +25,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const canWrite = actor.role !== "WORKER";
   return (
     <div>
-      <PageHeader title={t(locale, "nav.projects")} subtitle={t(locale, "hints.jurisdiction")} />
+      <PageHeader eyebrow={t(locale, "nav.projects")} title={t(locale, "nav.projects")} subtitle={t(locale, "hints.jurisdiction")} />
       <form className="mb-4 flex gap-2" action="/app/projects">
         <input className="input mt-0" name="q" defaultValue={params.q ?? ""} aria-label={t(locale, "actions.search")} />
         <button className="btn" type="submit">{t(locale, "actions.search")}</button>

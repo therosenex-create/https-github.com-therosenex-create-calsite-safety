@@ -26,7 +26,8 @@ export default async function CheckInPage() {
     const today = localDateInZone(new Date(), "America/Los_Angeles");
     return (
       <div>
-        <h1 className="font-serif text-3xl text-navy">{t(locale, "arrival.managerTitle")}</h1>
+        <p className="eyebrow">{t(locale, "nav.attendance")}</p>
+        <h1 className="mt-2 font-serif text-3xl text-navy">{t(locale, "arrival.managerTitle")}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "arrival.managerIntro")}</p>
         {groups.length === 0 ? <p className="mt-6 text-sm text-muted">{t(locale, "arrival.managerEmpty")}</p> : null}
         <div className="mt-6 space-y-6">
@@ -88,7 +89,8 @@ export default async function CheckInPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-navy">{t(locale, "arrival.title")}</h1>
+      <p className="eyebrow">{t(locale, "nav.attendance")}</p>
+      <h1 className="mt-2 font-serif text-3xl text-navy">{t(locale, "arrival.title")}</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">{t(locale, "arrival.intro")}</p>
 
       <CheckInConnection message={t(locale, "offline.checkInOnline")}>
@@ -123,7 +125,7 @@ export default async function CheckInPage() {
           <ActionForm action={checkInAction} submitLabel={t(locale, "arrival.checkIn")} wide>
             <label className="block text-base font-semibold text-navy">
               {t(locale, "arrival.project")}
-              <select className="mt-2 min-h-14 w-full rounded-md border border-line bg-white px-3 text-lg" name="projectId" required defaultValue={projects[0]?.id}>
+              <select className="mt-2 min-h-16 w-full rounded-xl border border-line bg-white px-3 text-lg" name="projectId" required defaultValue={projects[0]?.id}>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}

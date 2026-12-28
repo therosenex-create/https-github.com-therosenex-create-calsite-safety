@@ -19,7 +19,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
   const elevated = actor.role !== "WORKER";
   return (
     <div>
-      <PageHeader title={t(locale, "nav.incidents")} subtitle={t(locale, "emergency")} />
+      <PageHeader eyebrow={t(locale, "nav.incidents")} title={t(locale, "nav.incidents")} subtitle={t(locale, "emergency")} />
       <ul className="space-y-3">
         {result.items.length === 0 ? <li className="text-sm text-muted">{t(locale, "empty.incidents")}</li> : null}
         {result.items.map((incident) => (

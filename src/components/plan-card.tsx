@@ -4,8 +4,9 @@ import { t, type Locale } from "@/lib/i18n";
 
 export function PlanCard({ plan, locale, current, children }: { plan: Plan; locale: Locale; current?: boolean; children?: React.ReactNode }) {
   return (
-    <section className={`card flex flex-col ${current ? "ring-2 ring-navy" : ""}`} aria-label={plan.name}>
-      <h3 className="font-serif text-xl text-navy">{plan.name}</h3>
+    <section className={`card flex flex-col ${current ? "ring-2 ring-champagne" : ""}`} aria-label={plan.name}>
+      <p className="eyebrow">{plan.key}</p>
+      <h3 className="mt-2 font-serif text-xl text-navy">{plan.name}</h3>
       <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
       <p className="mt-4">
         <span className="text-3xl font-semibold text-navy">{formatPlanPrice(plan.monthlyCents)}</span>

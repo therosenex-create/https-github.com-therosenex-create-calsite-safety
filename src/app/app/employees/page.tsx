@@ -13,7 +13,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
   const result = await listEmployees(actor, { page: params.page, q: params.q, archived });
   return (
     <div>
-      <PageHeader title={t(locale, "nav.people")} subtitle={actor.role === "WORKER" ? t(locale, "common.workerLimit") : undefined} />
+      <PageHeader eyebrow={t(locale, "nav.workforce")} title={t(locale, "nav.people")} subtitle={actor.role === "WORKER" ? t(locale, "common.workerLimit") : undefined} />
       <form className="mb-4 flex gap-2">
         <input className="input mt-0" name="q" defaultValue={params.q ?? ""} aria-label={t(locale, "actions.search")} />
         <button className="btn" type="submit">{t(locale, "actions.search")}</button>
