@@ -52,7 +52,7 @@ function NavLinks({ locale, items, className }: { locale: Locale; items: readonl
         const Icon = NAV_ICONS[href];
         return (
           <li key={href}>
-            <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-champagne-50" href={href}>
+            <Link prefetch={false} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-champagne-50" href={href}>
               {Icon ? <Icon className="h-4 w-4 shrink-0 text-champagne-deep" /> : null}
               <span>{t(locale, key)}</span>
             </Link>
@@ -143,7 +143,7 @@ export function Shell({ actor, locale, children }: { actor: Actor; locale: Local
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(primary.length + (more.length ? 1 : 0), 1)}, minmax(0, 1fr))` }}>
           {primary.map(([href, key]) => (
             <li key={href}>
-              <Link className="flex min-h-14 items-center justify-center px-1 text-center text-xs font-semibold text-navy" href={href}>
+              <Link prefetch={false} className="flex min-h-14 items-center justify-center px-1 text-center text-xs font-semibold text-navy" href={href}>
                 {t(locale, key)}
               </Link>
             </li>

@@ -88,7 +88,7 @@ import {
   updateEmrStatistic,
   updatePrequalProfile,
 } from "@/lib/services/bids";
-import { bindTenant, tenantPrisma } from "@/lib/db";
+import { bindTenant, prisma, tenantPrisma } from "@/lib/db";
 import type { ActionState } from "@/components/action-form";
 
 function values(formData: FormData, keys: string[]) {
@@ -136,6 +136,19 @@ export async function switchOrgAction(formData: FormData) {
   redirect("/app");
 }
 
+async function postLoginPath(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim().toLowerCase() },
+    select: {
+      adminTotp: { select: { enabledAt: true } },
+      memberships: { select: { role: true, organization: { select: { closedAt: true } } } },
+    },
+  });
+  const admin = user?.memberships.some((item) => item.role === "ADMIN" && !item.organization.closedAt);
+  if (admin && !user?.adminTotp?.enabledAt) return "/app/mfa";
+  return "/app";
+}
+
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await getLocale();
   const email = String(formData.get("email") ?? "");
@@ -150,7 +163,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       totp: String(formData.get("totp") ?? ""),
-      redirectTo: "/app",
+      redirectTo: await postLoginPath(email),
     });
   } catch (error) {
     if (error instanceof AuthError) return { error: t(locale, "errors.invalid_credentials") };
@@ -173,7 +186,7 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-      redirectTo: "/app",
+      redirectTo: "/app/mfa",
     });
   } catch (error) {
     if (error instanceof AuthError) return fail(new Error("invalid"));

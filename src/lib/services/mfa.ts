@@ -58,7 +58,13 @@ export async function startTotp(actor: Actor) {
   if (existing?.enabledAt) throw new AppError("invalid_state");
   const secret = existing?.secret ?? newTotpSecret();
   if (!existing) {
-    await db(actor).adminTotp.create({ data: { userId: actor.userId, secret } });
+    try {
+      await db(actor).adminTotp.create({ data: { userId: actor.userId, secret } });
+    } catch (error) {
+      const raced = await db(actor).adminTotp.findUnique({ where: { userId: actor.userId } });
+      if (!raced) throw error;
+      return { secret: raced.secret, url: otpauthUrl(actor.email, raced.secret) };
+    }
   }
   return { secret, url: otpauthUrl(actor.email, secret) };
 }
