@@ -6,9 +6,13 @@ import { listPendingAcknowledgments } from "./acknowledgments";
 import { getOwnOpenArrival, listOpenArrivalsByProject } from "./arrivals";
 import { localDateInZone, localDateRangeUtc } from "../time";
 
-function startOfPacificDay(now = new Date()) {
+function pacificDayBounds(now = new Date()) {
   const today = localDateInZone(now, "America/Los_Angeles");
-  return localDateRangeUtc(today, today, "America/Los_Angeles").start;
+  return localDateRangeUtc(today, today, "America/Los_Angeles");
+}
+
+function startOfPacificDay(now = new Date()) {
+  return pacificDayBounds(now).start;
 }
 
 export async function getExecutiveDashboard(actor: Actor) {
@@ -54,7 +58,7 @@ export async function getExecutiveDashboard(actor: Actor) {
       where: {
         organizationId,
         status: "RECORDED",
-        expiresOn: { lte: inThirtyDays },
+        expiresOn: { gte: new Date(), lte: inThirtyDays },
         ...(worker ? { employee: { email: actor.email } } : {}),
       },
     }),
@@ -132,12 +136,12 @@ export async function getFieldReports(actor: Actor) {
   bindTenant(actor);
   const organizationId = actor.organizationId;
   const worker = actor.role === "WORKER";
-  const dayStart = startOfPacificDay();
+  const { start: dayStart, end: dayEnd } = pacificDayBounds();
   const [arrivals, inspections, meetings, incidents] = await Promise.all([
     prisma.jobsiteArrival.findMany({
       where: {
         organizationId,
-        checkedInAt: { gte: dayStart },
+        checkedInAt: { gte: dayStart, lt: dayEnd },
         ...(worker ? { userId: actor.userId } : {}),
       },
       orderBy: { checkedInAt: "desc" },
@@ -150,7 +154,7 @@ export async function getFieldReports(actor: Actor) {
     prisma.inspection.findMany({
       where: {
         organizationId,
-        inspectedAt: { gte: dayStart },
+        inspectedAt: { gte: dayStart, lt: dayEnd },
         ...(worker ? { createdById: actor.userId } : {}),
       },
       orderBy: { inspectedAt: "desc" },
@@ -158,7 +162,7 @@ export async function getFieldReports(actor: Actor) {
       include: { project: { select: { name: true } }, _count: { select: { photos: true, findings: true } } },
     }),
     prisma.safetyMeeting.findMany({
-      where: { organizationId, meetingKind: "TAILGATE", status: { not: "ARCHIVED" }, scheduledAt: { gte: dayStart } },
+      where: { organizationId, meetingKind: "TAILGATE", status: { not: "ARCHIVED" }, scheduledAt: { gte: dayStart, lt: dayEnd } },
       orderBy: { scheduledAt: "desc" },
       take: 20,
       include: { project: { select: { name: true } }, _count: { select: { attendance: true } } },
@@ -166,7 +170,7 @@ export async function getFieldReports(actor: Actor) {
     prisma.incidentReport.findMany({
       where: {
         organizationId,
-        occurredAt: { gte: dayStart },
+        occurredAt: { gte: dayStart, lt: dayEnd },
         status: { not: "ARCHIVED" },
         ...(worker ? { createdById: actor.userId } : {}),
       },

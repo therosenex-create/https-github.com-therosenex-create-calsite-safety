@@ -23,7 +23,10 @@ export default async function SettingsPage() {
   const inviteRoles = rolesFor(actor.orgKind);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={t(locale, "nav.admin")} title={t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : "nav.admin")} />
+      <PageHeader
+        eyebrow={t(locale, actor.role === "WORKER" ? "nav.settings" : "nav.admin")}
+        title={t(locale, actor.orgKind === "AGENCY" ? "agency.settings" : actor.role === "WORKER" ? "nav.settings" : "nav.admin")}
+      />
       {companyView ? (
       <p className="text-sm">
         <Link className="underline" href="/app/audit">{t(locale, "nav.audit")}</Link>

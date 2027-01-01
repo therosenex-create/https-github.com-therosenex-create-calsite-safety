@@ -108,7 +108,7 @@ export function navGroupsFor(
     },
     {
       labelKey: "nav.group.safety",
-      items: pick(["/app/safety", "/app/iipp", "/app/tailgates", "/app/inspections", "/app/training", "/app/incidents"]),
+      items: pick(["/app/safety", "/app/iipp", "/app/tailgates", "/app/inspections", "/app/training", "/app/incidents", "/app/heat", "/app/smoke"]),
     },
     {
       labelKey: "nav.group.records",

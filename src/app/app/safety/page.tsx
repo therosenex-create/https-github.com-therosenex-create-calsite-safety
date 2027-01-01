@@ -33,7 +33,7 @@ export default async function SafetyCenterPage() {
           <QuickAction href="/app/smoke" label={t(locale, "nav.smoke")} hint={`${data.smokePlans}`} />
           <QuickAction href="/app/regulatory" label={t(locale, "nav.requirements")} />
           <QuickAction href="/app/guidance" label={t(locale, "nav.guidance")} />
-          <QuickAction href="/app/reminders" label={t(locale, "nav.reminders")} />
+          {worker ? null : <QuickAction href="/app/reminders" label={t(locale, "nav.reminders")} />}
           <QuickAction href="/app/sign" label={t(locale, "nav.sign")} />
           <QuickAction href="/app/drafts" label={t(locale, "nav.drafts")} />
         </div>
