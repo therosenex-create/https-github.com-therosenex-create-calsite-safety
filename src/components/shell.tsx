@@ -185,6 +185,9 @@ export function PublicFooter({ locale }: { locale: Locale }) {
           <Link className="underline" href="/contact">
             {t(locale, "footer.contact")}
           </Link>
+          <Link className="underline" href="/demo">
+            {t(locale, "nav.demo")}
+          </Link>
           <Link className="underline" href="/security">
             {t(locale, "footer.security")}
           </Link>
@@ -228,6 +231,9 @@ export function PublicHeader({ locale }: { locale: Locale }) {
           <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/contact">
             {t(locale, "nav.contact")}
           </Link>
+          <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/demo">
+            {t(locale, "nav.demo")}
+          </Link>
           <Link className="hidden min-h-11 items-center rounded-md px-3 text-sm font-semibold lg:flex" href="/security">
             {t(locale, "nav.security")}
           </Link>
@@ -243,6 +249,7 @@ export function PublicHeader({ locale }: { locale: Locale }) {
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/pricing">{t(locale, "nav.pricing")}</Link>
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/help">{t(locale, "nav.help")}</Link>
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/contact">{t(locale, "nav.contact")}</Link>
+              <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/demo">{t(locale, "nav.demo")}</Link>
               <Link className="block rounded-md px-3 py-2 text-sm font-semibold" href="/security">{t(locale, "nav.security")}</Link>
             </div>
           </details>

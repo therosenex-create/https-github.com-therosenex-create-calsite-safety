@@ -20,7 +20,7 @@ const contractorMore = [
   ["/app/inspections", "nav.inspections"],
   ["/app/training", "nav.training"],
   ["/app/incidents", "nav.incidents"],
-  ["/app/documents", "nav.files"],
+  ["/app/documents", "nav.documents"],
   ["/app/reports", "nav.reports"],
   ["/app/packets", "nav.packets"],
   ["/app/drafts", "nav.drafts"],

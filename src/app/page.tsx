@@ -3,7 +3,18 @@ import Link from "next/link";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
+
+export async function generateMetadata() {
+  const metadata = await publicMetadata(
+    "FieldBrim",
+    "FieldBrim",
+    "Your Entire Construction Safety Program. One Platform.",
+    "Todo su programa de seguridad en construcción. Una plataforma.",
+  );
+  return { ...metadata, title: { absolute: "FieldBrim" } };
+}
 
 const shots = [
   { file: "dashboard.png", altEn: "Demonstration dashboard", altEs: "Tablero de demostración" },
@@ -40,6 +51,9 @@ export default async function HomePage() {
                 </Link>
                 <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-white underline" href="/pricing">
                   {t(locale, "nav.pricing")}
+                </Link>
+                <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-white underline" href="/demo">
+                  {t(locale, "nav.demo")}
                 </Link>
               </div>
             </div>

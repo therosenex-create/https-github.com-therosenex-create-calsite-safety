@@ -1052,6 +1052,13 @@ const rows = [
   ["safety.programs", "Safety programs", "Programas de seguridad"],
   ["reports.title", "Reports and analytics", "Informes y análisis"],
   ["reports.intro", "Counts from this company's stored records. Empty values mean nothing is recorded yet. This page does not score compliance.", "Conteos de los registros guardados de esta empresa. Un valor vacío significa que aún no hay nada registrado. Esta página no califica el cumplimiento."],
+  ["nav.documents", "Document management", "Gestión de documentos"],
+  ["nav.demo", "Book a demo", "Pedir una demostración"],
+  ["contact.demoTitle", "Request a demo", "Solicitar una demostración"],
+  ["contact.inquiryTitle", "Business inquiry", "Consulta comercial"],
+  ["contact.reply", "We reply within one business day. Do not send injury details, passwords, or another company's records.", "Respondemos en un día hábil. No envíe detalles de lesiones, contraseñas ni registros de otra empresa."],
+  ["demo.title", "Book a FieldBrim demo", "Pida una demostración de FieldBrim"],
+  ["demo.lead", "Tell us about your company and the safety records you need to keep. We will follow up within one business day.", "Cuéntenos sobre su empresa y los registros de seguridad que necesita llevar. Le responderemos en un día hábil."],
 ] as const;
 
 type Key = (typeof rows)[number][0];

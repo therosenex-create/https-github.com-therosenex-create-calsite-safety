@@ -12,8 +12,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const page = featurePage("en", slug);
-  if (!page) return { title: "Features" };
+  const locale = await getLocale();
+  const page = featurePage(locale, slug);
+  if (!page) return { title: locale === "es" ? "Funciones" : "Features" };
   return { title: page.title, description: page.description };
 }
 

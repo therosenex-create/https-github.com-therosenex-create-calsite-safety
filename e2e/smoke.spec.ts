@@ -99,7 +99,7 @@ test("public pages send security headers with a per-request CSP nonce", async ({
 });
 
 test("marketing pages return 200 and appear in the sitemap", async ({ page, request }) => {
-  for (const path of ["/features", "/help", "/contact", "/security"]) {
+  for (const path of ["/features", "/help", "/contact", "/demo", "/security"]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     await page.goto(path);
@@ -108,13 +108,65 @@ test("marketing pages return 200 and appear in the sitemap", async ({ page, requ
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
-  for (const path of ["/features", "/help", "/contact", "/security", "/pricing"]) {
+  for (const path of ["/features", "/help", "/contact", "/demo", "/security", "/pricing"]) {
     expect(xml).toContain(path);
   }
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Features" }).first()).toBeVisible();
   await expect(page.locator("footer")).toContainText("Help Center");
   await expect(page.locator("footer")).toContainText("Security and Privacy");
+});
+
+test("demo and inquiry forms show fields and a safe failure when Netlify Forms is unavailable", async ({ page }) => {
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { level: 1, name: "Book a FieldBrim demo" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Demo Person");
+  await page.getByLabel("Work email").fill("demo.person@example.com");
+  await page.getByLabel("Company").fill("Demo Co");
+  await page.getByLabel("Your role").fill("Safety manager");
+  await page.getByLabel("What should we cover?").fill("Tailgate records and inspections.");
+  await expect(page.getByRole("button", { name: "Request a demo" })).toBeEnabled();
+  await page.getByRole("button", { name: "Request a demo" }).click();
+  await expect(page.locator("p.alert")).toContainText("The form could not be sent");
+
+  await page.goto("/contact");
+  await expect(page.getByRole("heading", { name: "Business inquiry" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Inquiry Person");
+  await page.getByLabel("Work email").fill("inquiry.person@example.com");
+  await page.getByLabel("Company").fill("Inquiry Co");
+  await page.getByLabel("Topic").fill("Pricing");
+  await page.getByLabel("How can we help?").fill("Please describe the contractor plans.");
+  await expect(page.getByRole("button", { name: "Send inquiry" })).toBeEnabled();
+  await page.getByRole("button", { name: "Send inquiry" }).click();
+  await expect(page.locator("p.alert")).toContainText("The form could not be sent");
+});
+
+test("Spanish public pages use Spanish browser titles", async ({ page }) => {
+  await page.context().addCookies([{ name: "locale", value: "es", url: "http://127.0.0.1:3100" }]);
+  await page.goto("/");
+  await expect(page).toHaveTitle(/FieldBrim/);
+  await page.goto("/features");
+  await expect(page).toHaveTitle(/Funciones/);
+  await page.goto("/pricing");
+  await expect(page).toHaveTitle(/Precios/);
+  await page.goto("/help");
+  await expect(page).toHaveTitle(/Centro de ayuda/);
+  await page.goto("/contact");
+  await expect(page).toHaveTitle(/Contacto/);
+  await page.goto("/demo");
+  await expect(page).toHaveTitle(/demostración/);
+  await page.goto("/sign-in");
+  await expect(page).toHaveTitle(/Entrar/);
+});
+
+test("privacy deletion form stores a request", async ({ page }) => {
+  await page.goto("/privacy#deletion");
+  await page.getByLabel("Your name").fill("Privacy Person");
+  await page.locator("#field-email").fill("privacy.person@example.com");
+  await page.getByLabel("What should be removed").fill("Please delete the demonstration account for this test.");
+  await page.getByLabel(/I am asking Rosenex to delete the personal information/).check();
+  await page.getByRole("button", { name: "Send deletion request" }).click();
+  await expect(page.getByText(/We saved your request/)).toBeVisible();
 });
 
 test("privacy and terms are public, including the deletion request", async ({ page }) => {

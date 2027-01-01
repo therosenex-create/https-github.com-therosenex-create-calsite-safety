@@ -15,7 +15,7 @@ export default async function DocumentDetail({ params }: { params: Promise<{ id:
   });
   return (
     <div>
-      <p className="text-sm"><Link href="/app/documents">{t(locale, "nav.files")}</Link></p>
+      <p className="text-sm"><Link href="/app/documents">{t(locale, "nav.documents")}</Link></p>
       <h1 className="font-serif text-3xl text-navy">{document.title}</h1>
       <p className="text-sm text-muted">{t(locale, `enum.doc.${document.category}`)} · {document.project?.name ?? "—"}</p>
       {document.description ? <p className="mt-3 whitespace-pre-wrap text-sm">{document.description}</p> : null}

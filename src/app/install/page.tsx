@@ -5,7 +5,17 @@ import { PublicFooter, PublicHeader, Shell, SkipLink } from "@/components/shell"
 import { installPageUrl } from "@/lib/install-url";
 import { t, type Locale } from "@/lib/i18n";
 import { qrSvg } from "@/lib/qr-svg";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getActorOrNull, getLocale } from "@/lib/session";
+
+export async function generateMetadata() {
+  return publicMetadata(
+    "Install FieldBrim",
+    "Instalar FieldBrim",
+    "Install FieldBrim on a phone home screen.",
+    "Instale FieldBrim en la pantalla de inicio del teléfono.",
+  );
+}
 
 function Steps({ title, items }: { title: string; items: string[] }) {
   return (

@@ -3,12 +3,17 @@ import Link from "next/link";
 import { MarketingPage } from "@/components/marketing-page";
 import { featureCards } from "@/lib/feature-catalog";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Features",
-  description: "FieldBrim features for construction safety documentation, inspections, training, tailgates, projects, and compliance records.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return publicMetadata(
+    "Features",
+    "Funciones",
+    "FieldBrim features for construction safety documentation, inspections, training, tailgates, projects, and compliance records.",
+    "Funciones de FieldBrim para documentación de seguridad, inspecciones, capacitación, charlas, proyectos y registros de cumplimiento.",
+  );
+}
 
 export default async function FeaturesPage() {
   const locale = await getLocale();

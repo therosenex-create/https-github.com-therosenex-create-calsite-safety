@@ -3,12 +3,17 @@ import { PlanCard } from "@/components/plan-card";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { TRIAL_DAYS, plansFor } from "@/lib/billing/plans";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 
-export const metadata = {
-  title: "Pricing",
-  description: "FieldBrim plans for construction safety records. No compliance score and no agency filing.",
-};
+export async function generateMetadata() {
+  return publicMetadata(
+    "Pricing",
+    "Precios",
+    "FieldBrim plans for construction safety records. No compliance score and no agency filing.",
+    "Planes de FieldBrim para registros de seguridad en construcción. Sin puntuación de cumplimiento y sin presentación ante una agencia.",
+  );
+}
 
 export default async function PricingPage() {
   const locale = await getLocale();

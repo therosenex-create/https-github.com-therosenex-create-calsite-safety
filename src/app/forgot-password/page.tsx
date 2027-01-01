@@ -3,8 +3,18 @@ import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 import { forgotPasswordAction } from "@/server/actions";
+
+export async function generateMetadata() {
+  return publicMetadata(
+    "Reset your password",
+    "Restablecer su contraseña",
+    "Request a FieldBrim password reset link.",
+    "Solicite un enlace para restablecer su contraseña de FieldBrim.",
+  );
+}
 
 export default async function ForgotPasswordPage() {
   const locale = await getLocale();

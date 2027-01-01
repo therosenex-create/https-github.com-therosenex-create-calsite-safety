@@ -19,7 +19,7 @@ export default async function EmployeeDetail({ params }: { params: Promise<{ id:
   const canWrite = actor.role !== "WORKER";
   return (
     <div>
-      <p className="text-sm"><Link href="/app/employees">{t(locale, "nav.people")}</Link></p>
+      <p className="text-sm"><Link href="/app/employees">{t(locale, "nav.workforce")}</Link></p>
       <h1 className="font-serif text-3xl text-navy">{person.firstName} {person.lastName}</h1>
       {canWrite ? <p className="mt-3"><Link className="btn" href={`/app/employees/${person.id}/enroll`}>{t(locale, "kiosk.enrollTitle")}</Link></p> : null}
       {!canWrite ? <p className="mt-2 text-sm text-muted">{t(locale, "common.workerLimit")}</p> : null}

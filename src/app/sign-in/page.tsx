@@ -5,8 +5,18 @@ import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 import { signInAction } from "@/server/actions";
+
+export async function generateMetadata() {
+  return publicMetadata(
+    "Sign in",
+    "Entrar",
+    "Sign in to FieldBrim.",
+    "Entre a FieldBrim.",
+  );
+}
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ revoked?: string; reset?: string; deleted?: string }> }) {
   const params = await searchParams;
