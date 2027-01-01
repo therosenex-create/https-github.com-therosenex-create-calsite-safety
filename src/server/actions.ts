@@ -20,6 +20,7 @@ import {
   deleteOwnAccount,
   enforceLoginRateLimit,
   inviteMember,
+  postLoginPath,
   recordLicenseCheck,
   registerCompany,
   revokeSessions,
@@ -150,7 +151,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       totp: String(formData.get("totp") ?? ""),
-      redirectTo: "/app",
+      redirectTo: await postLoginPath(email),
     });
   } catch (error) {
     if (error instanceof AuthError) return { error: t(locale, "errors.invalid_credentials") };
@@ -173,7 +174,7 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-      redirectTo: "/app",
+      redirectTo: "/app/mfa",
     });
   } catch (error) {
     if (error instanceof AuthError) return fail(new Error("invalid"));

@@ -5,13 +5,18 @@ import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { PRIVACY_EMAIL, PRODUCT_NAME } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { L, privacyEffective, privacySections } from "@/lib/privacy-copy";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 import { deletionRequestAction } from "@/server/actions";
 
-export const metadata: Metadata = {
-  title: "Privacy",
-  description: `Privacy policy for ${PRODUCT_NAME}, including account deletion. Contact ${PRIVACY_EMAIL}.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return publicMetadata(
+    "Privacy",
+    "Privacidad",
+    `Privacy policy for ${PRODUCT_NAME}, including account deletion. Contact ${PRIVACY_EMAIL}.`,
+    `Política de privacidad de ${PRODUCT_NAME}, incluida la eliminación de cuenta. Contacto: ${PRIVACY_EMAIL}.`,
+  );
+}
 
 export default async function PrivacyPage() {
   const locale = await getLocale();

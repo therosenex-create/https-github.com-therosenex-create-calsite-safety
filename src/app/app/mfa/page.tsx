@@ -1,5 +1,4 @@
-import { ActionForm } from "@/components/action-form";
-import { TextField } from "@/components/fields";
+import { MfaPanel } from "@/components/mfa-panel";
 import { t } from "@/lib/i18n";
 import { getActor, getLocale } from "@/lib/session";
 import { startTotp, totpStatus } from "@/lib/services/mfa";
@@ -15,27 +14,18 @@ export default async function MfaPage() {
     <div className="mx-auto max-w-lg">
       <h1 className="font-serif text-3xl text-navy">{t(locale, "mfa.title")}</h1>
       <p className="mt-3 text-sm">{t(locale, "mfa.lead")}</p>
-      {pending ? (
-        <div className="card mt-6">
-          <p className="text-sm text-muted">{t(locale, "mfa.secret")}</p>
-          <p className="mt-1 break-all font-mono text-sm">{pending.secret}</p>
-          <p className="mt-3 break-all text-xs text-muted">{pending.url}</p>
-          <div className="mt-4">
-            <ActionForm action={confirmTotpAction} submitLabel={t(locale, "mfa.confirm")}>
-              <TextField label={t(locale, "auth.totp")} name="code" autoComplete="one-time-code" required />
-            </ActionForm>
-          </div>
-        </div>
-      ) : (
-        <div className="card mt-6">
-          <p>{t(locale, "mfa.on")}</p>
-          <div className="mt-4">
-            <ActionForm action={disableTotpAction} submitLabel={t(locale, "mfa.off")} variant="secondary">
-              <TextField label={t(locale, "auth.totp")} name="code" autoComplete="one-time-code" required />
-            </ActionForm>
-          </div>
-        </div>
-      )}
+      <MfaPanel
+        enabled={status.enabled}
+        secret={pending?.secret}
+        url={pending?.url}
+        secretLabel={t(locale, "mfa.secret")}
+        codeLabel={t(locale, "auth.totp")}
+        confirmLabel={t(locale, "mfa.confirm")}
+        disableLabel={t(locale, "mfa.off")}
+        onLabel={t(locale, "mfa.on")}
+        confirmAction={confirmTotpAction}
+        disableAction={disableTotpAction}
+      />
     </div>
   );
 }

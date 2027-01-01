@@ -4,12 +4,22 @@ import { ActionForm } from "@/components/action-form";
 import { TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { isResetTokenUsable } from "@/lib/services/password-reset";
 import { getLocale } from "@/lib/session";
 import { resetPasswordAction } from "@/server/actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false } };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const metadata = await publicMetadata(
+    "Choose a new password",
+    "Elija una contraseña nueva",
+    "Set a new FieldBrim password.",
+    "Establezca una contraseña nueva de FieldBrim.",
+  );
+  return { ...metadata, referrer: "no-referrer", robots: { index: false } };
+}
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;

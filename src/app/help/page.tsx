@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingPage } from "@/components/marketing-page";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Help Center",
-  description: "FieldBrim help for sign-in, language, phone install, and product limits.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return publicMetadata(
+    "Help Center",
+    "Centro de ayuda",
+    "FieldBrim help for sign-in, language, phone install, and product limits.",
+    "Ayuda de FieldBrim para entrar, el idioma, la instalación en el teléfono y los límites del producto.",
+  );
+}
 
 export default async function HelpPage() {
   const locale = await getLocale();

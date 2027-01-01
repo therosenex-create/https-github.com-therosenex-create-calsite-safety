@@ -15,7 +15,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const [people, projects] = canWrite ? await Promise.all([listEmployeeOptions(actor), listProjectOptions(actor)]) : [[], []];
   return (
     <div>
-      <PageHeader title={t(locale, "nav.training")} subtitle={t(locale, "hints.expires")} />
+      <PageHeader eyebrow={t(locale, "nav.training")} title={t(locale, "nav.training")} subtitle={t(locale, "hints.expires")} />
       <ul className="space-y-3">
         {result.items.length === 0 ? <li className="text-sm text-muted">{t(locale, "empty.training")}</li> : null}
         {result.items.map((record) => (

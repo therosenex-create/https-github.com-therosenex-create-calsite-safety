@@ -38,7 +38,7 @@ export default async function IippPage({ searchParams }: { searchParams: Promise
   const core = IIPP_CORE_KEYS.map((key) => program.elements.find((element) => element.key === key)).filter((element) => element != null);
   return (
     <div>
-      <PageHeader title={t(locale, "iipp.vault")} subtitle={program.packCode === "CA" ? t(locale, "iipp.cite") : t(locale, "iipp.citeUnconfigured")} />
+      <PageHeader eyebrow={t(locale, "nav.iipp")} title={t(locale, "iipp.vault")} subtitle={program.packCode === "CA" ? t(locale, "iipp.cite") : t(locale, "iipp.citeUnconfigured")} />
       <p className="note">{program.packCode === "CA" ? t(locale, "iipp.intro") : t(locale, "iipp.introUnconfigured")}</p>
       {workerIipp && !workerIipp.acknowledged ? (
         <p className="mt-3">

@@ -6,8 +6,18 @@ import { EnumOptions, SelectField, TextField } from "@/components/fields";
 import { PublicFooter, PublicHeader, SkipLink } from "@/components/shell";
 import { legacyNonSafetyFeaturesEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
+import { publicMetadata } from "@/lib/public-metadata";
 import { getLocale } from "@/lib/session";
 import { signUpAction } from "@/server/actions";
+
+export async function generateMetadata() {
+  return publicMetadata(
+    "Create company",
+    "Crear empresa",
+    "Create a FieldBrim company workspace.",
+    "Cree un espacio de empresa en FieldBrim.",
+  );
+}
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;
@@ -20,7 +30,8 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       <SkipLink locale={locale} />
       <PublicHeader locale={locale} />
       <main id="content" className="mx-auto max-w-md px-4 py-10">
-        <h1 className="font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
+        <p className="eyebrow">{t(locale, "brand")}</p>
+        <h1 className="mt-2 font-serif text-3xl text-navy">{t(locale, "nav.signUp")}</h1>
         <p className="mt-2 text-sm text-muted">{t(locale, "signup.trial")}</p>
         <p className="mt-3 text-sm">
           <Link className="underline" href="/privacy">{t(locale, "privacy.title")}</Link>

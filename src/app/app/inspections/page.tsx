@@ -19,7 +19,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
   ]);
   return (
     <div>
-      <PageHeader title={t(locale, "nav.inspections")} subtitle={t(locale, "hints.checklist")} />
+      <PageHeader eyebrow={t(locale, "nav.inspections")} title={t(locale, "nav.inspections")} subtitle={t(locale, "hints.checklist")} />
       <ul className="space-y-3">
         {result.items.length === 0 ? <li className="text-sm text-muted">{t(locale, "empty.inspections")}</li> : null}
         {result.items.map((inspection) => (

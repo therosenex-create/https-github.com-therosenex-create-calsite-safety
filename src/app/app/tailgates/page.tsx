@@ -21,7 +21,7 @@ export default async function TailgatesPage({ searchParams }: { searchParams: Pr
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={t(locale, "tailgate.title")} subtitle={t(locale, "tailgate.intro")} />
+        <PageHeader eyebrow={t(locale, "nav.tailgates")} title={t(locale, "tailgate.title")} subtitle={t(locale, "tailgate.intro")} />
       </div>
       <p className="note mb-4">{t(locale, "sign.intro")}</p>
       <p className="note mb-4">{t(locale, "kiosk.legacyRoster")}</p>

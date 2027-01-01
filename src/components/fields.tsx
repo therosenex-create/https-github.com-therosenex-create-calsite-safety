@@ -106,10 +106,11 @@ export function SelectField({
   );
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle?: string; eyebrow?: string }) {
   return (
-    <div className="mb-5">
-      <h1 className="font-serif text-3xl text-navy">{title}</h1>
+    <div className="mb-6">
+      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : <p className="h-1 w-12 rounded-full bg-champagne" aria-hidden="true" />}
+      <h1 className="mt-3 font-serif text-3xl text-navy md:text-4xl">{title}</h1>
       {subtitle ? <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{subtitle}</p> : null}
     </div>
   );

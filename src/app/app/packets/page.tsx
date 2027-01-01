@@ -16,7 +16,7 @@ export default async function PacketsPage() {
   ]);
   return (
     <div>
-      <PageHeader title={t(locale, "nav.packets")} subtitle={t(locale, "packet.intro")} />
+      <PageHeader eyebrow={t(locale, "nav.reports")} title={t(locale, "nav.packets")} subtitle={t(locale, "packet.intro")} />
       <ul className="space-y-3">
         {packets.length === 0 ? <li className="text-sm text-muted">{t(locale, "common.none")}</li> : null}
         {packets.map((packet) => (
