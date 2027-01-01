@@ -20,7 +20,8 @@ export async function getExecutiveDashboard(actor: Actor) {
   const organizationId = actor.organizationId;
   const worker = actor.role === "WORKER";
   const dayStart = startOfPacificDay();
-  const inThirtyDays = new Date(Date.now() + 30 * 86_400_000);
+  const todayDate = new Date(`${localDateInZone(new Date(), "America/Los_Angeles")}T00:00:00.000Z`);
+  const inThirtyDays = new Date(todayDate.getTime() + 30 * 86_400_000);
 
   const [
     dash,
@@ -58,7 +59,7 @@ export async function getExecutiveDashboard(actor: Actor) {
       where: {
         organizationId,
         status: "RECORDED",
-        expiresOn: { gte: new Date(), lte: inThirtyDays },
+        expiresOn: { gte: todayDate, lte: inThirtyDays },
         ...(worker ? { employee: { email: actor.email } } : {}),
       },
     }),
